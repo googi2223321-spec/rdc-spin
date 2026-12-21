@@ -166,6 +166,10 @@ p{margin:9px 0 15px}
 .wheel:after{content:'✦';font-size:50px;color:white;text-shadow:0 0 18px white;background:radial-gradient(circle,#38204e,#160d25);border:3px solid #f0d7ff;border-radius:50%;width:86px;height:86px;display:grid;place-items:center}
 .wheel{transform:rotate(0deg);will-change:transform}
 .wheel.spinning{transition:transform 5.2s cubic-bezier(.10,.72,.12,1)}
+.wheel-label{position:absolute;left:50%;top:50%;z-index:1;min-width:42px;text-align:center;
+  color:#fff;font-size:clamp(15px,3.8vw,22px);font-weight:950;letter-spacing:-.4px;
+  line-height:1;text-shadow:0 2px 5px #16052b,0 0 9px #fff8;pointer-events:none;
+  transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-112px) rotate(calc(-1 * var(--angle)))}
 .wheel-result{font-size:20px;font-weight:900;color:#f5c5ff;text-shadow:0 0 16px #c46aff;margin:5px 0 12px;min-height:31px}
 .pointer{position:relative;z-index:2}
 .coin-stage{display:grid;place-items:center;min-height:190px;margin:12px auto}
@@ -286,7 +290,13 @@ def wheel():
         <div class="muted">ТВОЙ БАЛАНС</div>
         <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
         <h1>Колесо множителей</h1>
-        <div class="pointer">▼</div><div class="wheel" id="fortune-wheel"></div><div class="wheel-result" id="wheel-result" aria-live="polite"></div>
+        <div class="pointer">▼</div>
+        <div class="wheel" id="fortune-wheel">
+          {% for prize in prizes %}
+            <span class="wheel-label" style="--angle:{{ loop.index0 * 60 + 30 }}deg">{{ prize['label'] }}</span>
+          {% endfor %}
+        </div>
+        <div class="wheel-result" id="wheel-result" aria-live="polite"></div>
         <form method="post" action="/spin">
           <input type="hidden" name="_csrf" value="{{csrf_token()}}">
           <label for="stake">Твоя ставка, ₽</label>
