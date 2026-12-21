@@ -346,6 +346,15 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
  100%{transform:translateY(0) rotateY(3600deg) rotateZ(0) scale(1)}
 }
 
+/* Smaller desktop game elements */
+@media(min-width:900px){
+ .wheel-layout .wheel{width:min(310px,34vw)!important}
+ .wheel-layout>.wheelbox{max-width:760px!important}
+ .coin-stage{min-height:180px!important}
+ .coin-stage .coin{width:128px!important;height:128px!important}
+ .coin-stage .coin:before,.coin-stage .coin:after{inset:11px;font-size:40px}
+}
+
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
@@ -614,12 +623,42 @@ def coinflip():
       <script>
       (() => {
         const coin=document.getElementById('game-coin'), form=document.getElementById('coin-form');
-        const notice=document.querySelector('.flash'); if(!coin || !form) return;
+        const notice=document.querySelector('.flash');
+        if(!coin || !form) return;
         form.querySelectorAll('input[name="side"]').forEach(radio=>radio.addEventListener('change',()=>{
-          coin.className='coin '+radio.value;coin.textContent=radio.value==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
+          coin.className='coin '+radio.value;
+          coin.textContent=radio.value==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
         }));
-        if(notice){const m=notice.textContent.match(/выпала (красная|зелёная)/i);if(m){const red=m[1].toLowerCase()==='красная';coin.className='coin '+(red?'red':'green');coin.textContent=red?'КРАСНАЯ':'ЗЕЛЁНАЯ';coin.classList.add('flipping');}}
-        let submitting=false;form.addEventListener('submit',event=>{if(submitting)return;event.preventDefault();submitting=true;coin.classList.remove('flipping');void coin.offsetWidth;coin.classList.add('flipping');const b=document.getElementById('coin-submit');b.disabled=true;b.textContent='Монетка крутится…';setTimeout(()=>form.submit(),2200);});
+        // The server has already selected the outcome, but keep it concealed
+        // until the coin has visibly completed its toss.
+        let finalColor=null;
+        if(notice){
+          const m=notice.textContent.match(/выпала (красная|зелёная)/i);
+          if(m){
+            finalColor=m[1].toLowerCase()==='красная'?'red':'green';
+            notice.style.display='none';
+            coin.className='coin '+finalColor;
+            coin.textContent=finalColor==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
+            coin.classList.add('flipping');
+            coin.addEventListener('animationend',()=>{
+              coin.classList.remove('flipping');
+              notice.style.display='';
+            },{once:true});
+            // Fallback for browsers where animationend is suppressed.
+            window.setTimeout(()=>{coin.classList.remove('flipping');notice.style.display='';},2600);
+          }
+        }
+        let submitting=false;
+        form.addEventListener('submit',event=>{
+          if(submitting)return;
+          event.preventDefault();submitting=true;
+          const b=document.getElementById('coin-submit');
+          b.disabled=true;b.textContent='Монетка крутится…';
+          // Avoid displaying any stale result while the request is in flight.
+          if(notice) notice.style.display='none';
+          coin.classList.remove('flipping');void coin.offsetWidth;coin.classList.add('flipping');
+          window.setTimeout(()=>form.submit(),2300);
+        });
       })();
       </script>
     </section>
