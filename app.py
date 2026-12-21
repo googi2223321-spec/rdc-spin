@@ -1,4 +1,4 @@
-import os, secrets, sqlite3, time, hmac, hashlib
+import os, secrets, sqlite3, time, hmac, hashlib, shutil
 from functools import wraps
 from datetime import datetime
 from flask import Flask, request, session, redirect, url_for, render_template_string, flash, abort
@@ -8,11 +8,18 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 APP_SECRET = os.environ.get("APP_SECRET", "")
 if len(APP_SECRET) < 32:
     raise RuntimeError("Set APP_SECRET to a random secret of at least 32 characters.")
-# Keep SQLite beside the application by default; production hosts should point
-# DATABASE_PATH at a persistent disk (for example /var/data/lucky_spin.sqlite3).
-DB = os.path.abspath(os.environ.get(
-    "DATABASE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lucky_spin.sqlite3")
-))
+# Keep user data in a separate data folder, outside the application source files.
+# Production hosts should set DATABASE_PATH to a persistent disk path.
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(APP_DIR, "data")
+os.makedirs(DATA_DIR, exist_ok=True)
+LEGACY_DB = os.path.join(APP_DIR, "lucky_spin.sqlite3")
+DEFAULT_DB = os.path.join(DATA_DIR, "lucky_spin.sqlite3")
+DB = os.path.abspath(os.environ.get("DATABASE_PATH", DEFAULT_DB))
+# One-time migration: preserve an existing database from older project versions.
+# This runs only when no explicit DATABASE_PATH is set and the new data file is absent.
+if "DATABASE_PATH" not in os.environ and not os.path.exists(DB) and os.path.isfile(LEGACY_DB):
+    shutil.copy2(LEGACY_DB, DB)
 os.makedirs(os.path.dirname(DB) or ".", exist_ok=True)
 app = Flask(__name__)
 app.secret_key = APP_SECRET
