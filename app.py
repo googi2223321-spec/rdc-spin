@@ -245,7 +245,24 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 .wheel-label{font-size:clamp(13px,3.3vw,20px);min-width:36px;text-shadow:0 2px 6px #16052b,0 0 12px #fff9}
 .wheel-result{font-size:clamp(19px,3vw,25px);color:#fff;text-shadow:0 0 20px #c084fc;min-height:34px}
 .flash{background:linear-gradient(100deg,#252044,#18243a);border-color:#8b6bc9}.pointer{filter:drop-shadow(0 0 10px #d879ff)}
-.footer{color:#9e96b4}
+.footer{color:#9e96b4}/* RADMAIL ADMIN 2.0 */
+.adm-shell{display:grid;grid-template-columns:235px minmax(0,1fr);gap:22px;max-width:1320px;margin:12px auto;align-items:start}
+.adm-sidebar{position:sticky;top:18px;min-height:calc(100vh - 36px);padding:20px 14px;border:1px solid #ffffff15;border-radius:22px;background:linear-gradient(180deg,#17132aee,#101626ee);box-shadow:0 20px 60px #0005;display:flex;flex-direction:column}
+.adm-brand{display:flex;align-items:center;gap:11px;padding:4px 8px 26px;border-bottom:1px solid #ffffff13}.adm-brand-icon{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(140deg,#8a4ce0,#d34cae);font-size:22px;color:white}.adm-brand b{display:block;font-size:15px;letter-spacing:1.6px}.adm-brand small{display:block;color:#9e94b8;font-size:9px;letter-spacing:1.8px;margin-top:3px}
+.adm-nav-caption{font-size:10px;font-weight:900;letter-spacing:1.6px;color:#7f7898;padding:22px 10px 9px}.adm-nav{display:flex;align-items:center;gap:12px;padding:12px 13px;margin:3px 0;border-radius:12px;text-decoration:none;color:#b9b2ca;font-size:13px;font-weight:750;transition:.18s}.adm-nav span{width:23px;text-align:center;font-size:18px}.adm-nav:hover,.adm-nav.active{color:#fff;background:linear-gradient(100deg,#7544bd55,#a43da633);box-shadow:inset 3px 0 #c18cff}.adm-sidebar-foot{margin-top:auto;padding:17px 8px 3px;border-top:1px solid #ffffff13;color:#928aa7;font-size:11px}.adm-online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#58d69a;margin-right:8px;box-shadow:0 0 10px #58d69a}
+.adm-main{min-width:0}.adm-topbar{display:flex;align-items:center;justify-content:space-between;margin:4px 0 22px}.adm-eyebrow{font-size:10px;font-weight:900;letter-spacing:1.8px;color:#b38be9}.adm-topbar h1{font-size:29px;margin:7px 0 3px;letter-spacing:-.7px}.adm-topbar p{margin:0;color:#a49bb7;font-size:13px}.adm-avatar{width:43px;height:43px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(140deg,#7944cf,#bd4eaa);font-weight:900;box-shadow:0 8px 24px #a24ed044}
+.adm-welcome{position:relative;overflow:hidden;padding:28px 30px;border:1px solid #b98ce63b;border-radius:22px;background:radial-gradient(circle at 85% 20%,#7441a94d,transparent 35%),linear-gradient(115deg,#251b3d,#172038);margin-bottom:17px}.adm-welcome-tag{font-size:10px;letter-spacing:1.8px;color:#c5a4f5;font-weight:900}.adm-welcome h2{font-size:23px;margin:10px 0}.adm-welcome p{max-width:620px;color:#bcb3cf;font-size:13px;line-height:1.6;margin:0}.adm-welcome-art{position:absolute;right:55px;top:10px;font-size:110px;color:#d7b6ff22}
+.adm-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 24px}.adm-metric{position:relative;overflow:hidden;padding:17px;border-radius:17px;border:1px solid #ffffff17;background:linear-gradient(145deg,#211b34,#151a2d)}.adm-metric span,.adm-metric small{display:block;color:#a9a0bb;font-size:11px}.adm-metric b{display:block;font-size:28px;margin:9px 0 3px;letter-spacing:-1px}.adm-metric i{position:absolute;right:15px;top:14px;font-style:normal;color:#d3a8ff;font-size:20px}
+.adm-section-heading{font-size:16px;margin:0 0 12px}.adm-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.adm-quick{position:relative;display:grid;gap:6px;padding:17px 45px 17px 17px;border:1px solid #ffffff17;border-radius:16px;background:#1a172b;text-decoration:none;color:#f6f1ff;transition:.18s}.adm-quick:hover{transform:translateY(-2px);border-color:#b68ce677;background:#241b39}.adm-quick>span{width:32px;height:32px;border-radius:10px;background:#a855f72b;color:#e5c7ff;display:grid;place-items:center;font-size:18px}.adm-quick b{font-size:13px}.adm-quick small{font-size:11px;color:#a8a0b9}.adm-quick em{position:absolute;right:18px;top:45%;font-style:normal;font-size:20px;color:#c9a1f2}
+.adm-card{padding:21px;margin:0 0 15px;border:1px solid #ffffff17;border-radius:19px;background:linear-gradient(145deg,#1d1930,#141a2b);box-shadow:0 14px 40px #0003}.adm-card h2{font-size:18px;margin:0 0 5px}.adm-card p{font-size:12px;color:#a9a1ba;margin:0 0 15px}.adm-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.adm-count,.adm-status{font-size:10px;padding:7px 10px;border-radius:999px;color:#dec8ff;background:#9c61db24;border:1px solid #bd8cff38;white-space:nowrap}
+.adm-sector{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,auto) auto;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #ffffff12}.adm-sector-name{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.adm-sector-name b{font-size:18px;color:#e4c5ff}.adm-sector-name span{font-size:12px;color:#c3bbd1}.adm-sector-name small{display:block;width:100%;padding-left:2px;color:#8f86a5;font-size:10px}.adm-inline-form{display:flex;align-items:center;gap:8px}.adm-inline-form label,.adm-form label{font-size:11px;color:#aaa1bb}.adm-inline-form .field{width:90px;min-height:39px;margin:0;padding:8px 10px}.adm-actions{display:flex;gap:7px}.adm-actions form{margin:0}
+.adm-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border-radius:10px;font-size:11px;font-weight:850;cursor:pointer;border:1px solid transparent}.adm-btn-primary{color:white;background:linear-gradient(110deg,#7043ce,#b144bd);border-color:#d6a5ff55;box-shadow:0 7px 18px #8d43ca33}.adm-btn-soft{color:#e5d7f8;background:#2b2540;border-color:#8870aa55}.adm-btn-danger{color:#ffd9e2;background:#56243a;border-color:#a34b6b66}.adm-btn:hover{filter:brightness(1.13)}
+.adm-form{display:grid;gap:8px;max-width:560px}.adm-form .field{margin:0 0 7px;min-height:43px}.adm-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.adm-form-row>div{display:grid;gap:7px}.adm-form-card .adm-btn{justify-self:start;margin-top:5px}.adm-empty{padding:18px;text-align:center;color:#968da9}
+.adm-promo-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid #ffffff12}.adm-promo-row b{font-size:13px}.adm-promo-row small,.adm-table small{display:block;color:#938ba6;font-size:10px;margin-top:4px}
+.adm-table-wrap{overflow:auto}.adm-table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}.adm-table th{text-align:left;color:#9189a5;font-size:10px;text-transform:uppercase;letter-spacing:.7px;padding:12px;border-bottom:1px solid #ffffff1b}.adm-table td{padding:13px 12px;border-bottom:1px solid #ffffff10;color:#e9e3f2}.adm-table tr:last-child td{border-bottom:0}.adm-balance-form{display:flex;align-items:center;gap:8px;min-width:260px}.adm-balance-form .field{width:135px;margin:0;min-height:40px;padding:8px 10px}
+@media(max-width:980px){.adm-shell{grid-template-columns:190px minmax(0,1fr);gap:14px}.adm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-sector{grid-template-columns:1fr 1fr}.adm-actions{grid-column:1/-1}}
+@media(max-width:700px){.adm-shell{display:block}.adm-sidebar{position:static;min-height:0;margin-bottom:18px;padding:12px}.adm-brand{padding-bottom:12px}.adm-nav-caption,.adm-sidebar-foot{display:none}.adm-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.adm-brand{grid-column:1/-1}.adm-nav{margin:0;padding:10px}.adm-topbar h1{font-size:24px}.adm-welcome{padding:22px}.adm-welcome-art{right:12px;font-size:80px}.adm-quick-grid{grid-template-columns:1fr}.adm-sector{grid-template-columns:1fr}.adm-inline-form{flex-wrap:wrap}.adm-actions{grid-column:auto}.adm-form-row{grid-template-columns:1fr}.adm-card{padding:16px}}
+
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" style="position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid #6d4b8e;border-radius:999px;background:rgba(20,14,31,.94);backdrop-filter:blur(12px);box-shadow:0 8px 30px #0008;color:#f8edff;font:700 13px/1.2 system-ui"><span style="width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80;display:inline-block"></span><span>Онлайн: <b id="online-count">{{ online }}</b></span></div><script>async function refreshOnline(){try{const r=await fetch('/online-ping',{cache:'no-store'});if(r.ok){const d=await r.json();document.getElementById('online-count').textContent=d.online;}}catch(e){}}setInterval(refreshOnline,60000);refreshOnline();</script></body></html>"""
@@ -639,78 +656,86 @@ def admin():
               )) AS last_game_at
             FROM users u ORDER BY u.id DESC
         """).fetchall()
+    section=request.args.get("section","overview")
+    if section not in ("overview","wheel","promos","users","balance"):
+        section="overview"
     return page(render_template_string("""
-    <div class="admin-head">
-      <div><div class="muted small" style="letter-spacing:2px;font-weight:900">CONTROL CENTER</div>
-      <h1>Панель управления</h1><p class="muted">Управляй секторами, шансами, промокодами и аккаунтами в одном месте.</p></div>
-      <div class="admin-mark">⚙️</div>
-    </div>
-    <div class="admin-stats">
-      <div class="admin-stat"><span>Пользователи</span><b>{{stats.users}}</b><small>аккаунтов</small></div>
-      <div class="admin-stat"><span>Активные сектора</span><b>{{stats.active_sectors}}</b><small>на колесе</small></div>
-      <div class="admin-stat"><span>Промокоды</span><b>{{stats.promos}}</b><small>в базе</small></div>
-      <div class="admin-stat"><span>Игры</span><b>{{stats.spins + stats.coinflips}}</b><small>всего запусков</small></div>
-    </div>
-    <nav class="admin-subnav">
-      <a href="#admin-wheel">🎡 Колесо</a>
-      <a href="#admin-promos">🎟️ Промокоды</a>
-      <a href="#admin-users">👥 Пользователи</a>
-      <a href="#admin-balance">💳 Изменение баланса</a>
-    </nav>
-    <div class="admin-grid">
-      <section class="panel admin-panel" id="admin-wheel">
-        <div class="admin-section-title"><div><span class="admin-icon">🎡</span><h2>Сектора колеса</h2></div><span class="admin-chip">{{stats.active_sectors}} активны</span></div>
-        <p class="muted small">Отключённые и удалённые сектора не отображаются на колесе и не участвуют в выборе результата.</p>
-        {% for p in prizes %}
-          <div class="sector-row">
-            <div class="sector-main"><b class="sector-x">x{{'%g'|format(p['multiplier'])}}</b><span class="muted small">{{p['label']}}</span>
-              {% if p['active'] and chance_total>0 %}<span class="chance-pill">{{'%.2f'|format(100*p['weight']/chance_total)}}% фактический шанс</span>{% else %}<span class="muted small">Выключен</span>{% endif %}
-            </div>
-            <form method="post" class="chance-edit">
-              <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}">
-              <input type="hidden" name="action" value="chance">
-              <label>Шанс</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" value="{{'%.2f'|format(p['weight'])}}" required>
-              <button class="secondary">Сохранить</button>
-            </form>
-            <div class="row sector-actions">
-              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="secondary" name="action" value="toggle">{{'Выключить' if p['active'] else 'Включить'}}</button></form>
-              <form method="post" onsubmit="return confirm('Удалить этот сектор?')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="danger" name="action" value="delete">Удалить</button></form>
-            </div>
+    <div class="adm-shell">
+      <aside class="adm-sidebar">
+        <div class="adm-brand"><span class="adm-brand-icon">✦</span><div><b>RADMAIL</b><small>CONTROL CENTER</small></div></div>
+        <div class="adm-nav-caption">РАЗДЕЛЫ</div>
+        <a class="adm-nav {% if section=='overview' %}active{% endif %}" href="/admin"><span>⌂</span>Обзор</a>
+        <a class="adm-nav {% if section=='wheel' %}active{% endif %}" href="/admin?section=wheel"><span>◉</span>Колесо и шансы</a>
+        <a class="adm-nav {% if section=='promos' %}active{% endif %}" href="/admin?section=promos"><span>◇</span>Промокоды</a>
+        <a class="adm-nav {% if section=='users' %}active{% endif %}" href="/admin?section=users"><span>♙</span>Пользователи</a>
+        <a class="adm-nav {% if section=='balance' %}active{% endif %}" href="/admin?section=balance"><span>＋</span>Пополнить баланс</a>
+        <div class="adm-sidebar-foot"><span class="adm-online-dot"></span>Панель администратора</div>
+      </aside>
+      <main class="adm-main">
+        <header class="adm-topbar"><div><div class="adm-eyebrow">УПРАВЛЕНИЕ ПЛАТФОРМОЙ</div>
+          <h1>{% if section=='overview' %}Обзор{% elif section=='wheel' %}Колесо и шансы{% elif section=='promos' %}Промокоды{% elif section=='users' %}Пользователи{% else %}Пополнение баланса{% endif %}</h1>
+          <p>Настройки виртуального игрового проекта</p></div><div class="adm-avatar">A</div></header>
+
+        {% if section=='overview' %}
+          <div class="adm-welcome"><div><span class="adm-welcome-tag">РАБОЧЕЕ ПРОСТРАНСТВО</span><h2>Добро пожаловать в панель управления</h2><p>Выбери нужный раздел в боковом меню. Все инструменты находятся отдельно, чтобы ничего не мешало обзору.</p></div><div class="adm-welcome-art">✦</div></div>
+          <div class="adm-metrics">
+            <article class="adm-metric"><span>Пользователи</span><b>{{stats.users}}</b><small>Всего аккаунтов</small><i>♙</i></article>
+            <article class="adm-metric"><span>Сектора колеса</span><b>{{stats.active_sectors}}</b><small>Активных секторов</small><i>◉</i></article>
+            <article class="adm-metric"><span>Промокоды</span><b>{{stats.promos}}</b><small>Создано кодов</small><i>◇</i></article>
+            <article class="adm-metric"><span>Запуски игр</span><b>{{stats.spins + stats.coinflips}}</b><small>Всего раундов</small><i>✧</i></article>
           </div>
-        {% endfor %}
-        <div class="admin-subpanel">
-          <h3>＋ Добавить сектор</h3>
-          <form method="post" class="admin-form">
-            <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize">
-            <label>Название сектора</label><input class="field" name="label" placeholder="Например x4" required>
-            <div class="form-two"><div><label>Множитель</label><input class="field" name="multiplier" type="number" min="0" max="1000" step="0.01" placeholder="4" required></div>
-            <div><label>Шанс (относительный)</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" placeholder="10" required></div></div>
-            <button>Добавить сектор</button>
-          </form>
-          <p class="muted small">Фактический шанс автоматически рассчитывается относительно суммы шансов всех активных секторов. Например, 10 из общей суммы 100 = 10%.</p>
-        </div>
-      </section>
-      <section class="panel admin-panel" id="admin-promos">
-        <div class="admin-section-title"><div><span class="admin-icon">🎟️</span><h2>Промокоды</h2></div></div>
-        <form method="post" class="admin-form">
-          <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo">
-          <label>Код (буквы и цифры)</label><input class="field" name="code" maxlength="40" placeholder="BONUS2026" required>
-          <div class="form-two"><div><label>Начисление виртуальных ₽</label><input class="field" type="number" name="amount" min="0" required></div><div><label>Лимит активаций</label><input class="field" type="number" name="limit" min="1" required></div></div>
-          <button>Создать промокод</button>
-        </form>
-        <h3 class="admin-subtitle">Созданные промокоды</h3>
-        {% for p in promos %}<div class="promo-row"><div><b>{{p['code']}}</b><div class="muted small">{{p['amount']}} ₽ · {{p['uses']}}/{{p['max_uses']}} активаций</div></div><span class="admin-chip">{{'Активен' if p['active'] else 'Выключен'}}</span></div>{% else %}<p class="muted small">Промокодов пока нет.</p>{% endfor %}
-      </section>
+          <h3 class="adm-section-heading">Быстрый доступ</h3>
+          <div class="adm-quick-grid">
+            <a href="/admin?section=wheel" class="adm-quick"><span>◉</span><b>Настроить колесо</b><small>Множители, сектора и шансы</small><em>→</em></a>
+            <a href="/admin?section=promos" class="adm-quick"><span>◇</span><b>Управление промокодами</b><small>Создавать и проверять коды</small><em>→</em></a>
+            <a href="/admin?section=users" class="adm-quick"><span>♙</span><b>Список пользователей</b><small>Аккаунты и игровая активность</small><em>→</em></a>
+            <a href="/admin?section=balance" class="adm-quick"><span>＋</span><b>Пополнить баланс</b><small>Изменить виртуальный баланс игрока</small><em>→</em></a>
+          </div>
+        {% elif section=='wheel' %}
+          <div class="adm-card">
+            <div class="adm-card-head"><div><h2>Сектора колеса</h2><p>Настраивай множители и их относительные шансы.</p></div><span class="adm-count">{{stats.active_sectors}} активны</span></div>
+            {% for p in prizes %}
+              <div class="adm-sector">
+                <div class="adm-sector-name"><b>x{{'%g'|format(p['multiplier'])}}</b><span>{{p['label']}}</span><small>{% if p['active'] and chance_total>0 %}Фактический шанс: {{'%.2f'|format(100*p['weight']/chance_total)}}%{% else %}Отключён{% endif %}</small></div>
+                <form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><input type="hidden" name="action" value="chance"><label>Шанс</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" value="{{'%.2f'|format(p['weight'])}}" required><button class="adm-btn adm-btn-soft">Сохранить</button></form>
+                <div class="adm-actions"><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="adm-btn adm-btn-soft" name="action" value="toggle">{{'Выключить' if p['active'] else 'Включить'}}</button></form><form method="post" onsubmit="return confirm('Удалить сектор?')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="adm-btn adm-btn-danger" name="action" value="delete">Удалить</button></form></div>
+              </div>
+            {% else %}<p class="adm-empty">Секторов пока нет. Добавь первый ниже.</p>{% endfor %}
+          </div>
+          <div class="adm-card adm-form-card"><h2>Добавить сектор</h2><p>Шанс задаётся относительно других активных секторов. Например, шанс 20 при сумме 100 означает 20%.</p>
+            <form method="post" class="adm-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize">
+              <label>Название сектора</label><input class="field" name="label" placeholder="Например x4" required>
+              <div class="adm-form-row"><div><label>Множитель</label><input class="field" name="multiplier" type="number" min="0" max="1000" step="0.01" placeholder="4" required></div><div><label>Шанс</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" placeholder="10" required></div></div>
+              <button class="adm-btn adm-btn-primary">＋ Добавить сектор</button>
+            </form>
+          </div>
+        {% elif section=='promos' %}
+          <div class="adm-card adm-form-card"><h2>Создать промокод</h2><p>Настрой сумму виртуального бонуса и лимит активаций.</p>
+            <form method="post" class="adm-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo">
+              <label>Промокод</label><input class="field" name="code" maxlength="40" placeholder="BONUS2026" required>
+              <div class="adm-form-row"><div><label>Бонус, виртуальные ₽</label><input class="field" type="number" name="amount" min="0" required></div><div><label>Лимит активаций</label><input class="field" type="number" name="limit" min="1" required></div></div>
+              <button class="adm-btn adm-btn-primary">＋ Создать промокод</button>
+            </form>
+          </div>
+          <div class="adm-card"><div class="adm-card-head"><div><h2>Все промокоды</h2><p>Созданные коды и число использований.</p></div><span class="adm-count">{{promos|length}} кодов</span></div>
+            {% for p in promos %}<div class="adm-promo-row"><div><b>{{p['code']}}</b><small>{{p['amount']}} виртуальных ₽ · {{p['uses']}} из {{p['max_uses']}}</small></div><span class="adm-status">{{'Активен' if p['active'] else 'Выключен'}}</span></div>{% else %}<p class="adm-empty">Промокодов пока нет.</p>{% endfor %}
+          </div>
+        {% elif section=='users' %}
+          <div class="adm-card"><div class="adm-card-head"><div><h2>Пользователи</h2><p>Список аккаунтов и игровая активность. Управление балансом — в отдельном разделе.</p></div><span class="adm-count">{{users|length}} аккаунтов</span></div>
+            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ID</th><th>Пользователь</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th></tr></thead><tbody>
+            {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<small>Администратор</small>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td></tr>{% endfor %}
+            </tbody></table></div>
+          </div>
+        {% elif section=='balance' %}
+          <div class="adm-card"><h2>Изменение баланса</h2><p>Выбери пользователя и укажи сумму. Положительное число пополняет баланс, отрицательное — уменьшает. Баланс не станет отрицательным.</p>
+            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Пользователь</th><th>Текущий баланс</th><th>Пополнение / списание</th></tr></thead><tbody>
+            {% for u in users %}<tr><td><b>{{u['username']}}</b><small>ID: {{u['id']}}</small></td><td>{{u['balance']}} ₽</td><td><form method="post" class="adm-balance-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" type="number" name="amount" placeholder="+500 или -100" required><button class="adm-btn adm-btn-primary">Применить</button></form></td></tr>{% endfor %}
+            </tbody></table></div>
+          </div>
+        {% endif %}
+      </main>
     </div>
-    <section class="panel admin-panel" id="admin-users" style="margin-top:20px">
-      <div class="admin-section-title"><div><span class="admin-icon">👥</span><h2>Пользователи</h2></div><span class="admin-chip">{{users|length}} аккаунтов</span></div>
-      <p class="muted small">Открой «Управление» напротив пользователя, чтобы изменить его виртуальный баланс.</p>
-      <div id="admin-balance" class="admin-balance-note">💳 Изменение баланса находится в подпункте «Управление» у каждого аккаунта.</div>
-      <div style="overflow-x:auto"><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Управление</th></tr>
-      {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<div class="muted small">Администратор</div>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><details class="user-actions"><summary>Открыть</summary><form method="post" class="balance-editor"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><label>Изменить баланс виртуальных ₽</label><input class="field" type="number" name="amount" placeholder="+/- сумма" required><button class="secondary">Сохранить баланс</button></form></details></td></tr>{% endfor %}
-      </table></div>
-    </section>
-    """,prizes=prizes,promos=promos,users=users,stats=stats,chance_total=chance_total),"Админ-панель")
+    """,section=section,prizes=prizes,promos=promos,users=users,stats=stats,chance_total=chance_total),"Админ-панель")
 
 @app.route("/health")
 def health(): return {"status":"ok"}
