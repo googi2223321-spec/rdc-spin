@@ -2,6 +2,7 @@ import os, secrets, sqlite3, time, hmac, hashlib
 from functools import wraps
 from flask import Flask, request, session, redirect, url_for, render_template_string, flash, abort
 from werkzeug.security import generate_password_hash, check_password_hash
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 APP_SECRET = os.environ.get("APP_SECRET", "")
 if len(APP_SECRET) < 32:
@@ -66,23 +67,23 @@ def init_db():
                 c.execute("INSERT INTO users(username,password_hash,is_admin,created_at) VALUES(?,?,1,?)",
                           (admin_name,generate_password_hash(admin_password),int(time.time())))
 
+# CSRF tokens are signed independently of the browser session. This avoids
+# false token mismatches when a host/proxy changes or drops session cookies.
+_csrf_serializer = URLSafeTimedSerializer(app.secret_key, salt="radmail-spin-csrf-v1")
+
 def csrf_token():
-    if "_csrf" not in session: session["_csrf"]=secrets.token_urlsafe(24)
-    return session["_csrf"]
-app.jinja_env.globals["csrf_token"]=csrf_token
+    return _csrf_serializer.dumps(secrets.token_urlsafe(32))
+app.jinja_env.globals["csrf_token"] = csrf_token
 
 @app.before_request
 def csrf_check():
-    # Create the session token on GET, before the page is rendered, so the
-    # browser receives the matching signed Flask session cookie with the form.
-    if request.method == "GET":
-        if "_csrf" not in session:
-            session["_csrf"] = secrets.token_urlsafe(32)
-        return
     if request.method == "POST":
         sent = request.form.get("_csrf", "")
-        expected = session.get("_csrf", "")
-        if not expected or not sent or not hmac.compare_digest(sent, expected):
+        if not sent:
+            abort(400, "Invalid CSRF token. Refresh the page and try again.")
+        try:
+            _csrf_serializer.loads(sent, max_age=3600)
+        except (BadSignature, SignatureExpired):
             abort(400, "Invalid CSRF token. Refresh the page and try again.")
 
 def current_user():
