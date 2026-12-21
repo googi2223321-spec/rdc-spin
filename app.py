@@ -1,0 +1,345 @@
+import os, secrets, sqlite3, time, hmac, hashlib
+from functools import wraps
+from flask import Flask, request, session, redirect, url_for, render_template_string, flash, abort
+from werkzeug.security import generate_password_hash, check_password_hash
+
+APP_SECRET = os.environ.get("APP_SECRET", "")
+if len(APP_SECRET) < 32:
+    raise RuntimeError("Set APP_SECRET to a random secret of at least 32 characters.")
+DB = os.environ.get("DATABASE_PATH", "lucky_spin.sqlite3")
+app = Flask(__name__)
+app.secret_key = APP_SECRET
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+                  PERMANENT_SESSION_LIFETIME=60*60*24*7)
+
+def db():
+    con=sqlite3.connect(DB)
+    con.row_factory=sqlite3.Row
+    return con
+
+def init_db():
+    with db() as c:
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS users(
+          id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
+          password_hash TEXT NOT NULL, balance INTEGER NOT NULL DEFAULT 1000,
+          is_admin INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS prizes(
+          id INTEGER PRIMARY KEY, label TEXT NOT NULL, amount INTEGER NOT NULL,
+          weight INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS promo(
+          id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, amount INTEGER NOT NULL,
+          max_uses INTEGER NOT NULL, uses INTEGER NOT NULL DEFAULT 0,
+          active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS promo_uses(
+          user_id INTEGER NOT NULL, promo_id INTEGER NOT NULL,
+          PRIMARY KEY(user_id,promo_id));
+        CREATE TABLE IF NOT EXISTS spins(
+          id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, prize_label TEXT NOT NULL,
+          amount INTEGER NOT NULL, created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS coinflips(
+          id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, stake INTEGER NOT NULL,
+          won INTEGER NOT NULL, side TEXT NOT NULL, created_at INTEGER NOT NULL);
+        """)
+        if c.execute("SELECT COUNT(*) FROM prizes").fetchone()[0] == 0:
+            c.executemany("INSERT INTO prizes(label,amount,weight) VALUES(?,?,?)",
+                [("50 ₽",50,30),("100 ₽",100,25),("250 ₽",250,18),
+                 ("500 ₽",500,10),("Пусто",0,15),("1 000 ₽",1000,2)])
+        # Optional first-admin bootstrap for hosts without shell access (e.g. free instances).
+        admin_name=os.environ.get("ADMIN_USERNAME","").strip()
+        admin_password=os.environ.get("ADMIN_PASSWORD","")
+        if len(admin_name)>=3 and len(admin_password)>=14:
+            existing=c.execute("SELECT id FROM users WHERE username=?",(admin_name,)).fetchone()
+            if existing:
+                c.execute("UPDATE users SET is_admin=1 WHERE id=?",(existing["id"],))
+            else:
+                c.execute("INSERT INTO users(username,password_hash,is_admin,created_at) VALUES(?,?,1,?)",
+                          (admin_name,generate_password_hash(admin_password),int(time.time())))
+
+def csrf_token():
+    if "_csrf" not in session: session["_csrf"]=secrets.token_urlsafe(24)
+    return session["_csrf"]
+app.jinja_env.globals["csrf_token"]=csrf_token
+
+@app.before_request
+def csrf_check():
+    if request.method=="POST":
+        sent=request.form.get("_csrf","")
+        expected=session.get("_csrf","")
+        if not expected or not hmac.compare_digest(sent,expected): abort(400,"Invalid CSRF token")
+
+def current_user():
+    uid=session.get("uid")
+    if not uid: return None
+    with db() as c: return c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone()
+
+def login_required(fn):
+    @wraps(fn)
+    def w(*a,**k):
+        if not current_user(): return redirect(url_for("login"))
+        return fn(*a,**k)
+    return w
+
+def admin_required(fn):
+    @wraps(fn)
+    def w(*a,**k):
+        u=current_user()
+        if not u: return redirect(url_for("login"))
+        if not u["is_admin"]: abort(403)
+        return fn(*a,**k)
+    return w
+
+CSS = """
+:root{color-scheme:dark;--bg:#080710;--panel:#151020;--line:#38264f;--purple:#a855f7;--pink:#e879f9;--muted:#ad9cbd;--text:#faf7ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#45205f 0%,#171024 34%,#090711 72%);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+a{color:#dfbaff;text-decoration:none;transition:color .18s ease,transform .18s ease}a:hover{color:#fff}button,input{font:inherit}
+.wrap{width:min(1120px,100%);margin:0 auto;padding:28px 24px 36px}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:28px;padding:13px 17px;border:1px solid #39264e;background:#100c19dd;backdrop-filter:blur(16px);border-radius:16px;box-shadow:0 12px 40px #0005}
+.brand{font-weight:950;letter-spacing:1.8px;font-size:clamp(18px,2.4vw,23px);color:#fff;white-space:nowrap}.brand b{color:#d88cff;text-shadow:0 0 18px #b34dff88}
+.navlinks{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.navlinks a{font-size:14px;font-weight:650;color:#d8c6e8}.navlinks a:hover{color:#fff}
+.panel{min-width:0;background:linear-gradient(145deg,#1b1429f5,#100d19f5);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,26px);box-shadow:0 16px 55px #0006}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.balance{font-size:clamp(30px,5vw,42px);font-weight:900;letter-spacing:-1.5px;color:#fff;text-shadow:0 0 24px #a855f744;overflow-wrap:anywhere}
+.muted{color:var(--muted)}section,aside{min-width:0}form{max-width:100%}
+h1,h2,h3{line-height:1.2;letter-spacing:-.4px;margin:0 0 13px}h1{font-size:clamp(25px,4vw,34px)}h2{font-size:clamp(19px,2.5vw,23px)}h3{font-size:18px}
+.btn,button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid #d18aff44;border-radius:13px;padding:12px 20px;background:linear-gradient(105deg,#8b35d7,#bd36d0);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 7px 26px #a855f744;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.btn:hover,button:hover{color:#fff;transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 10px 32px #a855f766}.btn:active,button:active{transform:translateY(0)}
+.btn.secondary,button.secondary{background:#292039;border:1px solid #49345f;box-shadow:none}
+.field{display:block;width:100%;min-width:0;min-height:46px;padding:12px 14px;border:1px solid #49345f;background:#0d0a14;color:white;border-radius:12px;margin:7px 0 14px;outline:none}
+.field:focus{border-color:#bd72ef;box-shadow:0 0 0 3px #a855f72b}label{font-weight:700}
+.wheelbox{text-align:center}.wheel{width:min(330px,72vw);aspect-ratio:1;border-radius:50%;margin:16px auto 20px;border:9px solid #e9d5ff;box-shadow:0 0 0 5px #5b21b6,0 0 48px #a855f799;background:conic-gradient(#7e22ce 0 60deg,#2e1065 60deg 120deg,#c026d3 120deg 180deg,#4c1d95 180deg 240deg,#9333ea 240deg 300deg,#581c87 300deg);display:grid;place-items:center;position:relative}
+.wheel:after{content:'✦';font-size:48px;color:white;text-shadow:0 0 18px white;background:#160d25;border:3px solid #e9d5ff;border-radius:50%;width:82px;height:82px;display:grid;place-items:center}
+.pointer{color:#f0abfc;font-size:30px;line-height:1;text-shadow:0 0 15px #e879f9}
+.flash{background:#321b46;border:1px solid #a855f7;padding:12px 16px;border-radius:12px;margin-bottom:14px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.table{width:100%;border-collapse:collapse;min-width:520px}
+.table td,.table th{padding:12px 10px;border-bottom:1px solid #332744;text-align:left;white-space:nowrap}.table th{color:#d9c5eb;font-size:13px}
+.small{font-size:13px}.footer{margin-top:24px;color:#887b98;font-size:12px;text-align:center}hr{border:0;border-top:1px solid #302344}
+@media(min-width:900px){.wrap{padding-top:34px}.grid a.panel{min-height:220px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;transition:transform .2s,border-color .2s,box-shadow .2s}.grid a.panel:hover{transform:translateY(-4px);border-color:#a855f7;box-shadow:0 18px 55px #8b35d733}}
+@media(max-width:720px){.wrap{padding:14px 13px 26px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:17px;padding:13px 14px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:13px}.panel{border-radius:18px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
+@media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:32px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+"""
+
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main></body></html>"""
+
+def page(body,title="RADMAIL SPIN"):
+    return render_template_string(BASE,body=body,title=title,user=current_user())
+
+@app.route("/")
+@login_required
+def home():
+    u=current_user()
+    with db() as c:
+        spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
+        flips=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
+    return page(render_template_string("""
+    <section class="panel" style="text-align:center;margin-bottom:18px">
+      <div class="muted">ТВОЙ БАЛАНС</div>
+      <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
+      <h1>Выбери игру</h1>
+      <p class="muted">Выбирай режим и играй за виртуальные рубли.</p>
+    </section>
+    <div class="grid">
+      <a class="panel" href="/wheel" style="display:block;text-align:center">
+        <div style="font-size:48px">🎡</div><h2>Колесо фортуны</h2>
+        <p class="muted">Крути колесо и попробуй получить приз.</p>
+        <span class="btn">Играть</span>
+      </a>
+      <a class="panel" href="/coinflip" style="display:block;text-align:center">
+        <div style="font-size:48px">🪙</div><h2>50 на 50</h2>
+        <p class="muted">Орёл или решка — случайный исход с шансом 50/50.</p>
+        <span class="btn">Играть</span>
+      </a>
+    </div>
+    <section class="panel" style="margin-top:18px">
+      <h2>Промокод</h2>
+      <form method="post" action="/promo" class="row">
+        <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+        <input class="field" style="max-width:320px;margin:0" name="code" placeholder="Введи промокод" maxlength="40" required>
+        <button>Активировать</button>
+      </form>
+    </section>
+    <section class="panel" style="margin-top:18px">
+      <h2>Последние игры</h2>
+      {% if spins or flips %}
+      <table class="table"><tr><th>Игра</th><th>Результат</th><th>Сумма</th><th>Дата</th></tr>
+      {% for x in spins %}<tr><td>Колесо</td><td>{{x['prize_label']}}</td><td>+{{x['amount']}} ₽</td><td>{{x['created_at']|datefmt}}</td></tr>{% endfor %}
+      {% for x in flips %}<tr><td>50 на 50</td><td>{{'Победа' if x['won'] else 'Проигрыш'}} ({{x['side']}})</td><td>{{'+' if x['won'] else '-'}}{{x['stake']}} ₽</td><td>{{x['created_at']|datefmt}}</td></tr>{% endfor %}
+      </table>
+      {% else %}<p class="muted">Пока нет игр.</p>{% endif %}
+    </section>
+    """,user=u,spins=spins,flips=flips))
+
+@app.route("/wheel")
+@login_required
+def wheel():
+    u=current_user()
+    with db() as c:
+        prizes=c.execute("SELECT * FROM prizes WHERE active=1 ORDER BY id").fetchall()
+        spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
+    return page(render_template_string("""
+    <p><a href="/">← Все игры</a></p>
+    <div class="grid"><section class="panel wheelbox"><div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div><h1>Колесо фортуны</h1><div class="pointer">▼</div><div class="wheel"></div>
+    <form method="post" action="/spin"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button>КРУТИТЬ КОЛЕСО</button></form>
+    <p class="muted small">Один бесплатный запуск за нажатие. Результат выбирается сервером.</p></section>
+    <aside class="panel"><h2>Призы</h2>{% for p in prizes %}<div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0"><span>{{p['label']}}</span><span class="muted small">вес {{p['weight']}}</span></div>{% endfor %}</aside></div>
+    <section class="panel" style="margin-top:18px"><h2>Последние вращения</h2>{% if spins %}<table class="table"><tr><th>Результат</th><th>Начислено</th><th>Дата</th></tr>{% for s in spins %}<tr><td>{{s['prize_label']}}</td><td>+{{s['amount']}} ₽</td><td>{{s['created_at']|datefmt}}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Пока нет вращений.</p>{% endif %}</section>
+    """,user=u,prizes=prizes,spins=spins))
+
+@app.route("/coinflip",methods=["GET","POST"])
+@login_required
+def coinflip():
+    u=current_user()
+    result=None
+    if request.method=="POST":
+        try: stake=int(request.form.get("stake",""))
+        except: stake=0
+        if stake<1 or stake>100000:
+            flash("Ставка должна быть от 1 до 100 000 виртуальных ₽.")
+        else:
+            import secrets
+            won=secrets.randbelow(2)==1
+            side="Орёл" if won else "Решка"
+            with db() as c:
+                fresh=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
+                if not fresh or fresh["balance"]<stake:
+                    flash("Недостаточно средств на балансе.")
+                else:
+                    # 50/50: a win returns 2x stake (net +stake); a loss loses the stake.
+                    if won:
+                        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(stake,u["id"]))
+                    else:
+                        c.execute("UPDATE users SET balance=balance-? WHERE id=?",(stake,u["id"]))
+                    c.execute("INSERT INTO coinflips(user_id,stake,won,side,created_at) VALUES(?,?,?,?,?)",
+                              (u["id"],stake,int(won),side,int(time.time())))
+                    result={"won":won,"side":side,"stake":stake}
+                    flash(("Победа! Выпало "+side+". Чистый выигрыш: "+str(stake)+" ₽.") if won else ("Не повезло — выпало "+side+". Потеряно: "+str(stake)+" ₽."))
+    u=current_user()
+    with db() as c:
+        history=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 10",(u["id"],)).fetchall()
+    return page(render_template_string("""
+    <p><a href="/">← Все игры</a></p>
+    <section class="panel wheelbox" style="max-width:650px;margin:auto">
+      <div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
+      <div style="font-size:58px;margin:12px">🪙</div><h1>50 на 50</h1>
+      <p class="muted">Случайный результат: 50% победа и 50% проигрыш.</p>
+      <p>Выбери размер ставки. При победе вернётся 2× ставки (чистый плюс равен ставке), при проигрыше ставка списывается.</p>
+      <form method="post" class="row" style="justify-content:center">
+        <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+        <input class="field" style="max-width:190px" type="number" name="stake" min="1" max="100000" placeholder="Ставка в ₽" required>
+        <button>Бросить монету</button>
+      </form>
+    </section>
+    <section class="panel" style="margin:18px auto 0;max-width:650px"><h2>История 50 на 50</h2>
+      {% if history %}<table class="table"><tr><th>Итог</th><th>Сторона</th><th>Ставка</th><th>Дата</th></tr>{% for h in history %}<tr><td>{{'Победа' if h['won'] else 'Проигрыш'}}</td><td>{{h['side']}}</td><td>{{h['stake']}} ₽</td><td>{{h['created_at']|datefmt}}</td></tr>{% endfor %}</table>
+      {% else %}<p class="muted">Пока нет сыгранных раундов.</p>{% endif %}
+    </section>
+    """,user=u,history=history),"50 на 50")
+@app.route("/spin",methods=["POST"])
+@login_required
+def spin():
+    import random
+    u=current_user()
+    with db() as c:
+        ps=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0").fetchall()
+        if not ps: flash("Администратор ещё не настроил призы."); return redirect("/")
+        p=random.choices(ps,weights=[x["weight"] for x in ps],k=1)[0]
+        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(p["amount"],u["id"]))
+        c.execute("INSERT INTO spins(user_id,prize_label,amount,created_at) VALUES(?,?,?,?)",(u["id"],p["label"],p["amount"],int(time.time())))
+    flash("Выпало: "+p["label"]+"! Начислено "+str(p["amount"])+" ₽.")
+    return redirect("/")
+
+@app.route("/promo",methods=["POST"])
+@login_required
+def promo():
+    code=request.form.get("code","").strip().upper()
+    u=current_user()
+    with db() as c:
+        p=c.execute("SELECT * FROM promo WHERE code=? AND active=1",(code,)).fetchone()
+        if not p or p["uses"]>=p["max_uses"]:
+            flash("Промокод не найден или лимит активаций исчерпан.")
+        elif c.execute("SELECT 1 FROM promo_uses WHERE user_id=? AND promo_id=?",(u["id"],p["id"])).fetchone():
+            flash("Ты уже активировал этот промокод.")
+        else:
+            c.execute("INSERT INTO promo_uses(user_id,promo_id) VALUES(?,?)",(u["id"],p["id"]))
+            c.execute("UPDATE promo SET uses=uses+1 WHERE id=?",(p["id"],))
+            c.execute("UPDATE users SET balance=balance+? WHERE id=?",(p["amount"],u["id"]))
+            flash("Промокод активирован! Начислено "+str(p["amount"])+" ₽.")
+    return redirect("/")
+
+@app.route("/register",methods=["GET","POST"])
+def register():
+    if request.method=="POST":
+        name=request.form.get("username","").strip()
+        pw=request.form.get("password","")
+        if len(name)<3 or len(name)>30 or len(pw)<10:
+            flash("Логин: 3–30 символов, пароль: минимум 10 символов.")
+        else:
+            try:
+                with db() as c: c.execute("INSERT INTO users(username,password_hash,created_at) VALUES(?,?,?)",(name,generate_password_hash(pw),int(time.time())))
+                flash("Аккаунт создан. Войди в него."); return redirect("/login")
+            except sqlite3.IntegrityError: flash("Такой логин уже занят.")
+    return page("""<section class="panel" style="max-width:460px;margin:auto"><h1>Регистрация</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>""","Регистрация")
+@app.route("/login",methods=["GET","POST"])
+def login():
+    if request.method=="POST":
+        with db() as c: u=c.execute("SELECT * FROM users WHERE username=?",(request.form.get("username","").strip(),)).fetchone()
+        if u and check_password_hash(u["password_hash"],request.form.get("password","")):
+            session.clear(); session["uid"]=u["id"]; session.permanent=True; return redirect("/")
+        flash("Неверный логин или пароль.")
+    return page("""<section class="panel" style="max-width:460px;margin:auto"><h1>Вход</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>""","Вход")
+@app.route("/logout")
+def logout(): session.clear(); return redirect("/")
+
+@app.route("/admin",methods=["GET","POST"])
+@admin_required
+def admin():
+    if request.method=="POST":
+        action=request.form.get("action")
+        with db() as c:
+            if action=="prize":
+                label=request.form.get("label","").strip()[:40]
+                try: amount=int(request.form.get("amount","")); weight=int(request.form.get("weight",""))
+                except: amount=-1; weight=0
+                if label and 0<=amount<=1000000 and 1<=weight<=100000:
+                    c.execute("INSERT INTO prizes(label,amount,weight) VALUES(?,?,?)",(label,amount,weight)); flash("Приз добавлен.")
+                else: flash("Проверь название, сумму и вес.")
+            elif action=="toggle":
+                c.execute("UPDATE prizes SET active=1-active WHERE id=?",(request.form.get("id"),))
+            elif action=="delete":
+                c.execute("DELETE FROM prizes WHERE id=?",(request.form.get("id"),))
+            elif action=="promo":
+                code=request.form.get("code","").strip().upper()
+                try: amount=int(request.form.get("amount","")); limit=int(request.form.get("limit",""))
+                except: amount=-1; limit=0
+                if code and code.isalnum() and 0<=amount<=10000000 and 1<=limit<=1000000:
+                    try: c.execute("INSERT INTO promo(code,amount,max_uses) VALUES(?,?,?)",(code,amount,limit)); flash("Промокод создан.")
+                    except sqlite3.IntegrityError: flash("Такой промокод уже существует.")
+                else: flash("Код — только буквы и цифры; проверь сумму и лимит.")
+            elif action=="balance":
+                try: amount=int(request.form.get("amount","")); uid=int(request.form.get("uid",""))
+                except: amount=0; uid=0
+                if -1000000<=amount<=1000000:
+                    c.execute("UPDATE users SET balance=MAX(0,balance+?) WHERE id=?",(amount,uid)); flash("Баланс обновлён.")
+    with db() as c:
+        prizes=c.execute("SELECT * FROM prizes ORDER BY id").fetchall()
+        promos=c.execute("SELECT * FROM promo ORDER BY id DESC").fetchall()
+        users=c.execute("SELECT id,username,balance,is_admin FROM users ORDER BY id DESC LIMIT 100").fetchall()
+    return page(render_template_string("""
+    <h1>Админ-панель</h1><p class="muted">Только аккаунты с флагом администратора могут управлять сайтом.</p>
+    <div class="grid"><section class="panel"><h2>Секторы колеса</h2>{% for p in prizes %}<div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0"><span>{{p['label']}} · {{p['amount']}} ₽ · вес {{p['weight']}} {% if not p['active'] %}(выкл.){% endif %}</span><form class="row" method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="secondary" name="action" value="toggle">Вкл./выкл.</button><button class="secondary" name="action" value="delete">Удалить</button></form></div>{% endfor %}
+    <h3 style="margin-top:20px">Добавить приз</h3><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize"><input class="field" name="label" placeholder="Название, например 300 ₽" required><input class="field" name="amount" type="number" min="0" placeholder="Сумма ₽" required><input class="field" name="weight" type="number" min="1" placeholder="Вес (относительный шанс)" required><button>Добавить приз</button></form></section>
+    <section class="panel"><h2>Создать промокод</h2><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo"><label>Код (буквы/цифры)</label><input class="field" name="code" maxlength="40" required><label>Начисление ₽</label><input class="field" type="number" name="amount" min="0" required><label>Максимум активаций</label><input class="field" type="number" name="limit" min="1" required><button>Создать промокод</button></form><h3 style="margin-top:22px">Промокоды</h3>{% for p in promos %}<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #302344"><span><b>{{p['code']}}</b><br><span class="muted small">{{p['amount']}} ₽ · {{p['uses']}}/{{p['max_uses']}}</span></span></div>{% endfor %}</section></div>
+    <section class="panel" style="margin-top:18px"><h2>Пользователи и балансы</h2><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Начислить/списать ₽</th></tr>{% for u in users %}<tr><td>{{u['id']}}</td><td>{{u['username']}}</td><td>{{u['balance']}} ₽</td><td><form method="post" class="row"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" style="width:110px;margin:0" type="number" name="amount" placeholder="± сумма"><button class="secondary">Применить</button></form></td></tr>{% endfor %}</table></section>
+    """,prizes=prizes,promos=promos,users=users),"Админ-панель")
+
+@app.route("/health")
+def health(): return {"status":"ok"}
+
+# Initialize schema on startup. For a public deployment, configure a persistent database.
+init_db()
+
+if __name__=="__main__":
+    app.run(host="0.0.0.0",port=int(os.environ.get("PORT","5000")),debug=False)
