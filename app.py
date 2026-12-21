@@ -298,7 +298,7 @@ def register():
                 with db() as c: c.execute("INSERT INTO users(username,password_hash,created_at) VALUES(?,?,?)",(name,generate_password_hash(pw),int(time.time())))
                 flash("Аккаунт создан. Войди в него."); return redirect("/login")
             except sqlite3.IntegrityError: flash("Такой логин уже занят.")
-    return page("""<section class="panel" style="max-width:460px;margin:auto"><h1>Регистрация</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>""","Регистрация")
+    return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Регистрация</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>"""),"Регистрация")
 @app.route("/login",methods=["GET","POST"])
 def login():
     if request.method=="POST":
@@ -306,7 +306,7 @@ def login():
         if u and check_password_hash(u["password_hash"],request.form.get("password","")):
             session.clear(); session["uid"]=u["id"]; session.permanent=True; return redirect("/")
         flash("Неверный логин или пароль.")
-    return page("""<section class="panel" style="max-width:460px;margin:auto"><h1>Вход</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>""","Вход")
+    return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Вход</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>"""),"Вход")
 @app.route("/logout")
 def logout(): session.clear(); return redirect("/")
 
