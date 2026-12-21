@@ -315,6 +315,37 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 .wheel-layout #speed-up{min-width:190px;min-height:44px;border-radius:13px;font-weight:850;cursor:pointer}
 .wheel-layout #speed-up:disabled{opacity:.8;cursor:default}
 
+/* Viewport-safe wheel sizing: never let the wheel spill outside the game panel */
+.wheel-layout{width:100%;min-width:0;padding:0 10px;box-sizing:border-box}
+.wheel-layout>.wheelbox{box-sizing:border-box;width:min(850px,100%);min-width:0;padding:clamp(14px,3vw,38px)}
+.wheel-layout .wheel{box-sizing:border-box;width:min(390px,calc(100vw - 112px),100%);max-width:100%;height:auto;aspect-ratio:1;margin:18px auto 22px}
+.wheel-layout .wheel-label{--radius:min(31vw,155px)!important;max-width:24%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(11px,2.4vw,20px)}
+@media(max-width:720px){
+ .wheel-layout{padding:0 2px}
+ .wheel-layout>.wheelbox{padding:16px 12px}
+ .wheel-layout .wheel{width:min(340px,calc(100vw - 64px),100%);border-width:7px}
+ .wheel-layout .wheel-label{--radius:min(31vw,125px)!important;font-size:clamp(10px,3vw,16px);min-width:0}
+}
+@media(max-width:380px){
+ .wheel-layout .wheel{width:calc(100vw - 58px);border-width:6px}
+ .wheel-layout .wheel-label{--radius:29vw!important;font-size:10px}
+}
+/* Two real coin faces: red on the front, green on the reverse (and vice versa). */
+.coin:before,.coin:after{content:"✦";position:absolute;inset:13px;border-radius:50%;display:grid;place-items:center;border:2px solid #f8e3a0;color:#fff7d1;font-size:50px;text-shadow:0 2px 8px #0008;box-shadow:inset 0 0 0 5px #ffffff18,inset 0 0 25px #0008;backface-visibility:hidden}
+.coin:after{background:radial-gradient(circle at 32% 25%,#ff9999,#cb2448 50%,#64162d);transform:translateZ(2px)}
+.coin:before{background:radial-gradient(circle at 32% 25%,#a1f4bd,#178b61 50%,#064633);transform:rotateY(180deg) translateZ(2px)}
+.coin.green:after{background:radial-gradient(circle at 32% 25%,#a1f4bd,#178b61 50%,#064633)}
+.coin.green:before{background:radial-gradient(circle at 32% 25%,#ff9999,#cb2448 50%,#64162d)}
+.coin.flipping{animation:coinflipTwoSided 2.2s cubic-bezier(.12,.78,.12,1) both}
+@keyframes coinflipTwoSided{
+ 0%{transform:translateY(0) rotateY(0deg) rotateZ(-8deg) scale(1)}
+ 18%{transform:translateY(-34px) rotateY(900deg) rotateZ(9deg) scale(1.12)}
+ 42%{transform:translateY(-48px) rotateY(1980deg) rotateZ(-8deg) scale(1.15)}
+ 68%{transform:translateY(-27px) rotateY(2880deg) rotateZ(6deg) scale(1.09)}
+ 88%{transform:translateY(-7px) rotateY(3420deg) rotateZ(-2deg) scale(1.02)}
+ 100%{transform:translateY(0) rotateY(3600deg) rotateZ(0) scale(1)}
+}
+
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
