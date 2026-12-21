@@ -263,9 +263,34 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 @media(max-width:980px){.adm-shell{grid-template-columns:190px minmax(0,1fr);gap:14px}.adm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-sector{grid-template-columns:1fr 1fr}.adm-actions{grid-column:1/-1}}
 @media(max-width:700px){.adm-shell{display:block}.adm-sidebar{position:static;min-height:0;margin-bottom:18px;padding:12px}.adm-brand{padding-bottom:12px}.adm-nav-caption,.adm-sidebar-foot{display:none}.adm-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.adm-brand{grid-column:1/-1}.adm-nav{margin:0;padding:10px}.adm-topbar h1{font-size:24px}.adm-welcome{padding:22px}.adm-welcome-art{right:12px;font-size:80px}.adm-quick-grid{grid-template-columns:1fr}.adm-sector{grid-template-columns:1fr}.adm-inline-form{flex-wrap:wrap}.adm-actions{grid-column:auto}.adm-form-row{grid-template-columns:1fr}.adm-card{padding:16px}}
 
+/* HOME EXPERIENCE — refreshed layout */
+.online-pill{position:fixed;right:20px;bottom:20px;z-index:9999;display:flex;align-items:center;gap:9px;padding:11px 15px;border:1px solid #ffffff20;border-radius:14px;background:linear-gradient(145deg,rgba(25,23,48,.96),rgba(12,18,34,.96));backdrop-filter:blur(16px);box-shadow:0 12px 35px #0007;color:#b9b5ce;font:800 9px/1.2 system-ui;letter-spacing:1px}
+.online-pill b{font-size:15px;color:#f5f1ff;letter-spacing:0;margin-left:3px;font-variant-numeric:tabular-nums}.online-dot{width:8px;height:8px;border-radius:50%;background:#45e39a;box-shadow:0 0 0 4px #45e39a20,0 0 14px #45e39a;animation:onlinePulse 2s infinite}
+@keyframes onlinePulse{50%{box-shadow:0 0 0 7px #45e39a08,0 0 17px #45e39a}}
+.home-hero{position:relative;display:flex;align-items:center;justify-content:space-between;overflow:hidden;min-height:320px;padding:clamp(28px,5vw,55px);border:1px solid #a68bdb35;border-radius:27px;background:radial-gradient(ellipse at 82% 45%,#7442bd55,transparent 36%),linear-gradient(115deg,#1d1933,#171d36 58%,#172846);box-shadow:0 22px 65px #0005,inset 0 1px #ffffff12;margin-bottom:30px}
+.hero-copy{position:relative;z-index:2;max-width:570px}.hero-kicker,.home-overline{font-size:10px;letter-spacing:2px;font-weight:900;color:#bca2ec}.hero-kicker{display:flex;align-items:center;gap:9px}.hero-kicker-dot{width:7px;height:7px;border-radius:50%;background:#c78aff;box-shadow:0 0 12px #c78aff}
+.hero-copy h1{font-size:clamp(34px,5vw,55px);line-height:1.04;letter-spacing:-2px;margin:20px 0 14px}.hero-copy h1 span{background:linear-gradient(90deg,#d9b8ff,#a78bfa 55%,#86c5ff);background-clip:text;color:transparent}.hero-copy>p{max-width:430px;color:#b9b6cb;font-size:14px;line-height:1.7}
+.hero-balance{display:inline-flex;align-items:center;gap:13px;margin-top:18px;padding:12px 19px 12px 12px;border:1px solid #ffffff20;border-radius:16px;background:#ffffff0b;backdrop-filter:blur(12px)}.hero-balance-icon{width:43px;height:43px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#8b5bd4,#5543a7);font-size:23px;font-weight:900;box-shadow:0 8px 20px #8155ca55}.hero-balance small{display:block;color:#a9a4bd;font-size:9px;letter-spacing:1.1px;font-weight:850}.hero-balance b{display:block;color:#fff;font-size:22px;line-height:1.3}
+.hero-orbit{position:absolute;width:340px;height:280px;right:5%;top:50%;transform:translateY(-50%);display:grid;place-items:center}.orbit{position:absolute;border:1px solid #c5a6ff2e;border-radius:50%;transform:rotate(-25deg)}.orbit-one{width:290px;height:180px}.orbit-two{width:235px;height:245px;transform:rotate(48deg);border-color:#8cc9ff25}.hero-star{position:relative;z-index:2;width:112px;height:112px;border-radius:34px;display:grid;place-items:center;background:linear-gradient(145deg,#a77be9,#6048bd 60%,#3b5b9c);font-size:58px;color:#fff;box-shadow:0 0 80px #9a6bff77,inset 0 2px #ffffff77;transform:rotate(12deg)}.hero-glow{position:absolute;width:190px;height:190px;border-radius:50%;background:#9e6dff30;filter:blur(45px)}
+.home-section-head{display:flex;align-items:end;justify-content:space-between;margin:0 2px 14px}.home-section-head h2{font-size:24px;margin:5px 0 0}.home-mini-tag{padding:7px 11px;border:1px solid #ffffff1b;border-radius:999px;color:#b9b1ce;font-size:9px;letter-spacing:1px;font-weight:900}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.game-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:355px;overflow:hidden;padding:20px 22px;border:1px solid #ffffff20;border-radius:23px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#211b38,#151c32);box-shadow:0 16px 45px #0004;transition:transform .22s,border-color .22s,box-shadow .22s}.game-card:hover{transform:translateY(-5px);border-color:#bd9aff77;box-shadow:0 24px 55px #0006,0 0 35px #9d68ff19}.wheel-card{background:radial-gradient(ellipse at 50% 54%,#6f3eb52b,transparent 44%),linear-gradient(145deg,#211a3a,#151b31)}.coin-card{background:radial-gradient(ellipse at 55% 52%,#267d7530,transparent 43%),linear-gradient(145deg,#1d2639,#14232f)}
+.game-card-top{display:flex;justify-content:space-between;align-items:center}.game-tag{font-size:9px;letter-spacing:1.4px;color:#b8a9d2;font-weight:900}.game-arrow{width:33px;height:33px;display:grid;place-items:center;border-radius:11px;background:#ffffff0d;color:#d9c8f7;font-size:17px}.game-card-bottom{display:flex;justify-content:space-between;align-items:end;gap:15px}.game-card-bottom h3{font-size:19px;margin:0 0 6px}.game-card-bottom p{max-width:310px;margin:0;color:#a9a6bb;font-size:12px;line-height:1.55}.game-play{display:flex;align-items:center;gap:12px;white-space:nowrap;padding:10px 13px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a;font-size:11px;font-weight:850}.game-play b{font-size:17px;color:#d4b6ff}
+.wheel-art{position:relative;display:grid;place-items:center;height:210px}.wheel-art-ring{position:relative;width:175px;height:175px;border-radius:50%;border:7px solid #f4eaff;background:conic-gradient(#9b4de2 0 60deg,#30155e 60deg 120deg,#c13fc9 120deg 180deg,#43217d 180deg 240deg,#8245d2 240deg 300deg,#27144d 300deg);box-shadow:0 0 0 4px #7f4ad8,0 0 38px #a855f788,inset 0 0 25px #fff5;animation:wheelFloat 5s ease-in-out infinite}.wheel-art-ring:before{content:"";position:absolute;inset:10px;border:1px solid #ffffff54;border-radius:50%}.wheel-art-core{position:absolute;inset:0;margin:auto;width:55px;height:55px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#65518a,#21152f 70%);border:3px solid #f2ddff;color:white;font-size:26px;box-shadow:0 0 20px #fff5}.wheel-art-pointer{position:absolute;top:3px;z-index:2;color:#f0b5ff;font-size:25px;filter:drop-shadow(0 0 9px #dc8aff)}@keyframes wheelFloat{50%{transform:rotate(8deg) scale(1.025)}}
+.coin-art-wrap{position:relative;display:grid;place-items:center;height:210px;perspective:700px}.coin-art-shadow{position:absolute;bottom:19px;width:132px;height:22px;border-radius:50%;background:#0008;filter:blur(12px);animation:coinShadow 2.8s ease-in-out infinite}.coin-art{position:relative;width:150px;height:150px;border-radius:50%;padding:8px;background:linear-gradient(135deg,#fff1ad,#b77b35 17%,#ffe8a0 33%,#875021 49%,#f8d77e 67%,#9a612c 83%,#fff0ad);box-shadow:0 18px 30px #0008,0 0 45px #79e7c333,inset 0 2px 4px #fff9;transform:rotate(-13deg);animation:coinHover 3s ease-in-out infinite}.coin-art:after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #fff9}.coin-art-rim{width:100%;height:100%;padding:5px;border-radius:50%;background:linear-gradient(145deg,#f8e9ae,#98612e 45%,#f9d982);box-shadow:inset 0 2px 4px #6b3b1e,inset 0 -2px 5px #fff8}.coin-art-face{width:100%;height:100%;border-radius:50%;border:2px solid #f6dc91;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff4c9;background:radial-gradient(circle at 35% 25%,#48bca0,#167b71 45%,#0a3f4b);box-shadow:inset 0 0 0 4px #fff2,inset 0 0 22px #052d3d;text-shadow:0 2px 5px #063d46}.coin-art-star{font-size:52px;line-height:1;filter:drop-shadow(0 0 8px #fff8)}.coin-art-word{font-size:10px;letter-spacing:3px;font-weight:950;margin-top:3px}.coin-spark{position:absolute;color:#d9fff3;text-shadow:0 0 12px #8affdc}.spark-a{top:26px;left:25%}.spark-b{right:23%;top:48px;font-size:19px}.spark-c{left:31%;bottom:37px;font-size:30px}@keyframes coinHover{50%{transform:translateY(-9px) rotate(0deg)}}@keyframes coinShadow{50%{transform:scale(.8);opacity:.55}}
+.home-lower-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:17px;margin-top:18px}.home-panel{padding:20px;border:1px solid #ffffff19;border-radius:20px;background:linear-gradient(145deg,#1d1a31,#141a2b);box-shadow:0 14px 38px #0003}.promo-panel{display:grid;grid-template-columns:43px 1fr;gap:12px;align-content:start}.home-panel-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#a855f72a;color:#e5c4ff;font-size:23px}.home-panel h3{font-size:16px;margin:2px 0 4px}.home-panel p{font-size:11px;color:#a7a1b8;margin:0}.promo-inline{grid-column:1/-1;display:flex;gap:8px;margin-top:7px}.promo-inline .field{margin:0;min-height:44px}.promo-inline button{min-height:44px;padding:9px 13px;font-size:11px;white-space:nowrap}.recent-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.recent-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#ffffff0c;color:#cdb4f2}.recent-list{display:grid}.recent-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffffff12}.recent-game-icon{width:33px;height:33px;display:grid;place-items:center;border-radius:10px;font-size:17px}.wheel-mini{background:#a855f72a;color:#dfbaff}.coin-mini{background:#36bfa52b;color:#9cf4df}.recent-desc{flex:1;min-width:0}.recent-desc b{display:block;font-size:11px}.recent-desc small{display:block;color:#948da6;font-size:9px}.recent-positive,.recent-negative{font-size:11px;white-space:nowrap}.recent-positive{color:#7ee6b4}.recent-negative{color:#ff9eae}
+.wheel-layout{display:block;max-width:790px;margin:0 auto}.wheel-layout .wheelbox{width:100%;padding:clamp(22px,4vw,38px)}.wheel-layout .wheel{width:min(390px,74vw);margin:22px auto 25px}.wheel-layout .wheel-label{--radius:130px}.wheel-layout .wheel-result{margin-top:10px}.wheel-layout .wheelbox>p.small{max-width:560px;margin:14px auto 0}
+.coin{position:relative;width:166px;height:166px;border:0;padding:9px;border-radius:50%;background:linear-gradient(135deg,#fff0a8,#a9682c 18%,#ffe7a0 34%,#805020 51%,#f7d477 68%,#9b5e28 84%,#fff0a8);box-shadow:0 18px 34px #0009,0 0 35px #e4c07835,inset 0 2px 4px #fff9;color:white;font-size:0}
+.coin:before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #fff9;pointer-events:none}.coin:after{content:"✦";position:absolute;inset:15px;border-radius:50%;display:grid;place-items:center;border:2px solid #f8e3a0;color:#fff7d1;font-size:48px;text-shadow:0 2px 8px #0008;background:radial-gradient(circle at 32% 25%,#ff9999,#cb2448 50%,#64162d);box-shadow:inset 0 0 0 5px #ffffff18,inset 0 0 25px #0008}.coin.green:after{background:radial-gradient(circle at 32% 25%,#a1f4bd,#178b61 50%,#064633)}
+.coin.flipping{animation:coinflip 2.2s cubic-bezier(.16,.76,.14,1)}.coin-stage{min-height:215px}
+@media(max-width:820px){.home-hero{min-height:290px}.hero-orbit{right:-75px;opacity:.65}.home-lower-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.home-hero{padding:25px 21px;min-height:300px}.hero-orbit{right:-150px;opacity:.35}.hero-copy h1{font-size:39px}.hero-copy>p{max-width:290px}.game-grid{grid-template-columns:1fr}.game-card{min-height:330px}.home-lower-grid{grid-template-columns:1fr}.promo-inline{flex-direction:column}.online-pill{right:10px;bottom:10px;padding:9px 11px;font-size:8px}.online-pill b{font-size:13px}.wheel-layout .wheel{width:min(310px,75vw)}.wheel-layout .wheel-label{--radius:105px}}
+
 """
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" style="position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid #6d4b8e;border-radius:999px;background:rgba(20,14,31,.94);backdrop-filter:blur(12px);box-shadow:0 8px 30px #0008;color:#f8edff;font:700 13px/1.2 system-ui"><span style="width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80;display:inline-block"></span><span>Онлайн: <b id="online-count">{{ online }}</b></span></div><script>async function refreshOnline(){try{const r=await fetch('/online-ping',{cache:'no-store'});if(r.ok){const d=await r.json();document.getElementById('online-count').textContent=d.online;}}catch(e){}}setInterval(refreshOnline,60000);refreshOnline();</script></body></html>"""
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
+(()=>{let busy=false;async function refreshOnline(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/online-ping',{cache:'no-store',credentials:'same-origin'});if(r.ok){const d=await r.json();const n=document.getElementById('online-count');if(n)n.textContent=d.online;}}catch(e){}finally{busy=false;}}
+refreshOnline();setInterval(refreshOnline,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshOnline();});
+})();</script></body></html>"""
 
 def touch_online():
     visitor_id=session.get("online_visitor_id")
@@ -277,12 +302,12 @@ def touch_online():
         c.execute("INSERT INTO online_visitors(visitor_id,last_seen) VALUES(?,?) "
                   "ON CONFLICT(visitor_id) DO UPDATE SET last_seen=excluded.last_seen",
                   (visitor_id,now))
-        c.execute("DELETE FROM online_visitors WHERE last_seen<?",(now-360,))
+        c.execute("DELETE FROM online_visitors WHERE last_seen<?",(now-180,))
 
 def online_count():
     now=int(time.time())
     with db() as c:
-        return c.execute("SELECT COUNT(*) FROM online_visitors WHERE last_seen>=?",(now-180,)).fetchone()[0]
+        return c.execute("SELECT COUNT(*) FROM online_visitors WHERE last_seen>=?",(now-70,)).fetchone()[0]
 
 @app.before_request
 def track_online_visitors():
@@ -305,44 +330,47 @@ def home():
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
         flips=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
     return page(render_template_string("""
-    <section class="panel" style="text-align:center;margin-bottom:19px;padding:clamp(25px,5vw,48px)">
-      <div class="muted small" style="letter-spacing:2.4px;font-weight:850">WELCOME TO RADMAIL SPIN</div>
-      <h1 style="margin-top:10px">Испытай свою удачу</h1>
-      <p class="muted">Две игры. Яркие эмоции. Только виртуальные рубли.</p>
-      <div style="width:min(360px,100%);margin:23px auto 0;padding:17px 20px;border:1px solid #8653a9;border-radius:19px;background:linear-gradient(120deg,#251438,#171024);box-shadow:inset 0 1px #ffffff12,0 12px 35px #0004">
-        <div class="muted small" style="letter-spacing:1.4px;font-weight:800">ТВОЙ БАЛАНС</div>
-        <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
-        <div class="muted small">Стартовый баланс нового аккаунта — 0 ₽</div>
+    <section class="home-hero">
+      <div class="hero-copy">
+        <div class="hero-kicker"><span class="hero-kicker-dot"></span> RADMAIL SPIN · ИГРОВОЕ ПРОСТРАНСТВО</div>
+        <h1>Твой следующий<br><span>яркий момент</span></h1>
+        <p>Выбирай игру, делай ход и наблюдай за результатом. Здесь всё просто и красиво.</p>
+        <div class="hero-balance">
+          <div class="hero-balance-icon">₽</div>
+          <div><small>ТВОЙ ВИРТУАЛЬНЫЙ БАЛАНС</small><b>{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</b></div>
+        </div>
       </div>
+      <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-star">✦</div><div class="hero-glow"></div></div>
     </section>
-    <div class="grid">
-      <a class="panel" href="/wheel" style="display:block;text-align:center">
-        <div style="font-size:48px">🎡</div><h2>Колесо фортуны</h2>
-        <p class="muted">Крути колесо и попробуй получить приз.</p>
-        <span class="btn">Играть</span>
+    <div class="home-section-head"><div><span class="home-overline">ВЫБИРАЙ СВОЙ РЕЖИМ</span><h2>Игры</h2></div><span class="home-mini-tag">2 РЕЖИМА</span></div>
+    <section class="game-grid">
+      <a class="game-card wheel-card" href="/wheel">
+        <div class="game-card-top"><span class="game-tag">СЛУЧАЙНЫЙ МНОЖИТЕЛЬ</span><span class="game-arrow">↗</span></div>
+        <div class="wheel-art" aria-hidden="true"><div class="wheel-art-ring"><div class="wheel-art-core">✦</div></div><span class="wheel-art-pointer">▼</span></div>
+        <div class="game-card-bottom"><div><h3>Колесо множителей</h3><p>Запусти вращение и узнай, какой множитель выпадет.</p></div><span class="game-play">Играть <b>→</b></span></div>
       </a>
-      <a class="panel" href="/coinflip" style="display:block;text-align:center">
-        <div style="font-size:48px">🪙</div><h2>50 на 50</h2>
-        <p class="muted">Орёл или решка — случайный исход с шансом 50/50.</p>
-        <span class="btn">Играть</span>
+      <a class="game-card coin-card" href="/coinflip">
+        <div class="game-card-top"><span class="game-tag">ВЕРОЯТНОСТЬ 50 / 50</span><span class="game-arrow">↗</span></div>
+        <div class="coin-art-wrap" aria-hidden="true">
+          <div class="coin-art-shadow"></div>
+          <div class="coin-art"><div class="coin-art-rim"><div class="coin-art-face"><span class="coin-art-star">✦</span><span class="coin-art-word">FLIP</span></div></div></div>
+          <span class="coin-spark spark-a">✧</span><span class="coin-spark spark-b">✦</span><span class="coin-spark spark-c">·</span>
+        </div>
+        <div class="game-card-bottom"><div><h3>Красная или зелёная</h3><p>Выбери цвет и проверь, какая сторона окажется сверху.</p></div><span class="game-play">Играть <b>→</b></span></div>
       </a>
-    </div>
-    <section class="panel" style="margin-top:18px">
-      <h2>Промокод</h2>
-      <form method="post" action="/promo" class="row">
-        <input type="hidden" name="_csrf" value="{{csrf_token()}}">
-        <input class="field" style="max-width:320px;margin:0" name="code" placeholder="Введи промокод" maxlength="40" required>
-        <button>Активировать</button>
-      </form>
     </section>
-    <section class="panel" style="margin-top:18px">
-      <h2>Последние игры</h2>
-      {% if spins or flips %}
-      <table class="table"><tr><th>Игра</th><th>Результат</th><th>Выплата</th><th>Дата</th></tr>
-      {% for x in spins %}<tr><td>Колесо</td><td>{{x['prize_label']}}</td><td>+{{x['amount']}} ₽</td><td>{{x['created_at']|datefmt}}</td></tr>{% endfor %}
-      {% for x in flips %}<tr><td>50 на 50</td><td>{{'Победа' if x['won'] else 'Проигрыш'}} ({{x['side']}})</td><td>{{'+' if x['won'] else '-'}}{{x['stake']}} ₽</td><td>{{x['created_at']|datefmt}}</td></tr>{% endfor %}
-      </table>
-      {% else %}<p class="muted">Пока нет игр.</p>{% endif %}
+    <section class="home-lower-grid">
+      <div class="home-panel promo-panel"><div class="home-panel-icon">◇</div><div><h3>Есть промокод?</h3><p>Активируй код и получи виртуальный бонус.</p></div>
+        <form method="post" action="/promo" class="promo-inline"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input class="field" name="code" placeholder="Введи промокод" maxlength="40" required><button>Активировать</button></form>
+      </div>
+      <div class="home-panel recent-panel"><div class="recent-head"><div><span class="home-overline">ТВОЯ АКТИВНОСТЬ</span><h3>Последние игры</h3></div><span class="recent-icon">↗</span></div>
+        {% if spins or flips %}
+          <div class="recent-list">
+          {% for x in spins[:4] %}<div class="recent-item"><span class="recent-game-icon wheel-mini">✦</span><div class="recent-desc"><b>Колесо</b><small>{{x['prize_label']}} · {{x['created_at']|datefmt}}</small></div><strong class="recent-positive">+{{x['amount']}} ₽</strong></div>{% endfor %}
+          {% for x in flips[:4] %}<div class="recent-item"><span class="recent-game-icon coin-mini">◉</span><div class="recent-desc"><b>50 на 50</b><small>{{'Победа' if x['won'] else 'Проигрыш'}} · {{x['created_at']|datefmt}}</small></div><strong class="{{'recent-positive' if x['won'] else 'recent-negative'}}">{{'+' if x['won'] else '−'}}{{x['stake']}} ₽</strong></div>{% endfor %}
+          </div>
+        {% else %}<p class="muted">Здесь появятся результаты твоих игр.</p>{% endif %}
+      </div>
     </section>
     """,user=u,spins=spins,flips=flips))
 
@@ -383,14 +411,7 @@ def wheel():
         <form method="post" action="/spin/settle" id="settle-form" style="display:none"><input type="hidden" name="_csrf" value="{{csrf_token()}}"></form>
         <p class="muted small">Сектора автоматически соответствуют активным настройкам администратора. Выплата = ставка × выпавший множитель. Результат появится после остановки колеса.</p>
       </section>
-      <aside class="panel">
-        <h2>Секторы колеса</h2>
-        {% for p in prizes %}
-          <div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0">
-            <b>x{{'%g'|format(p['multiplier'])}}</b><span class="muted small">вес {{p['weight']}}</span>
-          </div>
-        {% endfor %}
-      </aside>
+
     </div>
     <section class="panel" style="margin-top:18px">
       <h2>Последние вращения</h2>
@@ -496,7 +517,7 @@ def coinflip():
           coin.className='coin '+radio.value;coin.textContent=radio.value==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
         }));
         if(notice){const m=notice.textContent.match(/выпала (красная|зелёная)/i);if(m){const red=m[1].toLowerCase()==='красная';coin.className='coin '+(red?'red':'green');coin.textContent=red?'КРАСНАЯ':'ЗЕЛЁНАЯ';coin.classList.add('flipping');}}
-        let submitting=false;form.addEventListener('submit',event=>{if(submitting)return;event.preventDefault();submitting=true;coin.classList.remove('flipping');void coin.offsetWidth;coin.classList.add('flipping');const b=document.getElementById('coin-submit');b.disabled=true;b.textContent='Монетка крутится…';setTimeout(()=>form.submit(),1150);});
+        let submitting=false;form.addEventListener('submit',event=>{if(submitting)return;event.preventDefault();submitting=true;coin.classList.remove('flipping');void coin.offsetWidth;coin.classList.add('flipping');const b=document.getElementById('coin-submit');b.disabled=true;b.textContent='Монетка крутится…';setTimeout(()=>form.submit(),2200);});
       })();
       </script>
     </section>
