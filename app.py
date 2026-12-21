@@ -618,7 +618,7 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 .crash-start-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px;max-width:520px}
 .crash-start-form label{grid-column:1/-1;color:#9bb6c7;font-size:11px;font-weight:900;letter-spacing:1px}
 .crash-start-form .field{margin:0}.crash-start-form button{white-space:nowrap}
-@media(max-width:850px){.dash-game-grid{grid-template-columns:1fr}.dash-game{min-height:290px}}
+@media(max-width:720px){.dash-game-grid{grid-template-columns:1fr}.dash-game{min-height:290px}}
 @media(max-width:600px){.crash-screen{height:260px}.crash-controls{align-items:stretch;flex-direction:column}.crash-controls button{width:100%;min-width:0}.crash-start-form{grid-template-columns:1fr}.crash-start-form label{grid-column:auto}.crash-start-form button{width:100%}}
 """
 
@@ -700,14 +700,13 @@ def home():
           <div class="dash-coin-visual"><div class="dash-coin-shadow"></div><div class="dash-coin-disc"><span>R</span></div><i class="dash-coin-spark one">✧</i><i class="dash-coin-spark two">✦</i></div>
           <div class="dash-game-copy"><div><h3>Красная или зелёная</h3><p>Выбери сторону и проверь удачу.</p></div><span class="dash-enter">ОТКРЫТЬ <b>→</b></span></div>
         </a>
-      </div>
-    </section>
-
         <a class="dash-game dash-crash" href="/crash">
           <div class="dash-game-meta"><span>03 / CRASH</span><b>↗</b></div>
           <div class="dash-crash-visual"><div class="crash-mini-chart"><svg viewBox="0 0 220 100"><path d="M5 92 C55 90 75 78 100 70 S145 35 215 8" fill="none" stroke="#78f0d1" stroke-width="5" stroke-linecap="round"/><path d="M5 92 C55 90 75 78 100 70 S145 35 215 8 L215 100 L5 100Z" fill="#42c7a322"/></svg><strong>2.48x</strong></div></div>
           <div class="dash-game-copy"><div><h3>Crash</h3><p>Лови растущий множитель и забирай до краша.</p></div><span class="dash-enter">ОТКРЫТЬ <b>→</b></span></div>
         </a>
+      </div>
+    </section>
     <section class="dash-bottom-grid">
       <div class="dash-widget dash-promo">
         <div class="dash-widget-heading"><span class="dash-widget-icon">%</span><div><span class="dash-overline">БОНУСЫ</span><h3>Есть промокод?</h3></div></div>
@@ -733,9 +732,12 @@ def home():
 
 def crash_round_state(c):
     import math
-    rnd=c.execute("SELECT * FROM crash_rounds WHERE status='running' ORDER BY id DESC LIMIT 1").fetchone()
+    rnd=c.execute("SELECT * FROM crash_rounds WHERE status IN ('waiting','running') ORDER BY id DESC LIMIT 1").fetchone()
     now=time.time()
-    if rnd and math.exp(max(0,now-rnd["started_at"])*0.16)>=rnd["crash_at"]:
+    if rnd and rnd["status"] == "waiting" and now >= rnd["started_at"]:
+        c.execute("UPDATE crash_rounds SET status='running' WHERE id=? AND status='waiting'",(rnd["id"],))
+        rnd=c.execute("SELECT * FROM crash_rounds WHERE id=?",(rnd["id"],)).fetchone()
+    if rnd and rnd["status"] == "running" and math.exp(max(0,now-rnd["started_at"])*0.16)>=rnd["crash_at"]:
         c.execute("UPDATE crash_rounds SET status='crashed' WHERE id=? AND status='running'",(rnd["id"],))
         c.execute("UPDATE crash_bets SET status='lost' WHERE round_id=? AND status='playing'",(rnd["id"],))
         rnd=None
@@ -755,6 +757,8 @@ def crash():
                 existing=c.execute("SELECT id FROM crash_bets WHERE round_id=? AND user_id=?",(rnd["id"],u["id"])).fetchone() if rnd else None
                 if existing:
                     flash("Ты уже участвовал в этом раунде.")
+                elif rnd and rnd["status"] != "waiting":
+                    flash("Приём ставок на этот раунд уже закрыт. Дождись следующего.")
                 else:
                     cur=c.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?",(stake,u["id"],stake))
                     if cur.rowcount != 1: flash("Недостаточно средств на балансе.")
@@ -763,7 +767,8 @@ def crash():
                             import secrets
                             r=secrets.randbelow(999999)/1000000
                             crash_at=min(100.0,max(1.01,round(0.99/(1-r),2)))
-                            c.execute("INSERT INTO crash_rounds(crash_at,started_at,status) VALUES(?,?, 'running')",(crash_at,time.time()))
+                            # Ten-second shared betting window; started_at is the exact shared start moment.
+                            c.execute("INSERT INTO crash_rounds(crash_at,started_at,status) VALUES(?,?, 'waiting')",(crash_at,time.time()+10))
                             rnd=c.execute("SELECT * FROM crash_rounds WHERE id=last_insert_rowid()").fetchone()
                         c.execute("INSERT INTO crash_bets(round_id,user_id,stake,status,created_at) VALUES(?,?,?,'playing',?)",(rnd["id"],u["id"],stake,int(time.time())))
                         return redirect(url_for("crash"))
@@ -781,7 +786,7 @@ CRASH_TEMPLATE = r'''
 .crash-bets h3{margin:0 0 12px;font-size:15px}.crash-bet-list{display:flex;flex-direction:column;gap:9px;max-height:390px;overflow:auto}
 .crash-bet-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;background:#142b3b;font-size:12px}
 .crash-bet-row small{display:block;color:#8da9bb;margin-top:3px}.crash-bet-row strong{white-space:nowrap}
-.crash-state-playing{color:#7af0d2}.crash-state-lost{color:#ff8296}.crash-state-won{color:#f5d477}
+.crash-state-playing{color:#7af0d2}.crash-state-lost{color:#ff8296}.crash-state-won{color:#83baff}.crash-row-lost{background:#4b1825!important;border:1px solid #d94d68}.crash-row-won{background:#142f55!important;border:1px solid #438bd8}.crash-countdown{position:absolute;z-index:2;top:48%;left:0;right:0;text-align:center;color:#fff;font-size:clamp(34px,7vw,54px);font-weight:950;text-shadow:0 0 20px #58d9c4}.crash-countdown:empty{display:none}
 @media(max-width:760px){.crash-layout{grid-template-columns:1fr}.crash-bets{order:2}}
 </style>
 <p><a href="/">← Все игры</a></p>
@@ -789,29 +794,31 @@ CRASH_TEMPLATE = r'''
  <div class="crash-topline"><span>RADMAIL / CRASH</span><span class="crash-live">● ОБЩИЙ РАУНД ДЛЯ ВСЕХ</span></div>
  <div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
  <div class="crash-layout"><div>
-  <div class="crash-screen" id="crash-screen"><div class="crash-grid"></div><div class="crash-status" id="crash-status">{% if rnd %}РАУНД ИДЁТ{% else %}ОЖИДАНИЕ СТАВОК{% endif %}</div><div class="crash-multiplier" id="crash-multiplier">1.00x</div>
+  <div class="crash-screen" id="crash-screen"><div class="crash-grid"></div><div class="crash-status" id="crash-status">{% if rnd and rnd.status=='waiting' %}СТАРТ ЧЕРЕЗ 10 СЕКУНД{% elif rnd %}РАУНД ИДЁТ{% else %}ОЖИДАНИЕ СТАВОК{% endif %}</div><div class="crash-countdown" id="crash-countdown">{% if rnd and rnd.status=='waiting' %}10{% endif %}</div><div class="crash-multiplier" id="crash-multiplier">1.00x</div>
    <svg class="crash-chart" viewBox="0 0 700 260" preserveAspectRatio="none"><path id="crash-area" d="M0 250 L0 250 Z"></path><path id="crash-line" d="M0 250"></path></svg><div class="crash-rocket" id="crash-rocket">➤</div>
   </div>
-  {% if my_bet and my_bet.status=='playing' %}
+  {% if my_bet and my_bet.status=='playing' and rnd and rnd.status=='running' %}
    <div class="crash-controls"><div class="crash-stake-info">Твоя ставка: <b>{{my_bet.stake}} ₽</b></div><button id="crash-cashout" type="button">ЗАБРАТЬ ВЫПЛАТУ</button></div>
    <form method="post" action="/crash/cashout" id="crash-cashout-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"></form>
+  {% elif my_bet and rnd and rnd.status=='waiting' %}<p class="muted" id="crash-waiting-note">Твоя ставка: {{my_bet.stake}} ₽. Приём ставок открыт, общий старт через 10 секунд.</p>
   {% elif my_bet %}<p class="muted">Твоя ставка в этом раунде: {{my_bet.stake}} ₽ — {{'выплата получена' if my_bet.status=='won' else 'ставка проиграла'}}.</p>
   {% else %}
-   <form method="post" class="crash-start-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label for="crash-stake">СТАВКА, ₽</label><input class="field" id="crash-stake" type="number" name="stake" min="1" max="100000" value="10" required><button {% if user['balance']<1 %}disabled{% endif %}>ПОСТАВИТЬ В ОБЩИЙ РАУНД ↗</button></form>
-   <p class="muted small">Все игроки участвуют в одном раунде: одинаковый старт, график и точка краша. Можно присоединиться к текущему раунду.</p>
+   <form method="post" class="crash-start-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label for="crash-stake">СТАВКА, ₽</label><input class="field" id="crash-stake" type="number" name="stake" min="1" max="100000" value="10" required><button {% if user['balance']<1 or (rnd and rnd.status!='waiting') %}disabled{% endif %}>ПОСТАВИТЬ В ОБЩИЙ РАУНД ↗</button></form>
+   <p class="muted small">Когда первая ставка создана, у всех игроков есть 10 секунд, чтобы присоединиться. После старта приём ставок закрывается.</p>
   {% endif %}
  </div>
  <aside class="crash-bets"><h3>Ставки игроков <span id="crash-bet-count">{{bets|length}}</span></h3><div class="crash-bet-list" id="crash-bet-list">
-  {% for b in bets %}<div class="crash-bet-row"><div><b>{{b.username}}</b><small class="crash-state-{{b.status}}">{{'Играет' if b.status=='playing' else ('Забрал' if b.status=='won' else 'Проиграл')}}</small></div><strong>{{b.stake}} ₽{% if b.status=='won' %}<small>→ {{b.payout}} ₽</small>{% endif %}</strong></div>{% else %}<p class="muted small">Пока никто не поставил.</p>{% endfor %}
+  {% for b in bets %}<div class="crash-bet-row crash-row-{{b.status}}"><div><b>{{b.username}}</b><small class="crash-state-{{b.status}}">{{'Играет' if b.status=='playing' else ('Забрал' if b.status=='won' else 'Проиграл')}}</small></div><strong>{{b.stake}} ₽{% if b.status=='won' %}<small>→ {{b.payout}} ₽</small>{% endif %}</strong></div>{% else %}<p class="muted small">Пока никто не поставил.</p>{% endfor %}
  </div></aside></div>
 </section>
 <script>
-(()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}};
-const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout');
-if(!roundId){setInterval(()=>location.reload(),3500);return;} let ended=false;
-function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}draw();
+(()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}},roundStatus={{(rnd.status|tojson) if rnd else 'null'}};
+const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),countdown=document.getElementById('crash-countdown');
+if(!roundId){setInterval(()=>location.reload(),1200);return;} let ended=false;
+if(roundStatus==='waiting'){const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';if(left<=0)location.reload();};tick();setInterval(tick,100);setInterval(()=>location.reload(),1000);}
+function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
-setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(!d.running||d.round_id!==roundId)location.reload();const list=document.getElementById('crash-bet-list');list.innerHTML=d.bets.map(b=>`<div class="crash-bet-row"><div><b>${b.username.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('');document.getElementById('crash-bet-count').textContent=d.bets.length;}catch(e){}},1800);
+setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(!d.running||d.round_id!==roundId||d.status!==roundStatus)location.reload();const list=document.getElementById('crash-bet-list');list.innerHTML=d.bets.map(b=>`<div class="crash-bet-row crash-row-${b.status}"><div><b>${b.username.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('');document.getElementById('crash-bet-count').textContent=d.bets.length;}catch(e){}},1800);
 })();
 </script>
 '''
@@ -823,7 +830,7 @@ def crash_state():
         rnd=crash_round_state(c)
         if not rnd: return jsonify(running=False,round_id=None,bets=[])
         bets=c.execute("SELECT b.*,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall()
-        return jsonify(running=True,round_id=rnd["id"],bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets])
+        return jsonify(running=True,round_id=rnd["id"],status=rnd["status"],starts_in=max(0,round(rnd["started_at"]-time.time(),1)) if rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets])
 
 @app.route("/crash/cashout", methods=["POST"])
 @login_required
@@ -831,7 +838,7 @@ def crash_cashout():
     u=current_user(); now=time.time()
     with db() as c:
         rnd=crash_round_state(c)
-        if not rnd: flash("Раунд уже завершился — ставка проиграла."); return redirect(url_for("crash"))
+        if not rnd or rnd["status"] != "running": flash("Раунд ещё не начался или уже завершился."); return redirect(url_for("crash"))
         bet=c.execute("SELECT * FROM crash_bets WHERE round_id=? AND user_id=? AND status='playing'",(rnd["id"],u["id"])).fetchone()
         if not bet: flash("Активная ставка не найдена."); return redirect(url_for("crash"))
         import math
