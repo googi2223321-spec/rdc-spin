@@ -588,6 +588,30 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 .dash-activity-row strong{font-size:12px;white-space:nowrap}.dash-empty{font-size:12px;color:#8ea5b9;margin:17px 0 3px}
 @media(max-width:720px){.dash-hero-top{align-items:flex-start}.dash-hero-mark{width:76px;height:76px;flex-basis:76px;border-radius:22px}.dash-hero-mark span{font-size:46px}.dash-stats{align-items:stretch;flex-direction:column;margin-top:22px}.dash-profile-link{text-align:center}.dash-game-grid,.dash-bottom-grid{grid-template-columns:1fr}.dash-game{min-height:300px}.dash-game-copy{align-items:flex-start;flex-direction:column}.dash-promo-form{align-items:stretch;flex-direction:column}.dash-promo-form button{width:100%}.dash-section-title h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.dash-wheel-ring{animation:none}}
+
+/* Crash mini-game */
+.dash-game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dash-crash{background:radial-gradient(ellipse at 50% 48%,#168b7a30,transparent 52%),linear-gradient(145deg,#123b3d,#101c2e)}
+.dash-crash-visual{height:190px;display:grid;place-items:center}
+.crash-mini-chart{position:relative;width:90%;max-width:250px;height:120px;padding:8px;border:1px solid #326b68;border-radius:14px;background:linear-gradient(145deg,#092a32,#0d2532);box-shadow:0 0 35px #39c7a522}
+.crash-mini-chart svg{width:100%;height:100%}.crash-mini-chart strong{position:absolute;left:15px;top:10px;color:#7df0d1;font-size:23px;text-shadow:0 0 15px #43d5b6}
+.crash-panel{max-width:850px;margin:0 auto}.crash-topline{display:flex;justify-content:space-between;color:#91b8c5;font-size:11px;font-weight:950;letter-spacing:1.5px;margin-bottom:16px}
+.crash-live{color:#77e9c9}.crash-screen{height:330px;position:relative;overflow:hidden;border:1px solid #2c5964;border-radius:17px;background:linear-gradient(180deg,#0b2031,#071725);margin:18px 0;padding:16px}
+.crash-grid{position:absolute;inset:0;background-image:linear-gradient(#2c607333 1px,transparent 1px),linear-gradient(90deg,#2c607333 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(to top,#000,transparent 90%)}
+.crash-status{position:absolute;top:15px;left:18px;color:#9bb6c7;font-size:10px;font-weight:950;letter-spacing:1.4px}
+.crash-multiplier{position:absolute;top:42%;left:0;right:0;text-align:center;transform:translateY(-50%);font-size:clamp(46px,10vw,76px);font-weight:1000;letter-spacing:-3px;color:#7af0d2;text-shadow:0 0 28px #41d5b477}
+.crash-chart{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#crash-line{fill:none;stroke:#72f1d0;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 8px #55e8c5)}
+#crash-area{fill:#4be0bc22}
+.crash-rocket{position:absolute;left:2%;bottom:7%;font-size:25px;color:#a6fff0;transform:rotate(-35deg);text-shadow:0 0 15px #5be8cc}
+.crashed .crash-multiplier{color:#ff7189}
+.crash-controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crash-stake-info{color:#a7bacb}.crash-controls button{min-width:220px}
+.crash-start-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px;max-width:520px}
+.crash-start-form label{grid-column:1/-1;color:#9bb6c7;font-size:11px;font-weight:900;letter-spacing:1px}
+.crash-start-form .field{margin:0}.crash-start-form button{white-space:nowrap}
+@media(max-width:850px){.dash-game-grid{grid-template-columns:1fr}.dash-game{min-height:290px}}
+@media(max-width:600px){.crash-screen{height:260px}.crash-controls{align-items:stretch;flex-direction:column}.crash-controls button{width:100%;min-width:0}.crash-start-form{grid-template-columns:1fr}.crash-start-form label{grid-column:auto}.crash-start-form button{width:100%}}
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
@@ -655,7 +679,7 @@ def home():
     <section class="dash-games-section">
       <div class="dash-section-title">
         <div><span class="dash-overline">ВЫБЕРИ СВОЮ ИГРУ</span><h2>Игровая зона</h2></div>
-        <span class="dash-count">02 ИГРЫ</span>
+        <span class="dash-count">03 ИГРЫ</span>
       </div>
       <div class="dash-game-grid">
         <a class="dash-game dash-wheel" href="/wheel">
@@ -671,6 +695,11 @@ def home():
       </div>
     </section>
 
+        <a class="dash-game dash-crash" href="/crash">
+          <div class="dash-game-meta"><span>03 / CRASH</span><b>↗</b></div>
+          <div class="dash-crash-visual"><div class="crash-mini-chart"><svg viewBox="0 0 220 100"><path d="M5 92 C55 90 75 78 100 70 S145 35 215 8" fill="none" stroke="#78f0d1" stroke-width="5" stroke-linecap="round"/><path d="M5 92 C55 90 75 78 100 70 S145 35 215 8 L215 100 L5 100Z" fill="#42c7a322"/></svg><strong>2.48x</strong></div></div>
+          <div class="dash-game-copy"><div><h3>Crash</h3><p>Лови растущий множитель и забирай до краша.</p></div><span class="dash-enter">ОТКРЫТЬ <b>→</b></span></div>
+        </a>
     <section class="dash-bottom-grid">
       <div class="dash-widget dash-promo">
         <div class="dash-widget-heading"><span class="dash-widget-icon">%</span><div><span class="dash-overline">БОНУСЫ</span><h3>Есть промокод?</h3></div></div>
@@ -692,6 +721,120 @@ def home():
       </div>
     </section>
     """,user=u,spins=spins,flips=flips))
+
+
+@app.route("/crash", methods=["GET","POST"])
+@login_required
+def crash():
+    u=current_user()
+    if request.method=="POST":
+        try: stake=int(request.form.get("stake",""))
+        except (TypeError,ValueError): stake=0
+        if stake<1 or stake>100000:
+            flash("Ставка должна быть от 1 до 100 000 виртуальных ₽.")
+        elif session.get("crash_pending"):
+            flash("Сначала заверши текущий раунд Crash.")
+        else:
+            import secrets
+            # Server-side crash point. The browser only animates the result.
+            r=secrets.randbelow(999999)/1000000
+            crash_at=min(100.0, max(1.0, round(0.99/(1-r),2)))
+            with db() as c:
+                c.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?",(stake,u["id"],stake))
+                if c.total_changes:
+                    session["crash_pending"]={"user_id":u["id"],"stake":stake,"crash_at":crash_at,"started":int(time.time())}
+                else:
+                    flash("Недостаточно средств на балансе.")
+            if session.get("crash_pending"):
+                return redirect(url_for("crash"))
+    pending=session.get("crash_pending")
+    if pending and pending.get("user_id")!=u["id"]:
+        session.pop("crash_pending",None); pending=None
+    u=current_user()
+    return page(render_template_string("""
+    <p><a href="/">← Все игры</a></p>
+    <section class="panel crash-panel">
+      <div class="crash-topline"><span>RADMAIL / CRASH</span><span class="crash-live">● LIVE ROUND</span></div>
+      <div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
+      <div class="crash-screen" id="crash-screen">
+        <div class="crash-grid"></div><div class="crash-status" id="crash-status">{% if pending %}РАУНД ИДЁТ{% else %}ГОТОВ К ЗАПУСКУ{% endif %}</div>
+        <div class="crash-multiplier" id="crash-multiplier">1.00x</div>
+        <svg class="crash-chart" viewBox="0 0 700 260" preserveAspectRatio="none" aria-label="График роста множителя"><path id="crash-area" d="M0 250 L0 250 Z"></path><path id="crash-line" d="M0 250"></path></svg>
+        <div class="crash-rocket" id="crash-rocket">➤</div>
+      </div>
+      {% if pending %}
+        <div class="crash-controls">
+          <div class="crash-stake-info">Ставка: <b>{{pending.stake}} ₽</b></div>
+          <button id="crash-cashout" type="button">ЗАБРАТЬ {{pending.stake}} ₽</button>
+        </div>
+        <form method="post" action="/crash/cashout" id="crash-cashout-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="multiplier" id="cashout-multiplier" value="1.00"></form>
+        <form method="post" action="/crash/bust" id="crash-bust-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"></form>
+        <script>
+        (() => {
+          const crashAt={{pending.crash_at|tojson}};
+          const stake={{pending.stake|tojson}};
+          const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),hidden=document.getElementById('cashout-multiplier');
+          let start=Date.now(),ended=false,current=1;
+          const draw=()=>{
+            if(ended)return;
+            const elapsed=(Date.now()-start)/1000;
+            current=Math.min(crashAt,Math.exp(elapsed*0.16));
+            const shown=Math.min(current,100);
+            mult.textContent=shown.toFixed(2)+'x';
+            cash.textContent='ЗАБРАТЬ '+Math.floor(stake*shown)+' ₽';
+            hidden.value=shown.toFixed(2);
+            const x=Math.min(690,elapsed*28),y=245-Math.log(shown)*38;
+            const d='M0 250 Q '+(x*.42)+' '+(245-Math.log(shown)*8)+' '+x+' '+Math.max(12,y);
+            line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');
+            rocket.style.left=(Math.min(94,x/7))+'%';rocket.style.bottom=(Math.max(6,Math.min(83,(250-y)/2.6)))+'%';
+            if(current>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');mult.textContent='CRASH';cash.disabled=true;document.getElementById('crash-bust-form').submit();return;}
+            requestAnimationFrame(draw);
+          };
+          cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
+          draw();
+        })();
+        </script>
+      {% else %}
+        <form method="post" class="crash-start-form">
+          <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+          <label for="crash-stake">СТАВКА, ₽</label>
+          <input class="field" id="crash-stake" type="number" name="stake" min="1" max="100000" value="10" required>
+          <button {% if user['balance']<1 %}disabled{% endif %}>ЗАПУСТИТЬ РАУНД ↗</button>
+        </form>
+        <p class="muted small">Множитель растёт от 1.00x до 100.00x. Забери выплату до краша — иначе ставка сгорает.</p>
+      {% endif %}
+    </section>
+    """,user=u,pending=pending))
+
+@app.route("/crash/cashout", methods=["POST"])
+@login_required
+def crash_cashout():
+    pending=session.get("crash_pending"); u=current_user()
+    if not pending or pending.get("user_id")!=u["id"]:
+        flash("Активный раунд не найден."); return redirect(url_for("crash"))
+    try: claimed=float(request.form.get("multiplier","1"))
+    except (TypeError,ValueError): claimed=1
+    elapsed=max(0,time.time()-pending.get("started",time.time()))
+    server_mult=min(100.0,round(__import__("math").exp(elapsed*0.16),2))
+    multiplier=min(claimed,server_mult,pending["crash_at"]-0.01)
+    if multiplier<1 or server_mult>=pending["crash_at"]:
+        session.pop("crash_pending",None); flash("Слишком поздно — произошёл краш.")
+        return redirect(url_for("crash"))
+    payout=int(pending["stake"]*multiplier)
+    with db() as c:
+        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(payout,u["id"]))
+    session.pop("crash_pending",None)
+    flash(f"Ты забрал {payout} ₽ при {multiplier:.2f}x!")
+    return redirect(url_for("crash"))
+
+@app.route("/crash/bust", methods=["POST"])
+@login_required
+def crash_bust():
+    pending=session.get("crash_pending"); u=current_user()
+    if pending and pending.get("user_id")==u["id"]:
+        session.pop("crash_pending",None)
+        flash("КРАШ! Ставка сгорела.")
+    return redirect(url_for("crash"))
 
 @app.route("/wheel")
 @login_required
