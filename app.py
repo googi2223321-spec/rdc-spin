@@ -28,12 +28,12 @@ app.secret_key = APP_SECRET
 app.config.update(
     # A unique cookie name prevents collisions with another Flask app hosted
     # on the same custom domain. The cookie remains host-only (no Domain set).
-    SESSION_COOKIE_NAME="radmail_spin_session_v2",
+    SESSION_COOKIE_NAME="radmail_spin_auth_v3_7f31c9",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") == "1",
     SESSION_COOKIE_PATH="/",
-    PERMANENT_SESSION_LIFETIME=60*60*24*7,
+    PERMANENT_SESSION_LIFETIME=60*60*12,  # 12 hours
 )
 
 def db():
@@ -709,6 +709,61 @@ def online_count():
 def track_online_visitors():
     if request.endpoint != "static":
         touch_online()
+
+
+
+@app.route("/profile-view/<int:user_id>")
+def player_profile_view(user_id):
+    """Public read-only player profile; does not change the viewer's login identity."""
+    with db() as c:
+        player = c.execute(
+            "SELECT id,username,balance,created_at FROM users WHERE id=? AND is_banned=0",
+            (user_id,)
+        ).fetchone()
+        if not player:
+            abort(404)
+        games = []
+        for row in c.execute(
+            "SELECT prize_label,amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",
+            (user_id,)
+        ).fetchall():
+            games.append((row["created_at"], "Колесо", row["prize_label"],
+                          ("+" if row["amount"] >= 0 else "") + str(row["amount"]) + " ₽"))
+        for row in c.execute(
+            "SELECT stake,won,created_at FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 12",
+            (user_id,)
+        ).fetchall():
+            result = "+" + str(row["stake"] * 2) + " ₽" if row["won"] else "−" + str(row["stake"]) + " ₽"
+            games.append((row["created_at"], "Монетка", "Ставка " + str(row["stake"]) + " ₽", result))
+        for row in c.execute(
+            """SELECT b.stake,b.status,b.payout,b.created_at,r.id AS round_id
+               FROM crash_bets b JOIN crash_rounds r ON r.id=b.round_id
+               WHERE b.user_id=? ORDER BY b.id DESC LIMIT 12""",
+            (user_id,)
+        ).fetchall():
+            result = "+" + str(row["payout"]) + " ₽" if row["status"] == "won" else "Проигрыш −" + str(row["stake"]) + " ₽"
+            games.append((row["created_at"], "Crash", "Раунд #" + str(row["round_id"]), result))
+    games.sort(key=lambda item: item[0], reverse=True)
+    return page(render_template_string("""
+      <section class="panel" style="max-width:760px;margin:auto">
+        <p><a href="/leaderboard">← К таблице лидеров</a></p>
+        <h1>Профиль игрока: {{ player['username'] }}</h1>
+        <div class="adm-card" style="margin:16px 0;padding:18px">
+          <small>БАЛАНС ИГРОКА</small>
+          <h2>{{ '{:,}'.format(player['balance']).replace(',', ' ') }} ₽</h2>
+          <small>В игре с {{ player['created_at']|datefmt }}</small>
+        </div>
+        <h2>История игр</h2>
+        {% for game in games %}
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff20">
+            <div><b>{{ game[1] }}</b><div class="muted">{{ game[2] }} · {{ game[0]|datefmt }}</div></div>
+            <b>{{ game[3] }}</b>
+          </div>
+        {% else %}
+          <p class="muted">Пока нет сыгранных игр.</p>
+        {% endfor %}
+      </section>
+    """, player=player, games=games), "Профиль игрока")
 
 
 @app.route("/profile/<username>")
@@ -1395,7 +1450,7 @@ def login():
             if u["is_banned"]:
                 flash("Этот аккаунт заблокирован администратором.")
             else:
-                session.clear(); session["uid"]=u["id"]; session.permanent=True; return redirect("/")
+                session.clear(); session["uid"]=int(u["id"]); session.permanent=True; return redirect("/")
         flash("Неверный логин или пароль.")
     return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Вход</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>"""),"Вход")
 @app.route("/logout")
@@ -1597,10 +1652,10 @@ def leaderboard():
       <p class="muted">Рейтинг игроков по виртуальному балансу и общей сумме выплат за выигранные раунды.</p>
       <div class="leaderboard-grid">
         <section class="adm-card"><h2>💰 Богатейшие игроки</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Баланс</th></tr></thead><tbody>
-        {% for x in money %}<tr><td>#{{loop.index}}</td><td><button type="button" class="leaderboard-player-link" onclick="openPlayerProfile({{x['username']|tojson}})">{{x['username']}}</button></td><td>{{'{:,}'.format(x['balance']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
+        {% for x in money %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a></td><td>{{'{:,}'.format(x['balance']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
         </tbody></table></div></section>
         <section class="adm-card"><h2>🎯 По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
-        {% for x in wins %}<tr><td>#{{loop.index}}</td><td><button type="button" class="leaderboard-player-link" onclick="openPlayerProfile({{x['username']|tojson}})">{{x['username']}}</button></td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
+        {% for x in wins %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a></td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
         </tbody></table></div></section></div></section>
     <style>.leaderboard-player-link{border:0;background:transparent;color:#79e3d1;font:inherit;font-weight:850;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.leaderboard-player-link:hover{color:#fff}.leaderboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.leaderboard-grid .adm-card{min-width:0}@media(max-width:760px){.leaderboard-grid{grid-template-columns:1fr}}</style>
     """,money=money,wins=wins),"Таблица лидеров")
