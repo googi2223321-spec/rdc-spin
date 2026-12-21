@@ -193,7 +193,26 @@ hr{border:0;border-top:1px solid #3b2b4d}
 @media(max-width:720px){.wrap{padding:14px 13px 28px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px;padding:13px 15px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:14px}.panel{border-radius:19px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
 @media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:34px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
-/* Admin dashboard */
+/* Compact admin workspace with clear sub-sections */
+.admin-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:10px;border:1px solid #ffffff18;border-radius:16px;background:#100d1d}
+.admin-subnav a{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;background:#27203c;color:#eee2ff;text-decoration:none;font-weight:800;font-size:13px;border:1px solid #a77bdc35}
+.admin-subnav a:hover{background:#49306b}
+.admin-grid{grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:13px}
+.admin-panel{padding:16px}.admin-stat{padding:13px 15px}.admin-stats{gap:9px;margin-bottom:14px}
+.admin-section-title{margin-bottom:8px}.sector-row{padding:9px 0;gap:7px}.sector-main{gap:8px}
+.admin-subpanel{padding:13px;margin-top:12px}.promo-row{padding:8px 0}
+.admin-panel button,.admin-panel .chance-edit button,.admin-panel .sector-actions button{min-height:44px;padding:10px 17px;font-size:13px;font-weight:850}
+.admin-panel .field{min-height:43px;padding:10px 12px}
+.admin-subnav a{min-height:43px}
+.user-actions summary{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 15px;border-radius:11px;background:#30234a;border:1px solid #9b74d1;color:#f2e7ff;font-weight:800;list-style:none}
+.user-actions summary::-webkit-details-marker{display:none}
+.balance-editor{display:grid;gap:8px;min-width:190px;padding:12px;margin-top:8px;border:1px solid #a77bdc35;border-radius:13px;background:#110d20}
+.balance-editor .field{margin:0}.admin-balance-note{padding:11px 13px;border-radius:12px;background:#8b5cf61b;border:1px solid #a77bdc35;color:#e8d5ff;font-size:13px;margin:10px 0}
+.admin-panel .table{font-size:12px}.admin-panel .table th,.admin-panel .table td{padding:8px 7px}
+@media(min-width:900px){.admin-panel button{min-height:48px;padding:12px 20px;font-size:14px}.admin-panel .chance-edit button,.admin-panel .sector-actions button{min-height:46px}}
+@media(max-width:850px){.admin-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.admin-subnav{display:grid;grid-template-columns:1fr 1fr}.admin-subnav a{padding:10px 8px;font-size:12px}.admin-panel{padding:13px}}
+\n/* Admin dashboard */
 .admin-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:12px 0 22px}
 .admin-mark{width:72px;height:72px;display:grid;place-items:center;border-radius:22px;background:linear-gradient(145deg,#7041d8,#bd45bd);font-size:34px;box-shadow:0 12px 34px #8b35d755}
 .admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 20px}
@@ -317,7 +336,8 @@ def wheel():
     with db() as c:
         prizes=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0 ORDER BY id").fetchall()
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
-    spin_result=session.pop("wheel_spin_result",None)
+    spin_result=session.get("wheel_spin_result")
+    revealed_result=session.pop("wheel_revealed_result",None)
     palette=["#7027c8","#35116f","#b72bd0","#5520a4","#8b2bd0","#4a176f","#9b42df","#26104f"]
     n=max(1,len(prizes))
     stops=[f"{palette[i % len(palette)]} {i*360/n:.4f}deg {(i+1)*360/n:.4f}deg" for i in range(n)]
@@ -335,7 +355,7 @@ def wheel():
             <span class="wheel-label" style="--angle:{{ loop.index0 * (360 / (prizes|length)) + (180 / (prizes|length)) }}deg;--radius:{{ 112 if (prizes|length)<=8 else 105 }}px">{{ prize['label'] }}</span>
           {% endfor %}
         </div>
-        <div class="wheel-result" id="wheel-result" aria-live="polite">{% if not spin_result %}Выбери ставку и крути!{% endif %}</div>
+        <div class="wheel-result" id="wheel-result" aria-live="polite">{% if revealed_result %}Выпало {{revealed_result.label}} · выплата {{revealed_result.payout}} ₽{% elif spin_result %}Колесо вращается…{% else %}Выбери ставку и крути!{% endif %}</div>
         <button type="button" class="secondary" id="speed-up" style="margin:0 auto 14px">⚡ Ускорить вращение</button>
         <form method="post" action="/spin" id="wheel-form">
           <input type="hidden" name="_csrf" value="{{csrf_token()}}">
@@ -343,6 +363,7 @@ def wheel():
           <input class="field" id="stake" name="stake" type="number" min="1" max="100000" step="1" value="3" required>
           <button id="spin-submit" {% if user['balance'] < 1 or not prizes %}disabled{% endif %}>✦ КРУТИТЬ КОЛЕСО</button>
         </form>
+        <form method="post" action="/spin/settle" id="settle-form" style="display:none"><input type="hidden" name="_csrf" value="{{csrf_token()}}"></form>
         <p class="muted small">Сектора автоматически соответствуют активным настройкам администратора. Выплата = ставка × выпавший множитель. Результат появится после остановки колеса.</p>
       </section>
       <aside class="panel">
@@ -366,6 +387,7 @@ def wheel():
     (() => {
       const wheel=document.getElementById('fortune-wheel'), result=document.getElementById('wheel-result');
       const speed=document.getElementById('speed-up'), form=document.getElementById('wheel-form'), submit=document.getElementById('spin-submit');
+      const settle=document.getElementById('settle-form');
       const data={{ spin_result|tojson }};
       if(!wheel) return;
       let spinning=false, fast=false;
@@ -383,15 +405,19 @@ def wheel():
       const target=360*(fast?3:7)+(360-center);
       wheel.classList.add('spinning'); if(fast) wheel.classList.add('fast');
       requestAnimationFrame(()=>{wheel.style.transform='rotate('+target+'deg)';});
-      wheel.addEventListener('transitionend',()=>{
-        spinning=false;
-        result.textContent='Выпало '+data.label+' · выплата '+data.payout+' ₽';
-        if(submit){submit.disabled=false;submit.textContent='✦ КРУТИТЬ ЕЩЁ';}
-        if(speed){speed.textContent='⚡ Ускорить вращение';}
-      },{once:true});
+      let settled=false;
+      const finishSpin=()=>{
+        if(settled) return;
+        settled=true; spinning=false;
+        result.textContent='Выпало '+data.label+' · начисляем '+data.payout+' ₽…';
+        if(settle) settle.submit();
+      };
+      wheel.addEventListener('transitionend',finishSpin,{once:true});
+      // Fallback for browsers/reduced-motion settings that skip transitionend.
+      setTimeout(finishSpin,fast?1800:6200);
     })();
     </script>
-    """,user=u,prizes=prizes,spins=spins,spin_result=spin_result,wheel_background=wheel_background))
+    """,user=u,prizes=prizes,spins=spins,spin_result=spin_result,revealed_result=revealed_result,wheel_background=wheel_background))
 
 @app.route("/coinflip",methods=["GET","POST"])
 @login_required
@@ -488,12 +514,29 @@ def spin():
         p=ps[selected_index]
         multiplier=float(p["multiplier"])
         payout=int(round(stake*multiplier))
-        new_balance=fresh["balance"]-stake+payout
-        c.execute("UPDATE users SET balance=? WHERE id=?",(new_balance,u["id"]))
+        # Reserve/deduct the stake now; prize payout is credited only after the
+        # browser reports that the wheel animation has finished.
+        c.execute("UPDATE users SET balance=balance-? WHERE id=?",(stake,u["id"]))
         label=("x%g" % multiplier)
+    session["wheel_spin_result"]={"label":label,"payout":payout,"stake":stake,"index":selected_index,"user_id":u["id"]}
+    return redirect("/wheel")
+
+@app.route("/spin/settle",methods=["POST"])
+@login_required
+def settle_spin():
+    pending=session.get("wheel_spin_result")
+    u=current_user()
+    if not pending or pending.get("user_id")!=u["id"]:
+        return redirect("/wheel")
+    payout=int(pending["payout"])
+    stake=int(pending["stake"])
+    label=str(pending["label"])
+    with db() as c:
+        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(payout,u["id"]))
         c.execute("INSERT INTO spins(user_id,prize_label,amount,stake,created_at) VALUES(?,?,?,?,?)",
                   (u["id"],label,payout,stake,int(time.time())))
-    session["wheel_spin_result"]={"label":label,"payout":payout,"stake":stake,"index":selected_index}
+    session.pop("wheel_spin_result",None)
+    session["wheel_revealed_result"]={"label":label,"payout":payout,"stake":stake}
     return redirect("/wheel")
 
 @app.route("/promo",methods=["POST"])
@@ -608,8 +651,14 @@ def admin():
       <div class="admin-stat"><span>Промокоды</span><b>{{stats.promos}}</b><small>в базе</small></div>
       <div class="admin-stat"><span>Игры</span><b>{{stats.spins + stats.coinflips}}</b><small>всего запусков</small></div>
     </div>
+    <nav class="admin-subnav">
+      <a href="#admin-wheel">🎡 Колесо</a>
+      <a href="#admin-promos">🎟️ Промокоды</a>
+      <a href="#admin-users">👥 Пользователи</a>
+      <a href="#admin-balance">💳 Изменение баланса</a>
+    </nav>
     <div class="admin-grid">
-      <section class="panel admin-panel">
+      <section class="panel admin-panel" id="admin-wheel">
         <div class="admin-section-title"><div><span class="admin-icon">🎡</span><h2>Сектора колеса</h2></div><span class="admin-chip">{{stats.active_sectors}} активны</span></div>
         <p class="muted small">Отключённые и удалённые сектора не отображаются на колесе и не участвуют в выборе результата.</p>
         {% for p in prizes %}
@@ -641,7 +690,7 @@ def admin():
           <p class="muted small">Фактический шанс автоматически рассчитывается относительно суммы шансов всех активных секторов. Например, 10 из общей суммы 100 = 10%.</p>
         </div>
       </section>
-      <section class="panel admin-panel">
+      <section class="panel admin-panel" id="admin-promos">
         <div class="admin-section-title"><div><span class="admin-icon">🎟️</span><h2>Промокоды</h2></div></div>
         <form method="post" class="admin-form">
           <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo">
@@ -653,11 +702,12 @@ def admin():
         {% for p in promos %}<div class="promo-row"><div><b>{{p['code']}}</b><div class="muted small">{{p['amount']}} ₽ · {{p['uses']}}/{{p['max_uses']}} активаций</div></div><span class="admin-chip">{{'Активен' if p['active'] else 'Выключен'}}</span></div>{% else %}<p class="muted small">Промокодов пока нет.</p>{% endfor %}
       </section>
     </div>
-    <section class="panel admin-panel" style="margin-top:20px">
+    <section class="panel admin-panel" id="admin-users" style="margin-top:20px">
       <div class="admin-section-title"><div><span class="admin-icon">👥</span><h2>Пользователи</h2></div><span class="admin-chip">{{users|length}} аккаунтов</span></div>
-      <p class="muted small">Просматривай активность и корректируй виртуальный баланс.</p>
-      <div style="overflow-x:auto"><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Изменить баланс</th></tr>
-      {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<div class="muted small">Администратор</div>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><form method="post" class="row"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" style="width:105px;margin:0" type="number" name="amount" placeholder="+/- ₽" required><button class="secondary">Изменить</button></form></td></tr>{% endfor %}
+      <p class="muted small">Открой «Управление» напротив пользователя, чтобы изменить его виртуальный баланс.</p>
+      <div id="admin-balance" class="admin-balance-note">💳 Изменение баланса находится в подпункте «Управление» у каждого аккаунта.</div>
+      <div style="overflow-x:auto"><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Управление</th></tr>
+      {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<div class="muted small">Администратор</div>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><details class="user-actions"><summary>Открыть</summary><form method="post" class="balance-editor"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><label>Изменить баланс виртуальных ₽</label><input class="field" type="number" name="amount" placeholder="+/- сумма" required><button class="secondary">Сохранить баланс</button></form></details></td></tr>{% endfor %}
       </table></div>
     </section>
     """,prizes=prizes,promos=promos,users=users,stats=stats,chance_total=chance_total),"Админ-панель")
