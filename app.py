@@ -935,45 +935,123 @@ def pig():
     risk=min(0.92,mode_data["base"]+mode_data["growth"]*run["step"]) if run else 0
     multiplier=round(mode_data["factor"]**(run["step"]/10),2) if run else 1
     pig_template=r"""
-    <div class="wrap">
-      <nav class="nav"><a href="/" class="brand">RADMAIL <span>SPIN</span></a><a href="/">← На главную</a></nav>
-      <div style="max-width:900px;margin:auto">
-        <div class="home-overline">50 ШАГОВ · ПРОВЕРЬ УДАЧУ</div>
-        <h1 style="font-size:clamp(30px,5vw,48px);margin:4px 0">🐷 RADMAIL PIG</h1>
-        <p class="muted">Проведи свинью через дорогу. С каждым шагом риск столкновения растёт.</p>
-        {% with messages=get_flashed_messages() %}{% if messages %}<div class="home-panel" style="margin:18px 0">{{messages[-1]}}</div>{% endif %}{% endwith %}
-        {% if run %}
-          <div class="home-panel" style="margin:20px 0">
-            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>Режим: {{mode_name}}</b><b>Ставка: {{run.stake}} ₽</b></div>
-            <div style="display:flex;justify-content:space-between;margin:12px 0"><span>Пройдено: {{run.step}} / 50</span><b>Множитель x{{multiplier}}</b></div>
-            <div style="height:12px;background:#302342;border-radius:20px;overflow:hidden"><div style="height:100%;width:{{run.step*2}}%;background:linear-gradient(90deg,#a855f7,#72e8ff);border-radius:20px"></div></div>
-            <div style="margin:24px 0;padding:24px 10px;background:repeating-linear-gradient(90deg,#242744 0 70px,#313653 70px 74px);border-radius:18px;text-align:center;position:relative;overflow:hidden">
-              <div style="font-size:56px;filter:drop-shadow(0 5px 5px #0008)">🐷</div>
-              <div style="font-size:25px;letter-spacing:10px">🚗　　🚙　　🚕</div>
-              <small>ДОРОГА RADMAIL · ШАГ {{run.step}} ИЗ 50</small>
-            </div>
-            <p>Риск на следующем шаге: <b>{{risk_pct}}%</b> · Если остановиться сейчас: <b>{{potential}} ₽</b></p>
-            <div style="display:flex;gap:12px;flex-wrap:wrap">
-              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="step"><button class="game-play" style="padding:13px 22px;border:0;cursor:pointer">Шагнуть дальше →</button></form>
-              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="cashout"><button class="game-play" style="padding:13px 22px;border:1px solid #6ee7b7;background:#174b3a;color:white;cursor:pointer">Забрать сейчас · {{potential}} ₽</button></form>
-            </div>
+    <style>
+      .pig-shell{max-width:560px;margin:18px auto 40px;padding:0 12px}
+      .pig-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+      .pig-brand{font-weight:950;letter-spacing:.5px;font-size:19px}.pig-brand span{color:#9b8cff}
+      .pig-balance{background:#202b43;border:1px solid #394866;border-radius:22px;padding:9px 14px;font-weight:850}
+      .pig-title{font-size:clamp(25px,6vw,36px);font-weight:950;margin:8px 0 3px}
+      .pig-sub{color:#9baac5;font-size:13px;margin:0 0 14px}
+      .pig-panel{background:#141e32;border:1px solid #35435f;border-radius:22px;padding:14px;box-shadow:0 18px 50px #0005}
+      .pig-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+      .pig-stat{background:#202c45;border:1px solid #354765;border-radius:14px;padding:9px 6px;text-align:center}
+      .pig-stat small{display:block;color:#9eacc6;font-size:10px;margin-bottom:3px}
+      .pig-stat b{font-size:16px}
+      .pig-road-wrap{position:relative;height:430px;overflow:hidden;border-radius:17px;border:2px solid #3b4965;background:#202944}
+      .pig-sidewalk{position:absolute;left:0;top:0;bottom:0;width:18%;background:repeating-linear-gradient(0deg,#a5a9a8 0 48px,#92999b 49px 52px);border-right:5px solid #d5d4c8;display:flex;align-items:center;justify-content:center}
+      .pig-sidewalk:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffffff22,transparent)}
+      .pig-pig{position:absolute;left:2%;top:50%;transform:translateY(-50%);z-index:8;width:16%;min-width:49px;text-align:center;transition:top .35s,left .35s}
+      .pig-pig .animal{font-size:clamp(35px,8vw,54px);filter:drop-shadow(0 5px 3px #0008)}
+      .pig-patch{display:inline-block;background:#f4f1e9;color:#20243b;border:2px solid #171d2d;border-radius:5px;font-size:8px;font-weight:1000;padding:2px 4px;transform:rotate(-7deg);margin-top:-8px}
+      .pig-lanes{position:absolute;left:18%;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#222c46}
+      .pig-lane{position:relative;border-right:2px dashed #64718a55;background:repeating-linear-gradient(0deg,transparent 0 68px,#ffffff08 69px 71px)}
+      .pig-lane:last-child{border:0}
+      .pig-lane:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed #a9b5c544}
+      .pig-coin{position:absolute;left:50%;top:var(--coin-y);transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#2865bb 0 35%,#152b55 39% 57%,#53658d 60% 65%,#18243f 68%);border:3px solid #7286b8;box-shadow:0 5px 10px #0007;color:#fff;font-size:11px;font-weight:950;z-index:2}
+      .pig-coin em{position:absolute;top:100%;margin-top:4px;font-style:normal;background:#303e60;border-radius:9px;padding:3px 7px;white-space:nowrap}
+      .pig-car{position:absolute;left:50%;top:var(--car-y);transform:translate(-50%,-50%);font-size:42px;z-index:4;filter:drop-shadow(0 5px 4px #0009);animation:carFloat 1.8s ease-in-out infinite alternate}
+      .pig-car:nth-child(even){animation-delay:-.8s}
+      @keyframes carFloat{from{margin-top:-12px}to{margin-top:12px}}
+      .pig-road-label{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;background:#121b2dcc;border:1px solid #53617d;border-radius:20px;padding:5px 10px;color:#dce7ff;font-size:10px;font-weight:900;white-space:nowrap}
+      .pig-progress{height:8px;background:#303c57;border-radius:20px;overflow:hidden;margin:13px 0 8px}
+      .pig-progress>div{height:100%;background:linear-gradient(90deg,#7c5cff,#4bd7d1);border-radius:20px;transition:width .25s}
+      .pig-risk{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#aab8d1;margin:8px 0 13px}
+      .pig-actions{display:grid;grid-template-columns:1fr .75fr;gap:9px}
+      .pig-btn{border:0;border-radius:14px;padding:15px 8px;font-size:15px;font-weight:950;cursor:pointer;color:white}
+      .pig-step{background:linear-gradient(110deg,#5d72ff,#8b5cf6);box-shadow:0 5px 18px #665fff55}
+      .pig-cash{background:#183e3b;border:1px solid #37bda0;color:#a7ffdf}
+      .pig-btn:active{transform:scale(.98)}
+      .pig-mode-row{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+      .pig-mode{flex:1;min-width:65px;text-align:center;border-radius:12px;padding:9px 4px;background:#202b43;border:1px solid #3b4965;color:#aebbd2;font-size:11px;font-weight:850}
+      .pig-mode.active{background:#403b79;border-color:#9388ff;color:#fff}
+      .pig-form{display:grid;gap:12px}.pig-form label{font-size:12px;color:#aab8d1;font-weight:800}
+      .pig-input{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:#202b43;color:white;border:1px solid #465777;border-radius:12px;padding:13px;font-size:16px}
+      .pig-note{font-size:11px;color:#8f9db8;line-height:1.5;margin:12px 2px 0}
+      .pig-flash{background:#293754;border:1px solid #56698c;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+      @media(max-width:390px){.pig-road-wrap{height:390px}.pig-coin{width:53px;height:53px}.pig-car{font-size:35px}.pig-panel{padding:10px}}
+    </style>
+    <div class="pig-shell">
+      <div class="pig-top"><a class="pig-brand" href="/">RADMAIL <span>SPIN</span></a><div class="pig-balance">₽ {{user_balance}}</div></div>
+      <div class="pig-title">🐷 RADMAIL PIG</div>
+      <p class="pig-sub">Перейди дорогу. Не дай машинам остановить тебя!</p>
+      {% with messages=get_flashed_messages() %}{% if messages %}<div class="pig-flash">{{messages[-1]}}</div>{% endif %}{% endwith %}
+      {% if run %}
+      <div class="pig-panel">
+        <div class="pig-stats">
+          <div class="pig-stat"><small>ПРОЙДЕНО</small><b>{{run.step}} / 50</b></div>
+          <div class="pig-stat"><small>МНОЖИТЕЛЬ</small><b>×{{multiplier}}</b></div>
+          <div class="pig-stat"><small>ЗАБРАТЬ</small><b>{{potential}} ₽</b></div>
+        </div>
+        <div class="pig-mode-row"><div class="pig-mode active">{{mode_name}}</div><div class="pig-mode">Ставка: {{run.stake}} ₽</div></div>
+        <div class="pig-road-wrap" id="pigRoad" data-step="{{run.step}}">
+          <div class="pig-road-label">RADMAIL CROSSING · {{run.step}} / 50</div>
+          <div class="pig-sidewalk"></div>
+          <div class="pig-lanes">
+            <div class="pig-lane"><div class="pig-coin" style="--coin-y:28%">₽<em>×1,08</em></div><div class="pig-car" style="--car-y:76%">🚕</div></div>
+            <div class="pig-lane"><div class="pig-coin" style="--coin-y:70%">₽<em>×1,22</em></div><div class="pig-car" style="--car-y:34%">🚙</div></div>
+            <div class="pig-lane"><div class="pig-coin" style="--coin-y:43%">₽<em>×1,38</em></div><div class="pig-car" style="--car-y:88%">🚗</div></div>
           </div>
-        {% else %}
-          <div class="home-panel" style="margin:20px 0">
-            <h2>Выбери сложность</h2>
-            <form method="post" style="display:grid;gap:14px;max-width:420px">
-              <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="start">
-              <label>Ставка, ₽<input class="field" type="number" name="stake" min="1" max="100000" value="100" required style="width:100%"></label>
-              <label>Режим<select class="field" name="mode" style="width:100%"><option value="easy">Легко — низкий риск</option><option value="normal" selected>Обычно — средний риск</option><option value="medium">Нормально — высокий риск</option><option value="hard">Хард — экстремальный риск</option></select></label>
-              <button class="game-play" style="padding:14px;border:0;cursor:pointer">Начать переход 🐷</button>
-            </form>
-          </div>
-        {% endif %}
-        <p class="muted" style="font-size:13px">На каждом шаге исход определяется сервером. 50 успешных шагов — финиш. Можно забрать ставку сразу после старта или выплату после любого успешного шага — в любой момент до следующего шага.</p>
+          <div class="pig-pig" id="pigCharacter"><div class="animal">🐷</div><div class="pig-patch">RADMAIL</div></div>
+        </div>
+        <div class="pig-progress"><div style="width:{{run.step*2}}%"></div></div>
+        <div class="pig-risk"><span>Риск на следующем шаге: <b style="color:#ffb36b">{{risk_pct}}%</b></span><span>До финиша: {{50-run.step}}</span></div>
+        <div class="pig-actions">
+          <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="step"><button class="pig-btn pig-step" type="submit">➜ ШАГ</button></form>
+          <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="cashout"><button class="pig-btn pig-cash" type="submit">ЗАБРАТЬ<br>{{potential}} ₽</button></form>
+        </div>
+        <p class="pig-note">После каждого безопасного шага множитель растёт. Можешь забрать выигрыш прямо сейчас или рискнуть ещё раз. При столкновении ставка теряется.</p>
       </div>
+      <script>
+      (function(){
+        const road=document.getElementById('pigRoad');
+        const pig=document.getElementById('pigCharacter');
+        if(!road||!pig)return;
+        const step=Number(road.dataset.step||0);
+        const lane=step%3;
+        const row=Math.floor(step/3)%5;
+        pig.style.left=(18+lane*27.3+1)+'%';
+        pig.style.top=(88-row*12)+'%';
+        if(step===0){pig.style.left='2%';pig.style.top='50%';}
+        const cars=road.querySelectorAll('.pig-car');
+        cars.forEach((car,i)=>{car.style.animationDuration=(1.35+i*.4)+'s';car.style.animationDelay=(-step*.13-i*.3)+'s';});
+      })();
+      </script>
+      {% else %}
+      <div class="pig-panel">
+        <div class="pig-road-wrap" style="height:260px;margin-bottom:14px">
+          <div class="pig-road-label">50 ШАГОВ ДО ФИНИША</div><div class="pig-sidewalk"></div>
+          <div class="pig-lanes">
+            <div class="pig-lane"><div class="pig-coin" style="--coin-y:42%">₽<em>×1,08</em></div><div class="pig-car" style="--car-y:78%">🚕</div></div>
+            <div class="pig-lane"><div class="pig-coin" style="--coin-y:72%">₽<em>×1,22</em></div><div class="pig-car" style="--car-y:24%">🚙</div></div>
+            <div class="pig-lane"><div class="pig-coin" style="--coin-y:35%">₽<em>×1,38</em></div><div class="pig-car" style="--car-y:85%">🚗</div></div>
+          </div><div class="pig-pig" style="left:2%"><div class="animal">🐷</div><div class="pig-patch">RADMAIL</div></div>
+        </div>
+        <div class="pig-mode-row">
+          <div class="pig-mode">ЛЕГКО</div><div class="pig-mode">ОБЫЧНО</div><div class="pig-mode">НОРМАЛЬНО</div><div class="pig-mode">ХАРД</div>
+        </div>
+        <form method="post" class="pig-form">
+          <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="start">
+          <label>ТВОЯ СТАВКА, ₽<input class="pig-input" type="number" name="stake" min="1" max="100000" value="100" required></label>
+          <label>ВЫБЕРИ СЛОЖНОСТЬ<select class="pig-input" name="mode"><option value="easy">Легко — минимальный риск</option><option value="normal" selected>Обычно — средний риск</option><option value="medium">Нормально — высокий риск</option><option value="hard">Хард — максимальный риск</option></select></label>
+          <button class="pig-btn pig-step" type="submit">НАЧАТЬ ИГРУ 🐷</button>
+        </form>
+        <p class="pig-note">50 шагов до финиша. Каждый следующий шаг опаснее предыдущего. После старта можно забрать ставку, а после безопасного шага — текущий выигрыш.</p>
+      </div>
+      {% endif %}
     </div>
     """
-    rendered=render_template_string(pig_template,run=run,mode_name=mode_data["name"] if mode_data else "",risk_pct=round(risk*100,2),multiplier=multiplier,potential=int(run["stake"]*multiplier) if run else 0)
+
+    rendered=render_template_string(pig_template,run=run,mode_name=mode_data["name"] if mode_data else "",risk_pct=round(risk*100,2),multiplier=multiplier,potential=int(run["stake"]*multiplier) if run else 0,user_balance=u["balance"])
     return page(rendered,"RADMAIL PIG")
 
 @app.route("/promo",methods=["POST"])
