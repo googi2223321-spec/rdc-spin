@@ -8,7 +8,12 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 APP_SECRET = os.environ.get("APP_SECRET", "")
 if len(APP_SECRET) < 32:
     raise RuntimeError("Set APP_SECRET to a random secret of at least 32 characters.")
-DB = os.environ.get("DATABASE_PATH", "lucky_spin.sqlite3")
+# Keep SQLite beside the application by default; production hosts should point
+# DATABASE_PATH at a persistent disk (for example /var/data/lucky_spin.sqlite3).
+DB = os.path.abspath(os.environ.get(
+    "DATABASE_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lucky_spin.sqlite3")
+))
+os.makedirs(os.path.dirname(DB) or ".", exist_ok=True)
 app = Flask(__name__)
 app.secret_key = APP_SECRET
 # Render serves the public site over HTTPS. Keep cookies secure by default;
@@ -275,7 +280,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 .home-section-head{display:flex;align-items:end;justify-content:space-between;margin:0 2px 14px}.home-section-head h2{font-size:24px;margin:5px 0 0}.home-mini-tag{padding:7px 11px;border:1px solid #ffffff1b;border-radius:999px;color:#b9b1ce;font-size:9px;letter-spacing:1px;font-weight:900}
 .game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.game-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:355px;overflow:hidden;padding:20px 22px;border:1px solid #ffffff20;border-radius:23px;text-decoration:none;color:#fff;background:linear-gradient(145deg,#211b38,#151c32);box-shadow:0 16px 45px #0004;transition:transform .22s,border-color .22s,box-shadow .22s}.game-card:hover{transform:translateY(-5px);border-color:#bd9aff77;box-shadow:0 24px 55px #0006,0 0 35px #9d68ff19}.wheel-card{background:radial-gradient(ellipse at 50% 54%,#6f3eb52b,transparent 44%),linear-gradient(145deg,#211a3a,#151b31)}.coin-card{background:radial-gradient(ellipse at 55% 52%,#267d7530,transparent 43%),linear-gradient(145deg,#1d2639,#14232f)}
 .game-card-top{display:flex;justify-content:space-between;align-items:center}.game-tag{font-size:9px;letter-spacing:1.4px;color:#b8a9d2;font-weight:900}.game-arrow{width:33px;height:33px;display:grid;place-items:center;border-radius:11px;background:#ffffff0d;color:#d9c8f7;font-size:17px}.game-card-bottom{display:flex;justify-content:space-between;align-items:end;gap:15px}.game-card-bottom h3{font-size:19px;margin:0 0 6px}.game-card-bottom p{max-width:310px;margin:0;color:#a9a6bb;font-size:12px;line-height:1.55}.game-play{display:flex;align-items:center;gap:12px;white-space:nowrap;padding:10px 13px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1a;font-size:11px;font-weight:850}.game-play b{font-size:17px;color:#d4b6ff}
-.wheel-art{position:relative;display:grid;place-items:center;height:210px}.wheel-art-ring{position:relative;width:175px;height:175px;border-radius:50%;border:7px solid #f4eaff;background:conic-gradient(#9b4de2 0 60deg,#30155e 60deg 120deg,#c13fc9 120deg 180deg,#43217d 180deg 240deg,#8245d2 240deg 300deg,#27144d 300deg);box-shadow:0 0 0 4px #7f4ad8,0 0 38px #a855f788,inset 0 0 25px #fff5;animation:wheelFloat 5s ease-in-out infinite}.wheel-art-ring:before{content:"";position:absolute;inset:10px;border:1px solid #ffffff54;border-radius:50%}.wheel-art-core{position:absolute;inset:0;margin:auto;width:55px;height:55px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#65518a,#21152f 70%);border:3px solid #f2ddff;color:white;font-size:26px;box-shadow:0 0 20px #fff5}.wheel-art-pointer{position:absolute;top:3px;z-index:2;color:#f0b5ff;font-size:25px;filter:drop-shadow(0 0 9px #dc8aff)}@keyframes wheelFloat{50%{transform:rotate(8deg) scale(1.025)}}
+.wheel-art{position:relative;display:grid;place-items:center;height:210px}.wheel-art-image{width:205px;height:205px;object-fit:contain;border-radius:22px;filter:drop-shadow(0 0 24px #a855f788);animation:wheelFloat 5s ease-in-out infinite}.wheel-mini-image{width:28px;height:28px;object-fit:cover;border-radius:7px;vertical-align:middle}.wheel-art-ring{position:relative;width:175px;height:175px;border-radius:50%;border:7px solid #f4eaff;background:conic-gradient(#9b4de2 0 60deg,#30155e 60deg 120deg,#c13fc9 120deg 180deg,#43217d 180deg 240deg,#8245d2 240deg 300deg,#27144d 300deg);box-shadow:0 0 0 4px #7f4ad8,0 0 38px #a855f788,inset 0 0 25px #fff5;animation:wheelFloat 5s ease-in-out infinite}.wheel-art-ring:before{content:"";position:absolute;inset:10px;border:1px solid #ffffff54;border-radius:50%}.wheel-art-core{position:absolute;inset:0;margin:auto;width:55px;height:55px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#65518a,#21152f 70%);border:3px solid #f2ddff;color:white;font-size:26px;box-shadow:0 0 20px #fff5}.wheel-art-pointer{position:absolute;top:3px;z-index:2;color:#f0b5ff;font-size:25px;filter:drop-shadow(0 0 9px #dc8aff)}@keyframes wheelFloat{50%{transform:rotate(8deg) scale(1.025)}}
 .coin-art-wrap{position:relative;display:grid;place-items:center;height:210px;perspective:700px}.coin-art-shadow{position:absolute;bottom:19px;width:132px;height:22px;border-radius:50%;background:#0008;filter:blur(12px);animation:coinShadow 2.8s ease-in-out infinite}.coin-art{position:relative;width:150px;height:150px;border-radius:50%;padding:8px;background:linear-gradient(135deg,#fff1ad,#b77b35 17%,#ffe8a0 33%,#875021 49%,#f8d77e 67%,#9a612c 83%,#fff0ad);box-shadow:0 18px 30px #0008,0 0 45px #79e7c333,inset 0 2px 4px #fff9;transform:rotate(-13deg);animation:coinHover 3s ease-in-out infinite}.coin-art:after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #fff9}.coin-art-rim{width:100%;height:100%;padding:5px;border-radius:50%;background:linear-gradient(145deg,#f8e9ae,#98612e 45%,#f9d982);box-shadow:inset 0 2px 4px #6b3b1e,inset 0 -2px 5px #fff8}.coin-art-face{width:100%;height:100%;border-radius:50%;border:2px solid #f6dc91;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff4c9;background:radial-gradient(circle at 35% 25%,#48bca0,#167b71 45%,#0a3f4b);box-shadow:inset 0 0 0 4px #fff2,inset 0 0 22px #052d3d;text-shadow:0 2px 5px #063d46}.coin-art-star{font-size:52px;line-height:1;filter:drop-shadow(0 0 8px #fff8)}.coin-art-word{font-size:10px;letter-spacing:3px;font-weight:950;margin-top:3px}.coin-spark{position:absolute;color:#d9fff3;text-shadow:0 0 12px #8affdc}.spark-a{top:26px;left:25%}.spark-b{right:23%;top:48px;font-size:19px}.spark-c{left:31%;bottom:37px;font-size:30px}@keyframes coinHover{50%{transform:translateY(-9px) rotate(0deg)}}@keyframes coinShadow{50%{transform:scale(.8);opacity:.55}}
 .home-lower-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:17px;margin-top:18px}.home-panel{padding:20px;border:1px solid #ffffff19;border-radius:20px;background:linear-gradient(145deg,#1d1a31,#141a2b);box-shadow:0 14px 38px #0003}.promo-panel{display:grid;grid-template-columns:43px 1fr;gap:12px;align-content:start}.home-panel-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#a855f72a;color:#e5c4ff;font-size:23px}.home-panel h3{font-size:16px;margin:2px 0 4px}.home-panel p{font-size:11px;color:#a7a1b8;margin:0}.promo-inline{grid-column:1/-1;display:flex;gap:8px;margin-top:7px}.promo-inline .field{margin:0;min-height:44px}.promo-inline button{min-height:44px;padding:9px 13px;font-size:11px;white-space:nowrap}.recent-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.recent-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#ffffff0c;color:#cdb4f2}.recent-list{display:grid}.recent-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffffff12}.recent-game-icon{width:33px;height:33px;display:grid;place-items:center;border-radius:10px;font-size:17px}.wheel-mini{background:#a855f72a;color:#dfbaff}.coin-mini{background:#36bfa52b;color:#9cf4df}.recent-desc{flex:1;min-width:0}.recent-desc b{display:block;font-size:11px}.recent-desc small{display:block;color:#948da6;font-size:9px}.recent-positive,.recent-negative{font-size:11px;white-space:nowrap}.recent-positive{color:#7ee6b4}.recent-negative{color:#ff9eae}
 .wheel-layout{display:block;max-width:790px;margin:0 auto}.wheel-layout .wheelbox{width:100%;padding:clamp(22px,4vw,38px)}.wheel-layout .wheel{width:min(390px,74vw);margin:22px auto 25px}.wheel-layout .wheel-label{--radius:130px}.wheel-layout .wheel-result{margin-top:10px}.wheel-layout .wheelbox>p.small{max-width:560px;margin:14px auto 0}
@@ -346,14 +351,14 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
  100%{transform:translateY(0) rotateY(3600deg) rotateZ(0) scale(1)}
 }
 
-/* Smaller desktop game elements */
+/* Desktop: keep the wheel full size and make only its surrounding panel compact. */
 @media(min-width:900px){
- .wheel-layout .wheel{width:min(310px,34vw)!important}
- .wheel-layout>.wheelbox{max-width:760px!important}
- .coin-stage{min-height:180px!important}
- .coin-stage .coin{width:128px!important;height:128px!important}
- .coin-stage .coin:before,.coin-stage .coin:after{inset:11px;font-size:40px}
+ .wheel-layout>.wheelbox{width:min(100%,660px)!important;max-width:660px!important;padding:28px 30px!important}
+ .wheel-layout .wheel{width:390px!important;max-width:100%!important}
+ .wheel-layout .wheel-label{--radius:145px!important;max-width:25%!important;font-size:clamp(12px,1.25vw,18px)!important;white-space:nowrap;overflow:visible;text-overflow:clip}
 }
+/* Keep multiplier labels inside the wheel and readable on smaller screens too. */
+.wheel-layout .wheel-label{font-variant-numeric:tabular-nums;max-width:27%;}
 
 """
 
@@ -416,7 +421,7 @@ def home():
     <section class="game-grid">
       <a class="game-card wheel-card" href="/wheel">
         <div class="game-card-top"><span class="game-tag">СЛУЧАЙНЫЙ МНОЖИТЕЛЬ</span><span class="game-arrow">↗</span></div>
-        <div class="wheel-art" aria-hidden="true"><div class="wheel-art-ring"><div class="wheel-art-core">✦</div></div><span class="wheel-art-pointer">▼</span></div>
+        <div class="wheel-art" aria-hidden="true"><img class="wheel-art-image" src="{{ url_for('static', filename='spin-icon.png') }}" alt="Фиолетовое колесо Spin"></div>
         <div class="game-card-bottom"><div><h3>Колесо множителей</h3><p>Запусти вращение и узнай, какой множитель выпадет.</p></div><span class="game-play">Играть <b>→</b></span></div>
       </a>
       <a class="game-card coin-card" href="/coinflip">
@@ -436,7 +441,7 @@ def home():
       <div class="home-panel recent-panel"><div class="recent-head"><div><span class="home-overline">ТВОЯ АКТИВНОСТЬ</span><h3>Последние игры</h3></div><span class="recent-icon">↗</span></div>
         {% if spins or flips %}
           <div class="recent-list">
-          {% for x in spins[:4] %}<div class="recent-item"><span class="recent-game-icon wheel-mini">✦</span><div class="recent-desc"><b>Колесо</b><small>{{x['prize_label']}} · {{x['created_at']|datefmt}}</small></div><strong class="recent-positive">+{{x['amount']}} ₽</strong></div>{% endfor %}
+          {% for x in spins[:4] %}<div class="recent-item"><span class="recent-game-icon wheel-mini"><img class="wheel-mini-image" src="{{ url_for('static', filename='spin-icon.png') }}" alt=""></span><div class="recent-desc"><b>Колесо</b><small>{{x['prize_label']}} · {{x['created_at']|datefmt}}</small></div><strong class="recent-positive">+{{x['amount']}} ₽</strong></div>{% endfor %}
           {% for x in flips[:4] %}<div class="recent-item"><span class="recent-game-icon coin-mini">◉</span><div class="recent-desc"><b>50 на 50</b><small>{{'Победа' if x['won'] else 'Проигрыш'}} · {{x['created_at']|datefmt}}</small></div><strong class="{{'recent-positive' if x['won'] else 'recent-negative'}}">{{'+' if x['won'] else '−'}}{{x['stake']}} ₽</strong></div>{% endfor %}
           </div>
         {% else %}<p class="muted">Здесь появятся результаты твоих игр.</p>{% endif %}
