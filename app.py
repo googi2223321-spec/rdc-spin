@@ -69,6 +69,9 @@ def init_db():
           created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS online_visitors(
           visitor_id TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS chat_messages(
+          id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, message TEXT NOT NULL,
+          created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS crash_rounds(
           id INTEGER PRIMARY KEY, crash_at REAL NOT NULL, started_at REAL NOT NULL,
           status TEXT NOT NULL DEFAULT 'running');
@@ -622,9 +625,36 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 @media(max-width:600px){.crash-screen{height:260px}.crash-controls{align-items:stretch;flex-direction:column}.crash-controls button{width:100%;min-width:0}.crash-start-form{grid-template-columns:1fr}.crash-start-form label{grid-column:auto}.crash-start-form button{width:100%}}
 """
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
+
+CSS += r"""
+/* Shared chat docked on the left on desktop */
+.site-chat{position:fixed;z-index:50;left:18px;top:50%;transform:translateY(-50%);width:292px;height:min(570px,76vh);display:flex;flex-direction:column;background:#0b1c2b;border:1px solid #31566a;border-radius:17px;box-shadow:0 18px 55px #0008;overflow:hidden;color:#effaff}
+.site-chat-head{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:linear-gradient(120deg,#15364a,#102538);border-bottom:1px solid #29485b}
+.site-chat-head b{display:block;font-size:14px}.site-chat-head small{display:block;color:#8daabd;font-size:10px;margin-top:3px}
+.site-chat-head button{border:0;background:#234356;color:white;border-radius:8px;width:28px;height:26px;font-size:17px;cursor:pointer}
+.site-chat-messages{padding:12px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;min-height:0}
+.site-chat-msg{padding:8px 10px;background:#142b3b;border:1px solid #23475a;border-radius:10px;overflow-wrap:anywhere;font-size:12px}
+.site-chat-msg b{display:block;color:#78dfca;font-size:11px;margin-bottom:3px}.site-chat-msg time{display:block;color:#7895a8;font-size:9px;margin-top:4px}
+.site-chat-empty{color:#8daabd;font-size:12px;text-align:center;margin:auto}
+.site-chat-form{display:flex;gap:6px;padding:10px;border-top:1px solid #29485b;background:#102638}
+.site-chat-form input{min-width:0;flex:1;background:#091724;color:white;border:1px solid #31566a;border-radius:9px;padding:10px;font:inherit;font-size:12px}
+.site-chat-form button{width:38px;border:0;border-radius:9px;background:#39bda8;color:#06231f;font-weight:900;cursor:pointer}
+.site-chat.is-collapsed{height:auto}.site-chat.is-collapsed .site-chat-messages,.site-chat.is-collapsed .site-chat-form{display:none}
+@media(min-width:1500px){.wrap{margin-left:330px;margin-right:auto}}
+@media(max-width:1499px) and (min-width:761px){.site-chat{width:260px;left:10px}.wrap{margin-left:285px;margin-right:18px;width:auto;max-width:none}}
+@media(max-width:760px){.site-chat{left:10px;right:10px;bottom:10px;top:auto;transform:none;width:auto;height:270px;max-height:42vh}.site-chat.is-collapsed{width:180px;right:10px;left:auto;bottom:10px}.wrap{margin:0 auto;width:100%}}
+"""
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}<div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
 (()=>{let busy=false;async function refreshOnline(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/online-ping',{cache:'no-store',credentials:'same-origin'});if(r.ok){const d=await r.json();const n=document.getElementById('online-count');if(n)n.textContent=d.online;}}catch(e){}finally{busy=false;}}
 refreshOnline();setInterval(refreshOnline,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshOnline();});
+})();
+(()=>{const box=document.getElementById('site-chat');if(!box)return;const list=document.getElementById('site-chat-messages'),form=document.getElementById('site-chat-form'),toggle=document.getElementById('site-chat-toggle');let last=0,busy=false;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function add(m){if(m.id<=last)return;last=Math.max(last,m.id);const el=document.createElement('div');el.className='site-chat-msg';const d=new Date(m.created_at*1000);el.innerHTML='<b>'+esc(m.username)+'</b>'+esc(m.message)+'<time>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</time>';list.appendChild(el);while(list.children.length>100)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;}
+async function poll(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/chat/messages?after='+last,{cache:'no-store'});if(r.ok){const d=await r.json();if(d.messages.length){if(list.querySelector('.site-chat-empty'))list.innerHTML='';d.messages.forEach(add);}}}catch(e){}finally{busy=false;}}
+toggle.addEventListener('click',()=>{box.classList.toggle('is-collapsed');toggle.textContent=box.classList.contains('is-collapsed')?'+':'—';});
+form.addEventListener('submit',async e=>{e.preventDefault();const input=form.elements.message,value=input.value.trim();if(!value)return;const data=new URLSearchParams();data.set('message',value);data.set('_csrf',form.elements._csrf.value);input.disabled=true;try{const r=await fetch('/chat/send',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString()});const d=await r.json();if(r.ok&&d.ok){add(d.message);input.value='';}}catch(e){}finally{input.disabled=false;input.focus();}});
+poll();setInterval(poll,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll();});
 })();</script></body></html>"""
 
 def touch_online():
@@ -648,6 +678,26 @@ def online_count():
 def track_online_visitors():
     if request.endpoint != "static":
         touch_online()
+
+
+@app.route("/chat/messages")
+@login_required
+def chat_messages():
+    after=max(0,request.args.get("after",0,type=int))
+    with db() as c:
+        rows=c.execute("SELECT m.id,m.message,m.created_at,u.username FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
+    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"]) for x in reversed(rows)])
+
+@app.route("/chat/send",methods=["POST"])
+@login_required
+def chat_send():
+    message=" ".join(request.form.get("message","").split()).strip()
+    if not message or len(message)>300:
+        return jsonify(ok=False,error="Сообщение должно содержать от 1 до 300 символов."),400
+    with db() as c:
+        cur=c.execute("INSERT INTO chat_messages(user_id,message,created_at) VALUES(?,?,?)",(current_user()["id"],message,int(time.time())))
+        row=c.execute("SELECT m.id,m.message,m.created_at,u.username FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id=?",(cur.lastrowid,)).fetchone()
+    return jsonify(ok=True,message=dict(id=row["id"],message=row["message"],created_at=row["created_at"],username=row["username"]))
 
 @app.route("/online-ping")
 def online_ping():
@@ -825,7 +875,7 @@ CRASH_TEMPLATE = r'''
 <script>
 (()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}},roundStatus={{(rnd.status|tojson) if rnd else 'null'}};
 const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),countdown=document.getElementById('crash-countdown');
-const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\"/g,'&quot;').replace(/'/g,'&#39;');if(!roundId){setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(d.running)location.reload();}catch(e){}},2500);return;} let ended=false;
+const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\"/g,'&quot;').replace(/'/g,'&#39;');if(!roundId){let seenRound=null;setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(d.running&&d.status==='waiting'){seenRound=d.round_id;const st=document.getElementById('crash-status');if(st)st.textContent='СТАВКИ ПРИНИМАЮТСЯ';const info=document.querySelector('.crash-start-form + p');if(info)info.textContent='Общий раунд уже создан. Успей поставить до начала!';}else if(d.running&&d.status==='running'){location.reload();}}catch(e){}},1200);return;} let ended=false;
 if(roundStatus==='waiting'){let waitTimer=null;const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';if(left<=0){if(waitTimer)clearInterval(waitTimer);location.reload();}};tick();waitTimer=setInterval(tick,100);}
 function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');document.getElementById('crash-screen').classList.add('crash-hit');document.querySelector('.crash-panel').classList.add('crash-page-hit');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
