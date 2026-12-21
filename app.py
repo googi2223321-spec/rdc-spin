@@ -527,6 +527,67 @@ a{color:#6ee6cc}a:hover{color:#c5fff2}
 hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox]{accent-color:#36c9a9}::selection{background:#35c9a966;color:white}
 @media(max-width:720px){.wrap{padding:12px 12px 34px}.nav{align-items:flex-start;flex-direction:column;gap:10px;padding:12px 14px;margin-bottom:18px}.navlinks{width:100%;gap:5px}.navlinks a{padding:8px 9px;font-size:12px}.panel{border-radius:16px;padding:17px}.grid{grid-template-columns:1fr}.btn,button{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* HOME SCREEN — RADMAIL dashboard redesign */
+.dashboard-hero{position:relative;overflow:hidden;padding:clamp(22px,4vw,42px);border:1px solid #326477;border-radius:25px;background:radial-gradient(ellipse at 86% 8%,#28c5a52b,transparent 36%),linear-gradient(125deg,#142c40,#0e1b2c 62%,#102b36);box-shadow:0 24px 60px #0006}
+.dashboard-hero:after{content:"";position:absolute;width:310px;height:310px;right:-110px;top:-150px;border:1px solid #70e8d322;border-radius:50%;box-shadow:0 0 0 28px #70e8d20a,0 0 0 58px #70e8d208;pointer-events:none}
+.dash-hero-top{display:flex;justify-content:space-between;align-items:center;gap:20px;position:relative;z-index:1}
+.dash-eyebrow,.dash-overline{font-size:10px;font-weight:950;letter-spacing:1.8px;color:#7fe8d3}
+.dash-eyebrow{display:flex;align-items:center;gap:9px}
+.dash-live-dot{width:7px;height:7px;border-radius:50%;background:#57e2bd;box-shadow:0 0 12px #57e2bd}
+.dashboard-hero h1{font-size:clamp(30px,5vw,52px);line-height:1.06;margin:18px 0 12px;letter-spacing:-1.7px}
+.dashboard-hero h1 em{font-style:normal;color:#66e4cb}
+.dashboard-hero p{color:#b4c7d9;max-width:520px;margin:0}
+.dash-hero-mark{width:112px;height:112px;flex:0 0 112px;border:1px solid #69e4cd77;border-radius:30px;display:grid;place-items:center;position:relative;transform:rotate(8deg);background:linear-gradient(145deg,#1d5960,#102b40);box-shadow:0 0 55px #4bd8ba24,inset 0 1px #ffffff30}
+.dash-hero-mark span{font-size:66px;font-weight:1000;line-height:1;color:#9cf5e1;text-shadow:0 4px 20px #2dd5b588}
+.dash-hero-mark i{position:absolute;right:9px;top:7px;color:#fff;font-style:normal;font-size:19px}
+.dash-stats{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-top:30px;position:relative;z-index:1}
+.dash-balance-card{padding:15px 19px;border:1px solid #477b7d88;border-radius:15px;background:#081b2b99;min-width:min(100%,290px)}
+.dash-stat-label{display:block;color:#9bb7c8;font-size:10px;font-weight:900;letter-spacing:1.4px}
+.dash-balance-card strong{display:block;font-size:clamp(29px,4vw,39px);line-height:1.25;color:#8cf0d9;letter-spacing:-1px;margin:3px 0}
+.dash-balance-card strong small{font-size:17px}
+.dash-stat-note{font-size:11px;color:#8ca8ba}
+.dash-profile-link{font-size:12px;font-weight:850;color:#c5f9ee;border:1px solid #4e8d8a;border-radius:11px;padding:11px 14px;background:#0d3440}
+.dash-profile-link b{margin-left:10px;color:#71e6ce}
+.dash-games-section{margin-top:32px}
+.dash-section-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:15px}
+.dash-section-title h2{margin:5px 0 0;font-size:25px}
+.dash-count{border:1px solid #34546b;border-radius:8px;padding:6px 9px;color:#a6c5d6;font-size:10px;font-weight:900;letter-spacing:1px}
+.dash-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.dash-game{position:relative;display:flex;flex-direction:column;min-width:0;min-height:320px;overflow:hidden;border:1px solid #2b5066;border-radius:19px;padding:17px 19px 18px;background:linear-gradient(145deg,#152b42,#101c2e);color:#f5fbff;box-shadow:0 16px 38px #0004;transition:transform .2s,border-color .2s,box-shadow .2s}
+.dash-game:hover{color:white;transform:translateY(-4px);border-color:#5bd9bd;box-shadow:0 20px 46px #0006}
+.dash-wheel{background:radial-gradient(ellipse at 50% 48%,#673bb02c,transparent 45%),linear-gradient(145deg,#1b2445,#111b31)}
+.dash-coin{background:radial-gradient(ellipse at 50% 48%,#24a98b26,transparent 45%),linear-gradient(145deg,#143b42,#101e30)}
+.dash-game-meta{display:flex;justify-content:space-between;align-items:center;color:#91aabd;font-size:10px;font-weight:950;letter-spacing:1.3px}
+.dash-game-meta b{font-size:20px;color:#75e8d0}
+.dash-wheel-visual,.dash-coin-visual{height:190px;display:grid;place-items:center;position:relative;overflow:hidden}
+.dash-wheel-ring{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#67e7d0 0 45deg,#3277a0 45deg 90deg,#9d72ed 90deg 135deg,#234d77 135deg 180deg,#54d7bb 180deg 225deg,#58449b 225deg 270deg,#76a9ed 270deg 315deg,#1a6a72 315deg);border:7px solid #d4fff4;box-shadow:0 0 0 5px #254d67,0 0 42px #58d9c477;animation:dash-wheel-idle 18s linear infinite}
+.dash-wheel-ring:before{content:"";position:absolute;inset:10px;border:1px solid #ffffff99;border-radius:50%}
+.dash-wheel-core{width:53px;height:53px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#31616b,#102b3d);border:3px solid #e1fff7;color:#eafffa;font-size:28px;box-shadow:0 0 18px #fff7}
+.dash-orbit-dot{position:absolute;width:11px;height:11px;border-radius:50%;background:#a7fff0;box-shadow:0 0 20px #8affeb;transform:translate(78px,-62px)}
+@keyframes dash-wheel-idle{to{transform:rotate(360deg)}}
+.dash-coin-shadow{position:absolute;width:126px;height:23px;border-radius:50%;background:#0007;filter:blur(8px);transform:translateY(62px)}
+.dash-coin-disc{width:126px;height:126px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 23%,#e5fff7,#6ce0c7 22%,#187c7a 58%,#092c3d 100%);border:8px ridge #c8fff0;box-shadow:0 0 0 5px #285e66,0 16px 28px #0008,0 0 35px #48d6bd55;transform:rotate(-12deg)}
+.dash-coin-disc span{width:81px;height:81px;border:2px solid #d7fff4;border-radius:50%;display:grid;place-items:center;color:#effffb;font-size:43px;font-weight:1000;text-shadow:0 3px 8px #063a3a}
+.dash-coin-spark{position:absolute;color:#a9ffed;font-size:25px;font-style:normal;text-shadow:0 0 15px #8affeb}
+.dash-coin-spark.one{top:32px;left:25%}.dash-coin-spark.two{right:22%;bottom:32px}
+.dash-game-copy{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:auto}
+.dash-game-copy h3{margin:0 0 6px;font-size:19px}.dash-game-copy p{margin:0;color:#9fb4c8;font-size:12px;line-height:1.5;max-width:270px}
+.dash-enter{white-space:nowrap;color:#83ead4;font-size:10px;font-weight:950;letter-spacing:1px}.dash-enter b{font-size:17px;margin-left:4px}
+.dash-bottom-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:17px;margin-top:18px}
+.dash-widget{min-width:0;border:1px solid #2b465e;border-radius:17px;padding:18px;background:linear-gradient(145deg,#142338,#0f1b2b)}
+.dash-widget-heading{display:flex;align-items:center;gap:12px}.dash-widget-heading h3{font-size:17px;margin:3px 0 0}
+.dash-widget-icon{width:39px;height:39px;flex:0 0 39px;border:1px solid #3e827e;border-radius:12px;background:#123b40;color:#8cf0d9;display:grid;place-items:center;font-size:21px;font-weight:900}
+.dash-widget>p{font-size:12px;color:#9db1c4;margin:13px 0}
+.dash-promo-form{display:flex;gap:8px;align-items:center}.dash-promo-form .field{margin:0;min-width:0;flex:1;font-size:12px}.dash-promo-form button{white-space:nowrap;padding:10px 13px;font-size:11px;min-height:44px}
+.dash-activity-list{margin-top:13px}.dash-activity-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #263d53;min-width:0}
+.dash-activity-symbol{width:31px;height:31px;flex:0 0 31px;border-radius:10px;display:grid;place-items:center;background:#282c53;color:#c8b9ff}
+.dash-activity-symbol.coin-symbol{background:#123d3d;color:#80ebd3}
+.dash-activity-row>div{min-width:0;flex:1}.dash-activity-row b{display:block;font-size:12px;color:#e7f0fa}.dash-activity-row small{display:block;color:#8ea5b9;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-activity-row strong{font-size:12px;white-space:nowrap}.dash-empty{font-size:12px;color:#8ea5b9;margin:17px 0 3px}
+@media(max-width:720px){.dash-hero-top{align-items:flex-start}.dash-hero-mark{width:76px;height:76px;flex-basis:76px;border-radius:22px}.dash-hero-mark span{font-size:46px}.dash-stats{align-items:stretch;flex-direction:column;margin-top:22px}.dash-profile-link{text-align:center}.dash-game-grid,.dash-bottom-grid{grid-template-columns:1fr}.dash-game{min-height:300px}.dash-game-copy{align-items:flex-start;flex-direction:column}.dash-promo-form{align-items:stretch;flex-direction:column}.dash-promo-form button{width:100%}.dash-section-title h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.dash-wheel-ring{animation:none}}
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
@@ -572,46 +633,62 @@ def home():
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
         flips=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
     return page(render_template_string("""
-    <section class="home-hero">
-      <div class="hero-copy">
-        <div class="hero-kicker"><span class="hero-kicker-dot"></span> RADMAIL SPIN · ИГРОВОЕ ПРОСТРАНСТВО</div>
-        <h1>Твой следующий<br><span>яркий момент</span></h1>
-        <p>Выбирай игру, делай ход и наблюдай за результатом. Здесь всё просто и красиво.</p>
-        <div class="hero-balance">
-          <div class="hero-balance-icon">₽</div>
-          <div><small>ТВОЙ ВИРТУАЛЬНЫЙ БАЛАНС</small><b>{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</b></div>
+    <section class="dashboard-hero">
+      <div class="dash-hero-top">
+        <div>
+          <div class="dash-eyebrow"><span class="dash-live-dot"></span> RADMAIL SPIN / ЛИЧНЫЙ КАБИНЕТ</div>
+          <h1>Играй. <em>Испытай удачу.</em></h1>
+          <p>Выбирай режим, следи за балансом и сохраняй лучшие моменты.</p>
         </div>
+        <div class="dash-hero-mark" aria-hidden="true"><span>R</span><i>✦</i></div>
       </div>
-      <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-star">✦</div><div class="hero-glow"></div></div>
-    </section>
-    <div class="home-section-head"><div><span class="home-overline">ВЫБИРАЙ СВОЙ РЕЖИМ</span><h2>Игры</h2></div><span class="home-mini-tag">2 РЕЖИМА</span></div>
-    <section class="game-grid">
-      <a class="game-card wheel-card" href="/wheel">
-        <div class="game-card-top"><span class="game-tag">СЛУЧАЙНЫЙ МНОЖИТЕЛЬ</span><span class="game-arrow">↗</span></div>
-        <div class="wheel-art" aria-hidden="true"><img class="wheel-art-image" src="{{ url_for('static', filename='spin-icon.png') }}" alt="Фиолетовое колесо Spin"></div>
-        <div class="game-card-bottom"><div><h3>Колесо множителей</h3><p>Запусти вращение и узнай, какой множитель выпадет.</p></div><span class="game-play">Играть <b>→</b></span></div>
-      </a>
-      <a class="game-card coin-card" href="/coinflip">
-        <div class="game-card-top"><span class="game-tag">ВЕРОЯТНОСТЬ 50 / 50</span><span class="game-arrow">↗</span></div>
-        <div class="coin-art-wrap" aria-hidden="true">
-          <div class="coin-art-shadow"></div>
-          <div class="coin-art"><div class="coin-art-rim"><div class="coin-art-face"><span class="coin-art-star">✦</span><span class="coin-art-word">FLIP</span></div></div></div>
-          <span class="coin-spark spark-a">✧</span><span class="coin-spark spark-b">✦</span><span class="coin-spark spark-c">·</span>
+      <div class="dash-stats">
+        <div class="dash-balance-card">
+          <span class="dash-stat-label">ТВОЙ БАЛАНС</span>
+          <strong>{{'{:,}'.format(user['balance']).replace(',',' ')}} <small>₽</small></strong>
+          <span class="dash-stat-note">Виртуальные средства аккаунта</span>
         </div>
-        <div class="game-card-bottom"><div><h3>Красная или зелёная</h3><p>Выбери цвет и проверь, какая сторона окажется сверху.</p></div><span class="game-play">Играть <b>→</b></span></div>
-      </a>
-    </section>
-    <section class="home-lower-grid">
-      <div class="home-panel promo-panel"><div class="home-panel-icon">◇</div><div><h3>Есть промокод?</h3><p>Активируй код и получи виртуальный бонус.</p></div>
-        <form method="post" action="/promo" class="promo-inline"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input class="field" name="code" placeholder="Введи промокод" maxlength="40" required><button>Активировать</button></form>
+        <a class="dash-profile-link" href="/wheel">Перейти к играм <b>↗</b></a>
       </div>
-      <div class="home-panel recent-panel"><div class="recent-head"><div><span class="home-overline">ТВОЯ АКТИВНОСТЬ</span><h3>Последние игры</h3></div><span class="recent-icon">↗</span></div>
+    </section>
+
+    <section class="dash-games-section">
+      <div class="dash-section-title">
+        <div><span class="dash-overline">ВЫБЕРИ СВОЮ ИГРУ</span><h2>Игровая зона</h2></div>
+        <span class="dash-count">02 ИГРЫ</span>
+      </div>
+      <div class="dash-game-grid">
+        <a class="dash-game dash-wheel" href="/wheel">
+          <div class="dash-game-meta"><span>01 / МНОЖИТЕЛИ</span><b>↗</b></div>
+          <div class="dash-wheel-visual"><div class="dash-wheel-ring"><div class="dash-wheel-core">✦</div></div><span class="dash-orbit-dot"></span></div>
+          <div class="dash-game-copy"><div><h3>Колесо удачи</h3><p>Запусти колесо и узнай свой множитель.</p></div><span class="dash-enter">ОТКРЫТЬ <b>→</b></span></div>
+        </a>
+        <a class="dash-game dash-coin" href="/coinflip">
+          <div class="dash-game-meta"><span>02 / 50 НА 50</span><b>↗</b></div>
+          <div class="dash-coin-visual"><div class="dash-coin-shadow"></div><div class="dash-coin-disc"><span>R</span></div><i class="dash-coin-spark one">✧</i><i class="dash-coin-spark two">✦</i></div>
+          <div class="dash-game-copy"><div><h3>Красная или зелёная</h3><p>Выбери сторону и проверь удачу.</p></div><span class="dash-enter">ОТКРЫТЬ <b>→</b></span></div>
+        </a>
+      </div>
+    </section>
+
+    <section class="dash-bottom-grid">
+      <div class="dash-widget dash-promo">
+        <div class="dash-widget-heading"><span class="dash-widget-icon">%</span><div><span class="dash-overline">БОНУСЫ</span><h3>Есть промокод?</h3></div></div>
+        <p>Введи код, чтобы активировать виртуальный бонус.</p>
+        <form method="post" action="/promo" class="dash-promo-form">
+          <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+          <input class="field" name="code" placeholder="ТВОЙ ПРОМОКОД" maxlength="40" required>
+          <button>Активировать <b>→</b></button>
+        </form>
+      </div>
+      <div class="dash-widget dash-activity">
+        <div class="dash-widget-heading"><span class="dash-widget-icon">↗</span><div><span class="dash-overline">ИСТОРИЯ</span><h3>Последняя активность</h3></div></div>
         {% if spins or flips %}
-          <div class="recent-list">
-          {% for x in spins[:4] %}<div class="recent-item"><span class="recent-game-icon wheel-mini"><img class="wheel-mini-image" src="{{ url_for('static', filename='spin-icon.png') }}" alt=""></span><div class="recent-desc"><b>Колесо</b><small>{{x['prize_label']}} · {{x['created_at']|datefmt}}</small></div><strong class="recent-positive">+{{x['amount']}} ₽</strong></div>{% endfor %}
-          {% for x in flips[:4] %}<div class="recent-item"><span class="recent-game-icon coin-mini">◉</span><div class="recent-desc"><b>50 на 50</b><small>{{'Победа' if x['won'] else 'Проигрыш'}} · {{x['created_at']|datefmt}}</small></div><strong class="{{'recent-positive' if x['won'] else 'recent-negative'}}">{{'+' if x['won'] else '−'}}{{x['stake']}} ₽</strong></div>{% endfor %}
+          <div class="dash-activity-list">
+          {% for x in spins[:3] %}<div class="dash-activity-row"><span class="dash-activity-symbol">✦</span><div><b>Колесо удачи</b><small>{{x['prize_label']}} · {{x['created_at']|datefmt}}</small></div><strong class="recent-positive">+{{x['amount']}} ₽</strong></div>{% endfor %}
+          {% for x in flips[:3] %}<div class="dash-activity-row"><span class="dash-activity-symbol coin-symbol">◉</span><div><b>Красная или зелёная</b><small>{{'Победа' if x['won'] else 'Проигрыш'}} · {{x['created_at']|datefmt}}</small></div><strong class="{{'recent-positive' if x['won'] else 'recent-negative'}}">{{'+' if x['won'] else '−'}}{{x['stake']}} ₽</strong></div>{% endfor %}
           </div>
-        {% else %}<p class="muted">Здесь появятся результаты твоих игр.</p>{% endif %}
+        {% else %}<p class="dash-empty">Пока нет сыгранных раундов. Твоя история появится здесь.</p>{% endif %}
       </div>
     </section>
     """,user=u,spins=spins,flips=flips))
