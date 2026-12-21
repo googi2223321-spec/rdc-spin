@@ -633,31 +633,43 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 
 CSS += r"""
 /* Shared chat docked on the left on desktop */
-.site-chat{position:fixed;z-index:50;left:18px;top:50%;transform:translateY(-50%);width:292px;height:min(570px,76vh);display:flex;flex-direction:column;background:#0b1c2b;border:1px solid #31566a;border-radius:17px;box-shadow:0 18px 55px #0008;overflow:hidden;color:#effaff}
+.site-chat{position:fixed;z-index:50;right:18px;left:auto;top:50%;transform:translateY(-50%);width:292px;height:min(570px,76vh);display:flex;flex-direction:column;background:#0b1c2b;border:1px solid #31566a;border-radius:17px;box-shadow:0 18px 55px #0008;overflow:hidden;color:#effaff}
 .site-chat-head{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:linear-gradient(120deg,#15364a,#102538);border-bottom:1px solid #29485b}
 .site-chat-head b{display:block;font-size:14px}.site-chat-head small{display:block;color:#8daabd;font-size:10px;margin-top:3px}
 .site-chat-head button{border:0;background:#234356;color:white;border-radius:8px;width:28px;height:26px;font-size:17px;cursor:pointer}
 .site-chat-messages{padding:12px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;min-height:0}
 .site-chat-msg{padding:8px 10px;background:#142b3b;border:1px solid #23475a;border-radius:10px;overflow-wrap:anywhere;font-size:12px}
-.site-chat-msg b{display:block;color:#78dfca;font-size:11px;margin-bottom:3px}.site-chat-msg time{display:block;color:#7895a8;font-size:9px;margin-top:4px}
+.site-chat-msg b{display:block;color:#78dfca;font-size:11px;margin-bottom:3px}.chat-nick-gift{border:0;padding:0;background:transparent;color:#78dfca;font:inherit;font-weight:900;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}.chat-nick-gift:hover{color:#fff}.site-chat-msg time{display:block;color:#7895a8;font-size:9px;margin-top:4px}
 .site-chat-empty{color:#8daabd;font-size:12px;text-align:center;margin:auto}
 .site-chat-form{display:flex;gap:6px;padding:10px;border-top:1px solid #29485b;background:#102638}
 .site-chat-form input{min-width:0;flex:1;background:#091724;color:white;border:1px solid #31566a;border-radius:9px;padding:10px;font:inherit;font-size:12px}
 .chat-admin-tag{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:5px;background:#7f1d1d;color:#fecaca;font-size:9px;font-weight:900;letter-spacing:.5px;vertical-align:1px}.site-chat-form button{width:38px;border:0;border-radius:9px;background:#39bda8;color:#06231f;font-weight:900;cursor:pointer}
 .site-chat.is-collapsed{height:auto}.site-chat.is-collapsed .site-chat-messages,.site-chat.is-collapsed .site-chat-form{display:none}
-@media(min-width:1500px){.wrap{margin-left:330px;margin-right:auto}}
-@media(max-width:1499px) and (min-width:761px){.site-chat{width:260px;left:10px}.wrap{margin-left:285px;margin-right:18px;width:auto;max-width:none}}
+.player-profile-backdrop{position:fixed;inset:0;z-index:1000;background:#020914cc;display:none;align-items:center;justify-content:center;padding:16px}
+.player-profile-backdrop.open{display:flex}.player-profile{width:min(480px,100%);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#102b40,#081725);border:1px solid #3b657b;border-radius:20px;padding:20px;color:#effaff;box-shadow:0 24px 80px #000b}
+.player-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.player-profile-head h2{margin:0;font-size:21px}.player-profile-close{border:0;border-radius:9px;background:#25475b;color:white;padding:7px 11px;font-size:18px;cursor:pointer}
+.player-profile-balance{margin:14px 0;padding:14px;border-radius:13px;background:#0a1c2b;border:1px solid #24465b}.player-profile-balance small{display:block;color:#9bb5c7;font-size:10px;letter-spacing:1px}.player-profile-balance strong{font-size:25px;color:#78dfca}
+.player-profile-history{display:flex;flex-direction:column;gap:7px;max-height:250px;overflow:auto;margin-top:12px}.player-profile-game{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;background:#142b3b;font-size:12px}.player-profile-game small{display:block;color:#9bb5c7;margin-top:3px}.player-profile-gift{display:flex;gap:8px;margin-top:15px}.player-profile-gift input{min-width:0;flex:1;background:#071522;color:white;border:1px solid #31566a;border-radius:9px;padding:11px}.player-profile-gift button{border:0;border-radius:9px;padding:0 14px;background:#42c7b1;color:#06231f;font-weight:900;cursor:pointer}.player-profile-note{color:#9bb5c7;font-size:11px;margin:9px 0 0}
+
+@media(min-width:1500px){.wrap{margin-left:auto;margin-right:330px}}
+@media(max-width:1499px) and (min-width:761px){.site-chat{width:260px;right:10px;left:auto}.wrap{margin-left:18px;margin-right:285px;width:auto;max-width:none}}
 @media(max-width:760px){.site-chat{left:10px;right:10px;bottom:10px;top:auto;transform:none;width:auto;height:270px;max-height:42vh}.site-chat.is-collapsed{width:180px;right:10px;left:auto;bottom:10px}.wrap{margin:0 auto;width:100%}}
 """
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}<div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}{% if user %}<div id="player-profile-backdrop" class="player-profile-backdrop" role="dialog" aria-modal="true" aria-label="Профиль игрока"><section class="player-profile"><div class="player-profile-head"><h2 id="player-profile-name">Профиль игрока</h2><button class="player-profile-close" id="player-profile-close" type="button">×</button></div><div id="player-profile-content"><p class="muted">Загрузка профиля…</p></div><form id="player-profile-gift" class="player-profile-gift"><input type="number" name="amount" min="1" max="1000000" step="1" placeholder="Сумма подарка, ₽" required><button type="submit">Подарить</button></form><p class="player-profile-note" id="player-profile-note">Подарок спишется с твоего баланса и поступит игроку.</p></section></div><script>
+(()=>{const modal=document.getElementById('player-profile-backdrop'),content=document.getElementById('player-profile-content'),title=document.getElementById('player-profile-name'),gift=document.getElementById('player-profile-gift'),note=document.getElementById('player-profile-note');let target='';
+window.openPlayerProfile=async username=>{target=username;modal.classList.add('open');title.textContent=username;content.innerHTML='<p class="muted">Загрузка профиля…</p>';gift.style.display=username==={{user['username']|tojson}}?'none':'flex';note.textContent='Подарок спишется с твоего баланса и поступит игроку.';try{const r=await fetch('/profile/'+encodeURIComponent(username),{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Профиль не найден');title.textContent=d.username;content.innerHTML='<div class="player-profile-balance"><small>БАЛАНС ИГРОКА</small><strong>'+Number(d.balance).toLocaleString('ru-RU')+' ₽</strong><small>В игре с '+d.joined+'</small></div><b>История игр</b><div class="player-profile-history">'+(d.games.length?d.games.map(g=>'<div class="player-profile-game"><div><b>'+g.title+'</b><small>'+g.detail+' · '+g.date+'</small></div><strong style="color:'+(g.positive?'#83baff':'#ff8296')+'">'+g.result+'</strong></div>').join(''):'<p class="muted">Пока нет сыгранных игр.</p>')+'</div>';}catch(e){content.textContent=e.message;gift.style.display='none';}};
+document.getElementById('player-profile-close').addEventListener('click',()=>modal.classList.remove('open'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open');});document.addEventListener('keydown',e=>{if(e.key==='Escape')modal.classList.remove('open');});
+gift.addEventListener('submit',async e=>{e.preventDefault();const amount=gift.elements.amount.value;if(!target||!amount)return;const data=new URLSearchParams();data.set('recipient',target);data.set('amount',amount);data.set('_csrf',document.querySelector('#site-chat-form [name="_csrf"]').value);const button=gift.querySelector('button');button.disabled=true;try{const r=await fetch('/chat/gift',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString()});const d=await r.json();note.textContent=d.message||'Не удалось отправить подарок.';if(r.ok)gift.reset();}catch(e){note.textContent='Ошибка соединения. Попробуй ещё раз.';}finally{button.disabled=false;}});
+})();
+</script>{% endif %}<div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
 (()=>{let busy=false;async function refreshOnline(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/online-ping',{cache:'no-store',credentials:'same-origin'});if(r.ok){const d=await r.json();const n=document.getElementById('online-count');if(n)n.textContent=d.online;}}catch(e){}finally{busy=false;}}
 refreshOnline();setInterval(refreshOnline,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshOnline();});
 })();
 (()=>{const box=document.getElementById('site-chat');if(!box)return;const list=document.getElementById('site-chat-messages'),form=document.getElementById('site-chat-form'),toggle=document.getElementById('site-chat-toggle');let last=0,busy=false;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function add(m){if(m.id<=last)return;last=Math.max(last,m.id);const el=document.createElement('div');el.className='site-chat-msg';const d=new Date(m.created_at*1000);el.innerHTML='<b>'+esc(m.username)+(m.is_admin?' <span class=\"chat-admin-tag\">АДМИН</span>':'')+'</b>'+esc(m.message)+'<time>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</time>';list.appendChild(el);while(list.children.length>100)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;}
+function add(m){if(m.id<=last)return;last=Math.max(last,m.id);const el=document.createElement('div');el.className='site-chat-msg';const d=new Date(m.created_at*1000);el.innerHTML='<b><button type="button" class="chat-nick-gift" data-username="'+esc(m.username)+'" title="Нажми, чтобы подарить деньги">'+esc(m.username)+'</button>'+(m.is_admin?' <span class="chat-admin-tag">АДМИН</span>':'')+'</b>'+esc(m.message)+'<time>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</time>';list.appendChild(el);while(list.children.length>100)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;}
 async function poll(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/chat/messages?after='+last,{cache:'no-store'});if(r.ok){const d=await r.json();if(d.messages.length){if(list.querySelector('.site-chat-empty'))list.innerHTML='';d.messages.forEach(add);}}}catch(e){}finally{busy=false;}}
-toggle.addEventListener('click',()=>{box.classList.toggle('is-collapsed');toggle.textContent=box.classList.contains('is-collapsed')?'+':'—';});
+toggle.addEventListener('click',()=>{box.classList.toggle('is-collapsed');toggle.textContent=box.classList.contains('is-collapsed')?'+':'—';});list.addEventListener('click',async e=>{const nick=e.target.closest('.chat-nick-gift');if(!nick)return;openPlayerProfile(nick.dataset.username);});
 form.addEventListener('submit',async e=>{e.preventDefault();const input=form.elements.message,value=input.value.trim();if(!value)return;const data=new URLSearchParams();data.set('message',value);data.set('_csrf',form.elements._csrf.value);input.disabled=true;try{const r=await fetch('/chat/send',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString()});const d=await r.json();if(r.ok&&d.ok){add(d.message);input.value='';}}catch(e){}finally{input.disabled=false;input.focus();}});
 poll();setInterval(poll,2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll();});
 })();</script></body></html>"""
@@ -685,6 +697,24 @@ def track_online_visitors():
         touch_online()
 
 
+@app.route("/profile/<username>")
+@login_required
+def player_profile(username):
+    with db() as c:
+        player=c.execute("SELECT id,username,balance,created_at FROM users WHERE lower(username)=lower(?)",(username,)).fetchone()
+        if not player:return jsonify(error="Игрок не найден."),404
+        games=[]
+        for row in c.execute("SELECT prize_label,amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
+            games.append(dict(ts=row["created_at"],title="Колесо",detail=row["prize_label"],result=(("+" if row["amount"]>=0 else "")+str(row["amount"])+" ₽"),positive=row["amount"]>=0))
+        for row in c.execute("SELECT stake,won,side,chosen_side,created_at FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
+            games.append(dict(ts=row["created_at"],title="Монетка",detail="Ставка "+str(row["stake"])+" ₽",result=("+"+str(row["stake"]*2)+" ₽" if row["won"] else "−"+str(row["stake"])+" ₽"),positive=bool(row["won"])))
+        for row in c.execute("SELECT b.stake,b.status,b.payout,b.cashout_multiplier,b.created_at,r.id AS round_id FROM crash_bets b JOIN crash_rounds r ON r.id=b.round_id WHERE b.user_id=? ORDER BY b.id DESC LIMIT 12",(player["id"],)).fetchall():
+            games.append(dict(ts=row["created_at"],title="Crash",detail="Раунд #"+str(row["round_id"])+" · ставка "+str(row["stake"])+" ₽",result=("+"+str(row["payout"])+" ₽" if row["status"]=="won" else "Проигрыш −"+str(row["stake"])+" ₽"),positive=row["status"]=="won"))
+        games.sort(key=lambda x:x["ts"],reverse=True)
+        for g in games:
+            g["date"]=time.strftime("%d.%m.%Y %H:%M",time.localtime(g["ts"]))
+        return jsonify(username=player["username"],balance=player["balance"],joined=time.strftime("%d.%m.%Y",time.localtime(player["created_at"])),games=games[:20])
+
 @app.route("/chat/messages")
 @login_required
 def chat_messages():
@@ -692,6 +722,30 @@ def chat_messages():
     with db() as c:
         rows=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.is_admin FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
     return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"],is_admin=bool(x["is_admin"])) for x in reversed(rows)])
+
+@app.route("/chat/gift",methods=["POST"])
+@login_required
+def chat_gift():
+    sender=current_user()
+    recipient_name=request.form.get("recipient","").strip()
+    try:
+        amount=int(request.form.get("amount","0"))
+    except (TypeError,ValueError):
+        amount=0
+    if amount<1 or amount>1000000:
+        return jsonify(ok=False,message="Сумма должна быть от 1 до 1 000 000 ₽."),400
+    with db() as c:
+        recipient=c.execute("SELECT id,username FROM users WHERE lower(username)=lower(?)",(recipient_name,)).fetchone()
+        if not recipient:
+            return jsonify(ok=False,message="Игрок не найден."),404
+        if recipient["id"]==sender["id"]:
+            return jsonify(ok=False,message="Нельзя подарить деньги самому себе."),400
+        debit=c.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?",(amount,sender["id"],amount))
+        if debit.rowcount!=1:
+            return jsonify(ok=False,message="Недостаточно средств."),400
+        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(amount,recipient["id"]))
+        c.execute("INSERT INTO gift_transfers(sender_id,recipient_id,amount,created_at) VALUES(?,?,?,?)",(sender["id"],recipient["id"],amount,int(time.time())))
+    return jsonify(ok=True,message="Подарок "+str(amount)+" ₽ отправлен игроку "+recipient["username"]+"!")
 
 @app.route("/chat/send",methods=["POST"])
 @login_required
@@ -845,7 +899,7 @@ def crash():
                             r=secrets.randbelow(999999)/1000000
                             crash_at=min(100.0,max(1.01,round(0.99/(1-r),2)))
                             # Ten-second shared betting window; started_at is the exact shared start moment.
-                            c.execute("INSERT INTO crash_rounds(crash_at,started_at,status) VALUES(?,?, 'waiting')",(crash_at,time.time()+10))
+                            c.execute("INSERT INTO crash_rounds(crash_at,started_at,status) VALUES(?,?, 'waiting')",(crash_at,time.time()+15))
                             rnd=c.execute("SELECT * FROM crash_rounds WHERE id=last_insert_rowid()").fetchone()
                         c.execute("INSERT INTO crash_bets(round_id,user_id,stake,status,created_at) VALUES(?,?,?,'playing',?)",(rnd["id"],u["id"],stake,int(time.time())))
                         return redirect(url_for("crash"))
@@ -879,17 +933,17 @@ CRASH_TEMPLATE = r'''
  <div class="crash-topline"><span>RADMAIL / CRASH</span><span class="crash-live">● ОБЩИЙ РАУНД ДЛЯ ВСЕХ</span></div>
  <div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
  <div class="crash-layout"><div>
-  <div class="crash-screen" id="crash-screen"><div class="crash-grid"></div><div class="crash-status" id="crash-status">{% if rnd and rnd.status=='waiting' %}СТАРТ ЧЕРЕЗ 10 СЕКУНД{% elif rnd %}РАУНД ИДЁТ{% else %}ОЖИДАНИЕ СТАВОК{% endif %}</div><div class="crash-countdown" id="crash-countdown">{% if rnd and rnd.status=='waiting' %}10{% endif %}</div><div class="crash-multiplier" id="crash-multiplier">1.00x</div>
+  <div class="crash-screen" id="crash-screen"><div class="crash-grid"></div><div class="crash-status" id="crash-status">{% if rnd and rnd.status=='waiting' %}СТАРТ ЧЕРЕЗ 15 СЕКУНД{% elif rnd %}РАУНД ИДЁТ{% else %}ОЖИДАНИЕ СТАВОК{% endif %}</div><div class="crash-countdown" id="crash-countdown">{% if rnd and rnd.status=='waiting' %}15{% endif %}</div><div class="crash-multiplier" id="crash-multiplier">1.00x</div>
    <svg class="crash-chart" viewBox="0 0 700 260" preserveAspectRatio="none"><path id="crash-area" d="M0 250 L0 250 Z"></path><path id="crash-line" d="M0 250"></path></svg><div class="crash-rocket" id="crash-rocket">➤</div>
   </div>
   {% if my_bet and my_bet.status=='playing' and rnd and rnd.status=='running' %}
    <div class="crash-controls"><div class="crash-stake-info">Твоя ставка: <b>{{my_bet.stake}} ₽</b></div><button id="crash-cashout" type="button">ЗАБРАТЬ ВЫПЛАТУ</button></div>
    <form method="post" action="/crash/cashout" id="crash-cashout-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"></form>
-  {% elif my_bet and rnd and rnd.status=='waiting' %}<p class="muted" id="crash-waiting-note">Твоя ставка: {{my_bet.stake}} ₽. Приём ставок открыт, общий старт через 10 секунд.</p>
+  {% elif my_bet and rnd and rnd.status=='waiting' %}<p class="muted" id="crash-waiting-note">Твоя ставка: {{my_bet.stake}} ₽. Приём ставок открыт, общий старт через 15 секунд.</p>
   {% elif my_bet %}<p class="muted">Твоя ставка в этом раунде: {{my_bet.stake}} ₽ — {{'выплата получена' if my_bet.status=='won' else 'ставка проиграла'}}.</p>
   {% else %}
    <form method="post" class="crash-start-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label for="crash-stake">СТАВКА, ₽</label><input class="field" id="crash-stake" type="number" name="stake" min="1" max="1000000000" value="10" required><button {% if user['balance']<1 or (rnd and rnd.status!='waiting') %}disabled{% endif %}>ПОСТАВИТЬ В ОБЩИЙ РАУНД ↗</button></form>
-   <p class="muted small">Когда первая ставка создана, у всех игроков есть 10 секунд, чтобы присоединиться. После старта приём ставок закрывается.</p>
+   <p class="muted small">Когда первая ставка создана, у всех игроков есть 15 секунд, чтобы присоединиться. После старта приём ставок закрывается.</p>
   {% endif %}
  </div>
  <aside class="crash-bets"><h3>Ставки игроков <span id="crash-bet-count">{{bets|length}}</span></h3><div class="crash-bet-list" id="crash-bet-list">
@@ -902,8 +956,36 @@ CRASH_TEMPLATE = r'''
 <script>
 (()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}},roundStatus={{(rnd.status|tojson) if rnd else 'null'}};
 const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),countdown=document.getElementById('crash-countdown');
-const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\"/g,'&quot;').replace(/'/g,'&#39;');let ended=false;let observedRound=roundId;let observedStatus=roundStatus;async function refreshShared(){try{const r=await fetch('/crash/state',{cache:'no-store'});if(!r.ok)return;const d=await r.json();const list=document.getElementById('crash-bet-list');if(list){list.innerHTML=d.bets.map(b=>`<div class=\"crash-bet-row crash-row-${b.status}\"><div><b>${esc(b.username)}</b><small class=\"crash-state-${b.status}\">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('')||'<p class=\"muted small\">Пока никто не поставил.</p>';const count=document.getElementById('crash-bet-count');if(count)count.textContent=d.bets.length;}const hist=document.getElementById('crash-history-list');if(hist&&d.history)hist.innerHTML=d.history.map(h=>`<div class=\"crash-history-row crash-row-${h.status}\"><div><b>${esc(h.username)}</b><small>Раунд #${h.round_id} · ${h.status==='won'?'Забрал':'Проиграл'}${h.multiplier?' · '+Number(h.multiplier).toFixed(2)+'x':''}</small></div><strong>${h.stake} ₽${h.status==='won'?' → '+h.payout+' ₽':''}</strong></div>`).join('')||'<p class=\"muted small\">История появится после первого раунда.</p>';if(d.running&&d.status==='waiting'){observedRound=d.round_id;const left=Math.max(0,Number(d.starts_in||0));if(countdown)countdown.textContent=left.toFixed(1)+'с';const st=document.getElementById('crash-status');if(st)st.textContent='СТАВКИ ПРИНИМАЮТСЯ';}else if(d.running&&d.status==='running'){if(observedStatus!=='running'||observedRound!==d.round_id)location.reload();}else if(observedRound!==null){location.reload();}}catch(e){}}if(roundStatus==='waiting'&&started!==null){const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';};tick();setInterval(tick,100);}setInterval(refreshShared,900);refreshShared();
-if(roundStatus==='waiting'){let waitTimer=null;const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';if(left<=0){if(waitTimer)clearInterval(waitTimer);location.reload();}};tick();waitTimer=setInterval(tick,100);}
+const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+let ended=false, observedRound=roundId, observedStatus=roundStatus, transitionHandled=false, polling=false;
+function renderBets(items){const list=document.getElementById('crash-bet-list');if(!list)return;list.innerHTML=items.map(b=>`<div class="crash-bet-row crash-row-${b.status}"><div><b>${esc(b.username)}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('')||'<p class="muted small">Пока никто не поставил.</p>';const count=document.getElementById('crash-bet-count');if(count)count.textContent=items.length;}
+function renderHistory(items){const hist=document.getElementById('crash-history-list');if(!hist)return;hist.innerHTML=items.map(h=>`<div class="crash-history-row crash-row-${h.status}"><div><b>${esc(h.username)}</b><small>Раунд #${h.round_id} · ${h.status==='won'?'Забрал':'Проиграл'}${h.multiplier?' · '+Number(h.multiplier).toFixed(2)+'x':''}</small></div><strong>${h.stake} ₽${h.status==='won'?' → '+h.payout+' ₽':''}</strong></div>`).join('')||'<p class="muted small">История появится после первого раунда.</p>';}
+async function refreshShared(){
+ if(polling||document.visibilityState==='hidden')return;polling=true;
+ try{
+  const r=await fetch('/crash/state',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
+  renderBets(d.bets||[]);renderHistory(d.history||[]);
+  if(d.running&&d.status==='waiting'){
+   observedRound=d.round_id;observedStatus='waiting';const st=document.getElementById('crash-status');if(st)st.textContent='СТАВКИ ПРИНИМАЮТСЯ';
+   if(countdown)countdown.textContent=Math.max(0,Number(d.starts_in||0)).toFixed(1)+'с';
+  }else if(d.running&&d.status==='running'){
+   if(!transitionHandled&&(observedStatus==='waiting'||observedRound!==d.round_id)){transitionHandled=true;location.reload();return;}
+  }else if(observedRound!==null&&!transitionHandled){transitionHandled=true;location.reload();return;}
+ }catch(e){}finally{polling=false;}
+}
+if(roundStatus==='waiting'&&started!==null){
+ let lastShown=-1;
+ const countdownFrame=()=>{
+  if(ended||document.visibilityState==='hidden')return;
+  const left=Math.max(0,started-Date.now()/1000);
+  const tenths=Math.ceil(left*10);
+  if(countdown&&tenths!==lastShown){countdown.textContent=(tenths/10).toFixed(1)+'с';lastShown=tenths;}
+  if(left>0)requestAnimationFrame(countdownFrame);
+ };
+ requestAnimationFrame(countdownFrame);
+}
+refreshShared();const pollId=setInterval(refreshShared,700);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshShared();});
 function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');document.getElementById('crash-screen').classList.add('crash-hit');document.querySelector('.crash-panel').classList.add('crash-page-hit');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
 
@@ -918,7 +1000,7 @@ def crash_state():
         rnd=crash_round_state(c)
         bets=c.execute("SELECT b.*,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall() if rnd else []
         history=c.execute("SELECT b.id,b.stake,b.status,b.payout,b.cashout_multiplier,b.created_at,u.username,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 30").fetchall()
-        return jsonify(running=bool(rnd),round_id=rnd["id"] if rnd else None,status=rnd["status"] if rnd else None,starts_in=max(0,round(rnd["started_at"]-time.time(),1)) if rnd and rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets],history=[dict(username=h["username"],stake=h["stake"],status=h["status"],payout=h["payout"],multiplier=h["cashout_multiplier"],created_at=h["created_at"],round_id=h["round_id"]) for h in history])
+        return jsonify(running=bool(rnd),round_id=rnd["id"] if rnd else None,status=rnd["status"] if rnd else None,started_at=rnd["started_at"] if rnd else None,crash_at=rnd["crash_at"] if rnd else None,starts_in=max(0,rnd["started_at"]-time.time()) if rnd and rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets],history=[dict(username=h["username"],stake=h["stake"],status=h["status"],payout=h["payout"],multiplier=h["cashout_multiplier"],created_at=h["created_at"],round_id=h["round_id"]) for h in history])
 
 @app.route("/crash/cashout", methods=["POST"])
 @login_required
