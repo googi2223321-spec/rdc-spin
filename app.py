@@ -50,7 +50,8 @@ def init_db():
           created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS coinflips(
           id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, stake INTEGER NOT NULL,
-          won INTEGER NOT NULL, side TEXT NOT NULL, created_at INTEGER NOT NULL);
+          won INTEGER NOT NULL, side TEXT NOT NULL, chosen_side TEXT NOT NULL DEFAULT 'red',
+          created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS online_visitors(
           visitor_id TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
         """)
@@ -73,6 +74,9 @@ def init_db():
         spin_cols={row["name"] for row in c.execute("PRAGMA table_info(spins)").fetchall()}
         if "stake" not in spin_cols:
             c.execute("ALTER TABLE spins ADD COLUMN stake INTEGER NOT NULL DEFAULT 0")
+        coin_cols={row["name"] for row in c.execute("PRAGMA table_info(coinflips)").fetchall()}
+        if "chosen_side" not in coin_cols:
+            c.execute("ALTER TABLE coinflips ADD COLUMN chosen_side TEXT NOT NULL DEFAULT 'red'")
         # Optional first-admin bootstrap for hosts without shell access (e.g. free instances).
         admin_name=os.environ.get("ADMIN_USERNAME","").strip()
         admin_password=os.environ.get("ADMIN_PASSWORD","")
@@ -160,6 +164,19 @@ p{margin:9px 0 15px}
 .field:focus{border-color:#d28aff;box-shadow:0 0 0 3px #a855f72b,0 0 22px #a855f71c}label{font-weight:750}
 .wheelbox{text-align:center}.wheel{width:min(340px,72vw);aspect-ratio:1;border-radius:50%;margin:18px auto 22px;border:9px solid #f1dcff;box-shadow:0 0 0 5px #5b21b6,0 0 55px #a855f7a6,inset 0 0 25px #fff3;background:conic-gradient(#7e22ce 0 60deg,#2e1065 60deg 120deg,#c026d3 120deg 180deg,#4c1d95 180deg 240deg,#9333ea 240deg 300deg,#581c87 300deg);display:grid;place-items:center;position:relative}
 .wheel:after{content:'✦';font-size:50px;color:white;text-shadow:0 0 18px white;background:radial-gradient(circle,#38204e,#160d25);border:3px solid #f0d7ff;border-radius:50%;width:86px;height:86px;display:grid;place-items:center}
+.wheel{transform:rotate(0deg);will-change:transform}
+.wheel.spinning{transition:transform 5.2s cubic-bezier(.10,.72,.12,1)}
+.wheel-result{font-size:20px;font-weight:900;color:#f5c5ff;text-shadow:0 0 16px #c46aff;margin:5px 0 12px;min-height:31px}
+.pointer{position:relative;z-index:2}
+.coin-stage{display:grid;place-items:center;min-height:190px;margin:12px auto}
+.coin{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:950;color:#fff;border:8px ridge #f5d78b;box-shadow:0 12px 30px #0008,inset 0 0 18px #fff7;backface-visibility:hidden}
+.coin.red{background:radial-gradient(circle at 35% 30%,#ff8b8b,#d7193f 58%,#70091e)}
+.coin.green{background:radial-gradient(circle at 35% 30%,#8df5b0,#159447 58%,#075326)}
+.coin.flipping{animation:coinflip 1.15s ease-in-out}
+@keyframes coinflip{0%{transform:rotateY(0) rotateZ(0) scale(1)}25%{transform:rotateY(540deg) rotateZ(12deg) translateY(-18px) scale(1.08)}55%{transform:rotateY(1080deg) rotateZ(-10deg) translateY(-28px) scale(1.1)}100%{transform:rotateY(1800deg) rotateZ(0) translateY(0) scale(1)}}
+.side-choice{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:15px 0}
+.side-choice label{display:flex;align-items:center;gap:9px;padding:12px 18px;border:1px solid #72518e;border-radius:14px;background:#100b1b;cursor:pointer}
+.side-choice input{accent-color:#c46aff;width:18px;height:18px}
 .pointer{color:#f0abfc;font-size:32px;line-height:1;text-shadow:0 0 15px #e879f9}
 .flash{background:linear-gradient(100deg,#321b46,#21152f);border:1px solid #a855f7;padding:13px 17px;border-radius:14px;margin-bottom:15px;overflow-wrap:anywhere;box-shadow:0 8px 25px #0003}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.table{width:100%;border-collapse:collapse;min-width:520px}
@@ -269,7 +286,7 @@ def wheel():
         <div class="muted">ТВОЙ БАЛАНС</div>
         <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
         <h1>Колесо множителей</h1>
-        <div class="pointer">▼</div><div class="wheel"></div>
+        <div class="pointer">▼</div><div class="wheel" id="fortune-wheel"></div><div class="wheel-result" id="wheel-result" aria-live="polite"></div>
         <form method="post" action="/spin">
           <input type="hidden" name="_csrf" value="{{csrf_token()}}">
           <label for="stake">Твоя ставка, ₽</label>
@@ -295,6 +312,21 @@ def wheel():
       </table>
       {% else %}<p class="muted">Пока нет вращений.</p>{% endif %}
     </section>
+    <script>
+    (() => {
+      const wheel=document.getElementById('fortune-wheel');
+      const result=document.getElementById('wheel-result');
+      const notice=document.querySelector('.flash');
+      if(!wheel || !notice) return;
+      const match=notice.textContent.match(/Выпало\s+(x[0-9.]+)/i);
+      if(!match) return;
+      const label=match[1]; result.textContent='Результат: '+label;
+      const sectors=['x0','x1','x1.5','x2','x3','x5'];
+      const index=Math.max(0,sectors.indexOf(label));
+      const target=360*6+(360-(index*60+30));
+      requestAnimationFrame(()=>{wheel.classList.add('spinning');wheel.style.transform='rotate('+target+'deg)';});
+    })();
+    </script>
     """,user=u,prizes=prizes,spins=spins))
 
 @app.route("/coinflip",methods=["GET","POST"])
@@ -309,8 +341,11 @@ def coinflip():
             flash("Ставка должна быть от 1 до 100 000 виртуальных ₽.")
         else:
             import secrets
-            won=secrets.randbelow(2)==1
-            side="Орёл" if won else "Решка"
+            chosen_side=request.form.get("side","red")
+            if chosen_side not in ("red","green"):
+                chosen_side="red"
+            side="red" if secrets.randbelow(2)==0 else "green"
+            won=(side==chosen_side)
             with db() as c:
                 fresh=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
                 if not fresh or fresh["balance"]<stake:
@@ -321,10 +356,11 @@ def coinflip():
                         c.execute("UPDATE users SET balance=balance+? WHERE id=?",(stake,u["id"]))
                     else:
                         c.execute("UPDATE users SET balance=balance-? WHERE id=?",(stake,u["id"]))
-                    c.execute("INSERT INTO coinflips(user_id,stake,won,side,created_at) VALUES(?,?,?,?,?)",
-                              (u["id"],stake,int(won),side,int(time.time())))
-                    result={"won":won,"side":side,"stake":stake}
-                    flash(("Победа! Выпало "+side+". Чистый выигрыш: "+str(stake)+" ₽.") if won else ("Не повезло — выпало "+side+". Потеряно: "+str(stake)+" ₽."))
+                    c.execute("INSERT INTO coinflips(user_id,stake,won,side,chosen_side,created_at) VALUES(?,?,?,?,?,?)",
+                              (u["id"],stake,int(won),side,chosen_side,int(time.time())))
+                    result={"won":won,"side":side,"chosen_side":chosen_side,"stake":stake}
+                    side_name="красная" if side=="red" else "зелёная"
+                    flash(("Победа! Выпала "+side_name+" монетка. Чистый выигрыш: "+str(stake)+" ₽.") if won else ("Не повезло — выпала "+side_name+" монетка. Потеряно: "+str(stake)+" ₽."))
     u=current_user()
     with db() as c:
         history=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 10",(u["id"],)).fetchall()
@@ -332,17 +368,33 @@ def coinflip():
     <p><a href="/">← Все игры</a></p>
     <section class="panel wheelbox" style="max-width:650px;margin:auto">
       <div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
-      <div style="font-size:58px;margin:12px">🪙</div><h1>50 на 50</h1>
-      <p class="muted">Случайный результат: 50% победа и 50% проигрыш.</p>
-      <p>Выбери размер ставки. При победе вернётся 2× ставки (чистый плюс равен ставке), при проигрыше ставка списывается.</p>
-      <form method="post" class="row" style="justify-content:center">
+      <div class="coin-stage"><div class="coin red" id="game-coin">КРАСНАЯ</div></div><h1>Красная или зелёная?</h1>
+      <p class="muted">Выбери цвет монетки. После броска случайно выпадет красная или зелёная.</p>
+      <p>При совпадении цвета — победа и чистый плюс равен ставке. Если цвет не совпал — ставка списывается.</p>
+      <form method="post" id="coin-form" style="max-width:430px;margin:auto">
         <input type="hidden" name="_csrf" value="{{csrf_token()}}">
-        <input class="field" style="max-width:190px" type="number" name="stake" min="1" max="100000" placeholder="Ставка в ₽" required>
-        <button>Бросить монету</button>
+        <div class="side-choice">
+          <label><input type="radio" name="side" value="red" checked><span>🔴 Красная</span></label>
+          <label><input type="radio" name="side" value="green"><span>🟢 Зелёная</span></label>
+        </div>
+        <label for="coin-stake">Твоя ставка, ₽</label>
+        <input class="field" id="coin-stake" type="number" name="stake" min="1" max="100000" placeholder="Ставка в ₽" required>
+        <button id="coin-submit" style="width:100%">Бросить монетку</button>
       </form>
+      <script>
+      (() => {
+        const coin=document.getElementById('game-coin'), form=document.getElementById('coin-form');
+        const notice=document.querySelector('.flash'); if(!coin || !form) return;
+        form.querySelectorAll('input[name="side"]').forEach(radio=>radio.addEventListener('change',()=>{
+          coin.className='coin '+radio.value;coin.textContent=radio.value==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
+        }));
+        if(notice){const m=notice.textContent.match(/выпала (красная|зелёная)/i);if(m){const red=m[1].toLowerCase()==='красная';coin.className='coin '+(red?'red':'green');coin.textContent=red?'КРАСНАЯ':'ЗЕЛЁНАЯ';coin.classList.add('flipping');}}
+        let submitting=false;form.addEventListener('submit',event=>{if(submitting)return;event.preventDefault();submitting=true;coin.classList.remove('flipping');void coin.offsetWidth;coin.classList.add('flipping');const b=document.getElementById('coin-submit');b.disabled=true;b.textContent='Монетка крутится…';setTimeout(()=>form.submit(),1150);});
+      })();
+      </script>
     </section>
     <section class="panel" style="margin:18px auto 0;max-width:650px"><h2>История 50 на 50</h2>
-      {% if history %}<table class="table"><tr><th>Итог</th><th>Сторона</th><th>Ставка</th><th>Дата</th></tr>{% for h in history %}<tr><td>{{'Победа' if h['won'] else 'Проигрыш'}}</td><td>{{h['side']}}</td><td>{{h['stake']}} ₽</td><td>{{h['created_at']|datefmt}}</td></tr>{% endfor %}</table>
+      {% if history %}<table class="table"><tr><th>Итог</th><th>Сторона</th><th>Ставка</th><th>Дата</th></tr>{% for h in history %}<tr><td>{{'Победа' if h['won'] else 'Проигрыш'}}</td><td>{{'🔴 Красная' if h['side']=='red' else '🟢 Зелёная'}}</td><td>{{h['stake']}} ₽</td><td>{{h['created_at']|datefmt}}</td></tr>{% endfor %}</table>
       {% else %}<p class="muted">Пока нет сыгранных раундов.</p>{% endif %}
     </section>
     """,user=u,history=history),"50 на 50")
