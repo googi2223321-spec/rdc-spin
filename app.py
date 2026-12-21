@@ -176,8 +176,8 @@ p{margin:9px 0 15px}
 .coin{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:950;color:#fff;border:8px ridge #f5d78b;box-shadow:0 12px 30px #0008,inset 0 0 18px #fff7;backface-visibility:hidden}
 .coin.red{background:radial-gradient(circle at 35% 30%,#ff8b8b,#d7193f 58%,#70091e)}
 .coin.green{background:radial-gradient(circle at 35% 30%,#8df5b0,#159447 58%,#075326)}
-.coin.flipping{animation:coinflip 1.15s ease-in-out}
-@keyframes coinflip{0%{transform:rotateY(0) rotateZ(0) scale(1)}25%{transform:rotateY(540deg) rotateZ(12deg) translateY(-18px) scale(1.08)}55%{transform:rotateY(1080deg) rotateZ(-10deg) translateY(-28px) scale(1.1)}100%{transform:rotateY(1800deg) rotateZ(0) translateY(0) scale(1)}}
+.coin.flipping{animation:coinflip 2.15s cubic-bezier(.18,.72,.18,1)}
+@keyframes coinflip{0%{transform:rotateY(0) rotateZ(0) translateY(0) scale(1)}18%{transform:rotateY(720deg) rotateZ(10deg) translateY(-24px) scale(1.08)}42%{transform:rotateY(1620deg) rotateZ(-9deg) translateY(-38px) scale(1.12)}68%{transform:rotateY(2520deg) rotateZ(5deg) translateY(-20px) scale(1.06)}88%{transform:rotateY(3060deg) rotateZ(-2deg) translateY(-5px) scale(1.02)}100%{transform:rotateY(3240deg) rotateZ(0) translateY(0) scale(1)}}
 .side-choice{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:15px 0}
 .side-choice label{display:flex;align-items:center;gap:9px;padding:12px 18px;border:1px solid #72518e;border-radius:14px;background:#100b1b;cursor:pointer}
 .side-choice input{accent-color:#c46aff;width:18px;height:18px}
@@ -193,6 +193,26 @@ hr{border:0;border-top:1px solid #3b2b4d}
 @media(max-width:720px){.wrap{padding:14px 13px 28px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px;padding:13px 15px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:14px}.panel{border-radius:19px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
 @media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:34px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+/* Admin dashboard */
+.admin-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:12px 0 22px}
+.admin-mark{width:72px;height:72px;display:grid;place-items:center;border-radius:22px;background:linear-gradient(145deg,#7041d8,#bd45bd);font-size:34px;box-shadow:0 12px 34px #8b35d755}
+.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 20px}
+.admin-stat{padding:18px;border:1px solid #a77bdc38;border-radius:19px;background:linear-gradient(145deg,#241a3c,#151a30);display:flex;flex-direction:column;gap:5px}
+.admin-stat span,.admin-stat small{color:#aaa0c0;font-size:12px}.admin-stat b{font-size:29px;letter-spacing:-1px}
+.admin-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;align-items:start}.admin-panel{min-width:0}
+.admin-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.admin-section-title>div{display:flex;align-items:center;gap:10px}.admin-section-title h2{margin:0}
+.admin-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#a855f72b;font-size:19px}
+.admin-chip,.chance-pill{display:inline-flex;padding:6px 10px;border-radius:999px;background:#8b5cf629;border:1px solid #b78aff44;color:#e8d5ff;font-size:11px;font-weight:800;white-space:nowrap}
+.sector-row{padding:13px 0;border-bottom:1px solid #ffffff14;display:grid;gap:9px}
+.sector-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sector-x{font-size:20px;color:#e8c5ff}
+.chance-edit{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.chance-edit label{font-size:12px;color:#aaa0c0}.chance-edit .field{width:100px;margin:0;min-height:39px;padding:8px 10px}.chance-edit button,.sector-actions button{min-height:38px;padding:8px 12px;font-size:12px}
+.sector-actions{gap:8px}.danger{background:linear-gradient(110deg,#8e294a,#b33b58);border-color:#ff8ca466;box-shadow:none}
+.admin-subpanel{margin-top:18px;padding:16px;border:1px solid #a77bdc30;border-radius:18px;background:#0d0b19a8}.admin-subpanel h3{margin:0 0 13px}
+.admin-form{display:grid;gap:7px}.admin-form .field{margin:3px 0 9px}.form-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-subtitle{margin-top:24px}.promo-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff14}
+@media(max-width:850px){.admin-grid{grid-template-columns:1fr}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.admin-head{align-items:flex-start}.admin-mark{width:54px;height:54px;font-size:26px}.admin-stat{padding:13px}.admin-stat b{font-size:24px}.form-two{grid-template-columns:1fr}.chance-pill{white-space:normal}}
 /* RADMAIL SPIN visual refresh */
 body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),radial-gradient(ellipse at 90% 18%,#162d55 0,transparent 32%),linear-gradient(145deg,#090813,#100d1c 52%,#090b16);color:#f8f5ff}
 .wrap{max-width:1120px}.nav{background:rgba(17,13,31,.82);border:1px solid #ffffff18;box-shadow:0 12px 40px #0005;backdrop-filter:blur(18px);border-radius:20px}
@@ -526,11 +546,17 @@ def admin():
         with db() as c:
             if action=="prize":
                 label=request.form.get("label","").strip()[:40]
-                try: multiplier=float(request.form.get("multiplier","")); weight=int(request.form.get("weight",""))
-                except: multiplier=-1; weight=0
-                if label and 0<=multiplier<=1000 and 1<=weight<=100000:
-                    c.execute("INSERT INTO prizes(label,amount,multiplier,weight) VALUES(?,0,?,?)",(label,multiplier,weight)); flash("Сектор множителя добавлен.")
-                else: flash("Проверь название, множитель (0–1000) и вес.")
+                try: multiplier=float(request.form.get("multiplier","")); chance=float(request.form.get("chance",""))
+                except: multiplier=-1; chance=0
+                if label and 0<=multiplier<=1000 and 0.01<=chance<=100:
+                    c.execute("INSERT INTO prizes(label,amount,multiplier,weight) VALUES(?,0,?,?)",(label,multiplier,chance)); flash("Сектор добавлен. Шанс учитывается пропорционально шансам остальных активных секторов.")
+                else: flash("Проверь название, множитель (0–1000) и шанс (0,01–100).")
+            elif action=="chance":
+                try: chance=float(request.form.get("chance","")); prize_id=int(request.form.get("id",""))
+                except: chance=0; prize_id=0
+                if 0.01<=chance<=100:
+                    c.execute("UPDATE prizes SET weight=? WHERE id=?",(chance,prize_id)); flash("Шанс сектора обновлён.")
+                else: flash("Шанс должен быть от 0,01 до 100.")
             elif action=="toggle":
                 c.execute("UPDATE prizes SET active=1-active WHERE id=?",(request.form.get("id"),))
             elif action=="delete":
@@ -551,6 +577,14 @@ def admin():
     with db() as c:
         prizes=c.execute("SELECT * FROM prizes ORDER BY id").fetchall()
         promos=c.execute("SELECT * FROM promo ORDER BY id DESC").fetchall()
+        stats={
+            "users": c.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+            "active_sectors": c.execute("SELECT COUNT(*) FROM prizes WHERE active=1 AND weight>0").fetchone()[0],
+            "promos": c.execute("SELECT COUNT(*) FROM promo").fetchone()[0],
+            "spins": c.execute("SELECT COUNT(*) FROM spins").fetchone()[0],
+            "coinflips": c.execute("SELECT COUNT(*) FROM coinflips").fetchone()[0],
+        }
+        chance_total=sum(float(p["weight"]) for p in prizes if p["active"] and float(p["weight"])>0)
         users=c.execute("""
             SELECT u.id,u.username,u.balance,u.is_admin,
               (SELECT COUNT(*) FROM spins s WHERE s.user_id=u.id) AS wheel_games,
@@ -563,12 +597,70 @@ def admin():
             FROM users u ORDER BY u.id DESC
         """).fetchall()
     return page(render_template_string("""
-    <h1>Админ-панель</h1><p class="muted">Только аккаунты с флагом администратора могут управлять сайтом.</p>
-    <div class="grid"><section class="panel"><h2>Секторы колеса</h2>{% for p in prizes %}<div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0"><span>x{{'%g'|format(p['multiplier'])}} · вес {{p['weight']}} {% if not p['active'] %}(выкл.){% endif %}</span><form class="row" method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="secondary" name="action" value="toggle">Вкл./выкл.</button><button class="secondary" name="action" value="delete">Удалить</button></form></div>{% endfor %}
-    <h3 style="margin-top:20px">Добавить сектор-множитель</h3><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize"><label>Название сектора</label><input class="field" name="label" placeholder="Например x2" required><label>Множитель (можно дробный, например 1.5)</label><input class="field" name="multiplier" type="number" min="0" max="1000" step="0.01" placeholder="2" required><label>Вес (относительный шанс)</label><input class="field" name="weight" type="number" min="1" placeholder="20" required><button>Добавить сектор</button></form></section>
-    <section class="panel"><h2>Создать промокод</h2><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo"><label>Код (буквы/цифры)</label><input class="field" name="code" maxlength="40" required><label>Начисление ₽</label><input class="field" type="number" name="amount" min="0" required><label>Максимум активаций</label><input class="field" type="number" name="limit" min="1" required><button>Создать промокод</button></form><h3 style="margin-top:22px">Промокоды</h3>{% for p in promos %}<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #302344"><span><b>{{p['code']}}</b><br><span class="muted small">{{p['amount']}} ₽ · {{p['uses']}}/{{p['max_uses']}}</span></span></div>{% endfor %}</section></div>
-    <section class="panel" style="margin-top:18px"><h2>Пользователи и активность</h2><p class="muted small">Показываются все зарегистрированные аккаунты, количество сыгранных игр и время последней игры.</p><div style="overflow-x:auto"><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Колесо</th><th>50 на 50</th><th>Последняя игра</th><th>Начислить/списать ₽</th></tr>{% for u in users %}<tr><td>{{u['id']}}</td><td>{{u['username']}}{% if u['is_admin'] %} <span class="muted small">(админ)</span>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}Ещё не играл{% endif %}</td><td><form method="post" class="row"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" style="width:110px;margin:0" type="number" name="amount" placeholder="± сумма"><button class="secondary">Применить</button></form></td></tr>{% endfor %}</table></div></section>
-    """,prizes=prizes,promos=promos,users=users),"Админ-панель")
+    <div class="admin-head">
+      <div><div class="muted small" style="letter-spacing:2px;font-weight:900">CONTROL CENTER</div>
+      <h1>Панель управления</h1><p class="muted">Управляй секторами, шансами, промокодами и аккаунтами в одном месте.</p></div>
+      <div class="admin-mark">⚙️</div>
+    </div>
+    <div class="admin-stats">
+      <div class="admin-stat"><span>Пользователи</span><b>{{stats.users}}</b><small>аккаунтов</small></div>
+      <div class="admin-stat"><span>Активные сектора</span><b>{{stats.active_sectors}}</b><small>на колесе</small></div>
+      <div class="admin-stat"><span>Промокоды</span><b>{{stats.promos}}</b><small>в базе</small></div>
+      <div class="admin-stat"><span>Игры</span><b>{{stats.spins + stats.coinflips}}</b><small>всего запусков</small></div>
+    </div>
+    <div class="admin-grid">
+      <section class="panel admin-panel">
+        <div class="admin-section-title"><div><span class="admin-icon">🎡</span><h2>Сектора колеса</h2></div><span class="admin-chip">{{stats.active_sectors}} активны</span></div>
+        <p class="muted small">Отключённые и удалённые сектора не отображаются на колесе и не участвуют в выборе результата.</p>
+        {% for p in prizes %}
+          <div class="sector-row">
+            <div class="sector-main"><b class="sector-x">x{{'%g'|format(p['multiplier'])}}</b><span class="muted small">{{p['label']}}</span>
+              {% if p['active'] and chance_total>0 %}<span class="chance-pill">{{'%.2f'|format(100*p['weight']/chance_total)}}% фактический шанс</span>{% else %}<span class="muted small">Выключен</span>{% endif %}
+            </div>
+            <form method="post" class="chance-edit">
+              <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}">
+              <input type="hidden" name="action" value="chance">
+              <label>Шанс</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" value="{{'%.2f'|format(p['weight'])}}" required>
+              <button class="secondary">Сохранить</button>
+            </form>
+            <div class="row sector-actions">
+              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="secondary" name="action" value="toggle">{{'Выключить' if p['active'] else 'Включить'}}</button></form>
+              <form method="post" onsubmit="return confirm('Удалить этот сектор?')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="danger" name="action" value="delete">Удалить</button></form>
+            </div>
+          </div>
+        {% endfor %}
+        <div class="admin-subpanel">
+          <h3>＋ Добавить сектор</h3>
+          <form method="post" class="admin-form">
+            <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize">
+            <label>Название сектора</label><input class="field" name="label" placeholder="Например x4" required>
+            <div class="form-two"><div><label>Множитель</label><input class="field" name="multiplier" type="number" min="0" max="1000" step="0.01" placeholder="4" required></div>
+            <div><label>Шанс (относительный)</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" placeholder="10" required></div></div>
+            <button>Добавить сектор</button>
+          </form>
+          <p class="muted small">Фактический шанс автоматически рассчитывается относительно суммы шансов всех активных секторов. Например, 10 из общей суммы 100 = 10%.</p>
+        </div>
+      </section>
+      <section class="panel admin-panel">
+        <div class="admin-section-title"><div><span class="admin-icon">🎟️</span><h2>Промокоды</h2></div></div>
+        <form method="post" class="admin-form">
+          <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo">
+          <label>Код (буквы и цифры)</label><input class="field" name="code" maxlength="40" placeholder="BONUS2026" required>
+          <div class="form-two"><div><label>Начисление виртуальных ₽</label><input class="field" type="number" name="amount" min="0" required></div><div><label>Лимит активаций</label><input class="field" type="number" name="limit" min="1" required></div></div>
+          <button>Создать промокод</button>
+        </form>
+        <h3 class="admin-subtitle">Созданные промокоды</h3>
+        {% for p in promos %}<div class="promo-row"><div><b>{{p['code']}}</b><div class="muted small">{{p['amount']}} ₽ · {{p['uses']}}/{{p['max_uses']}} активаций</div></div><span class="admin-chip">{{'Активен' if p['active'] else 'Выключен'}}</span></div>{% else %}<p class="muted small">Промокодов пока нет.</p>{% endfor %}
+      </section>
+    </div>
+    <section class="panel admin-panel" style="margin-top:20px">
+      <div class="admin-section-title"><div><span class="admin-icon">👥</span><h2>Пользователи</h2></div><span class="admin-chip">{{users|length}} аккаунтов</span></div>
+      <p class="muted small">Просматривай активность и корректируй виртуальный баланс.</p>
+      <div style="overflow-x:auto"><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Изменить баланс</th></tr>
+      {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<div class="muted small">Администратор</div>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><form method="post" class="row"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" style="width:105px;margin:0" type="number" name="amount" placeholder="+/- ₽" required><button class="secondary">Изменить</button></form></td></tr>{% endfor %}
+      </table></div>
+    </section>
+    """,prizes=prizes,promos=promos,users=users,stats=stats,chance_total=chance_total),"Админ-панель")
 
 @app.route("/health")
 def health(): return {"status":"ok"}
