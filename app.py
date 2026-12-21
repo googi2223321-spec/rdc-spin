@@ -1,5 +1,6 @@
 import os, secrets, sqlite3, time, hmac, hashlib
 from functools import wraps
+from datetime import datetime
 from flask import Flask, request, session, redirect, url_for, render_template_string, flash, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
@@ -74,6 +75,15 @@ _csrf_serializer = URLSafeTimedSerializer(app.secret_key, salt="radmail-spin-csr
 def csrf_token():
     return _csrf_serializer.dumps(secrets.token_urlsafe(32))
 app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.template_filter("datefmt")
+def datefmt(value):
+    """Format Unix timestamps used in the user's game history."""
+    try:
+        return datetime.fromtimestamp(int(value)).strftime("%d.%m.%Y %H:%M")
+    except (TypeError, ValueError, OSError, OverflowError):
+        return "—"
 
 @app.before_request
 def csrf_check():
