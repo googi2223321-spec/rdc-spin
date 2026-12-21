@@ -26,6 +26,9 @@ app.secret_key = APP_SECRET
 # Render serves the public site over HTTPS. Keep cookies secure by default;
 # set COOKIE_SECURE=0 only for local plain-HTTP development.
 app.config.update(
+    # A unique cookie name prevents collisions with another Flask app hosted
+    # on the same custom domain. The cookie remains host-only (no Domain set).
+    SESSION_COOKIE_NAME="radmail_spin_session_v2",
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") == "1",
@@ -133,8 +136,31 @@ def csrf_check():
 
 def current_user():
     uid=session.get("uid")
-    if not uid: return None
-    with db() as c: return c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone()
+    if uid is None:
+        return None
+    # Reject malformed/stale session identities instead of ever falling back
+    # to another account (for example, the first row in the users table).
+    try:
+        uid=int(uid)
+    except (TypeError, ValueError):
+        session.clear()
+        return None
+    with db() as c:
+        user=c.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone()
+    if user is None:
+        session.clear()
+    return user
+
+
+@app.after_request
+def prevent_private_page_caching(response):
+    # Avoid a shared browser/proxy cache displaying a previous player's
+    # authenticated page on a different device or browser profile.
+    response.headers["Cache-Control"]="no-store, no-cache, must-revalidate, private, max-age=0"
+    response.headers["Pragma"]="no-cache"
+    response.headers["Expires"]="0"
+    response.headers["Vary"]="Cookie"
+    return response
 
 def login_required(fn):
     @wraps(fn)
@@ -429,13 +455,14 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 
 /* RADMAIL SPIN polish: compact wheel, premium coin, clearer navigation */
 .wheel-layout>.wheelbox{width:min(100%,700px)!important;max-width:700px!important;padding:20px 24px!important}
-.wheel-layout .wheel{width:min(330px,calc(100vw - 56px))!important;height:auto!important;aspect-ratio:1;margin:12px auto 16px!important}
-.wheel-layout .wheel-label{--radius:38cqi!important;font-size:clamp(11px,3.5cqi,17px)}
+.wheel-layout .wheel{width:min(270px,calc(100vw - 72px))!important;height:auto!important;aspect-ratio:1;margin:10px auto 13px!important}
+.wheel-layout .wheel-label{--radius:37cqi!important;font-size:clamp(10px,3.2cqi,15px)}
 .online-pill{left:16px!important;right:auto!important;top:14px!important;bottom:auto!important;padding:10px 14px!important}
 @media(max-width:600px){
  .online-pill{top:8px!important;left:8px!important;padding:7px 10px!important;font-size:8px!important}
  .wheel-layout>.wheelbox{padding:14px 10px!important}
- .wheel-layout .wheel{width:min(310px,calc(100vw - 44px))!important}
+ .wheel-layout .wheel-label{--radius:36cqi!important;font-size:clamp(9px,3.4cqi,13px)}
+ .wheel-layout .wheel{width:min(245px,calc(100vw - 64px))!important}
 }
 .coin{width:154px!important;height:154px!important;border:0!important;border-radius:50%;position:relative;isolation:isolate;
  background:radial-gradient(circle at 34% 26%,#fff5cf 0 3%,#f8d77e 12%,#b87825 39%,#60320d 72%,#e6b64e 100%)!important;
@@ -458,9 +485,12 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 .adm-table-wrap{overflow-x:auto}
 .adm-table{min-width:720px}
 @media(prefers-reduced-motion:reduce){.game-card,.adm-nav{transition:none}}
+.account-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #a78bfa55;border-radius:999px;background:#8b5cf622;color:#e9ddff;font-size:12px;font-weight:850;letter-spacing:.2px;box-shadow:inset 0 1px #ffffff12}
+.navlinks a{transition:color .18s,background .18s}.navlinks a:hover{color:#fff;background:#ffffff0c}
+.coin-outcome{margin:12px auto;padding:13px 16px;max-width:430px;border:1px solid #8ce7bb66;border-radius:14px;background:#0e9f6e20;color:#b9ffda;font-weight:850;text-align:center}
 """
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
 (()=>{let busy=false;async function refreshOnline(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/online-ping',{cache:'no-store',credentials:'same-origin'});if(r.ok){const d=await r.json();const n=document.getElementById('online-count');if(n)n.textContent=d.online;}}catch(e){}finally{busy=false;}}
 refreshOnline();setInterval(refreshOnline,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshOnline();});
 })();</script></body></html>"""
@@ -675,34 +705,27 @@ def wheel():
 @login_required
 def coinflip():
     u=current_user()
-    result=None
     if request.method=="POST":
         try: stake=int(request.form.get("stake",""))
-        except: stake=0
+        except (TypeError,ValueError): stake=0
+        chosen_side=request.form.get("side","red")
+        if chosen_side not in ("red","green"): chosen_side="red"
+        with db() as c:
+            fresh=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
         if stake<1 or stake>100000:
             flash("Ставка должна быть от 1 до 100 000 виртуальных ₽.")
+        elif not fresh or fresh["balance"]<stake:
+            flash("Недостаточно средств на балансе.")
+        elif session.get("coin_pending"):
+            flash("Сначала заверши предыдущий бросок монетки.")
         else:
             import secrets
-            chosen_side=request.form.get("side","red")
-            if chosen_side not in ("red","green"):
-                chosen_side="red"
             side="red" if secrets.randbelow(2)==0 else "green"
-            won=(side==chosen_side)
-            with db() as c:
-                fresh=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
-                if not fresh or fresh["balance"]<stake:
-                    flash("Недостаточно средств на балансе.")
-                else:
-                    # 50/50: a win returns 2x stake (net +stake); a loss loses the stake.
-                    if won:
-                        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(stake,u["id"]))
-                    else:
-                        c.execute("UPDATE users SET balance=balance-? WHERE id=?",(stake,u["id"]))
-                    c.execute("INSERT INTO coinflips(user_id,stake,won,side,chosen_side,created_at) VALUES(?,?,?,?,?,?)",
-                              (u["id"],stake,int(won),side,chosen_side,int(time.time())))
-                    result={"won":won,"side":side,"chosen_side":chosen_side,"stake":stake}
-                    side_name="красная" if side=="red" else "зелёная"
-                    flash(("Победа! Выпала "+side_name+" монетка. Чистый выигрыш: "+str(stake)+" ₽.") if won else ("Не повезло — выпала "+side_name+" монетка. Потеряно: "+str(stake)+" ₽."))
+            session["coin_pending"]={"user_id":u["id"],"stake":stake,"side":side,"chosen_side":chosen_side,"won":side==chosen_side}
+            return redirect(url_for("coinflip"))
+    pending=session.get("coin_pending")
+    if pending and pending.get("user_id")!=u["id"]:
+        session.pop("coin_pending",None); pending=None
     u=current_user()
     with db() as c:
         history=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 10",(u["id"],)).fetchall()
@@ -710,9 +733,15 @@ def coinflip():
     <p><a href="/">← Все игры</a></p>
     <section class="panel wheelbox" style="max-width:650px;margin:auto">
       <div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
-      <div class="coin-stage"><div class="coin red" id="game-coin">КРАСНАЯ</div></div><h1>Красная или зелёная?</h1>
-      <p class="muted">Выбери цвет монетки. После броска случайно выпадет красная или зелёная.</p>
-      <p>При совпадении цвета — победа и чистый плюс равен ставке. Если цвет не совпал — ставка списывается.</p>
+      <div class="coin-stage"><div class="coin {{pending.side if pending else 'red'}}" id="game-coin">{{'КРАСНАЯ' if not pending or pending.side=='red' else 'ЗЕЛЁНАЯ'}}</div></div>
+      <h1>Красная или зелёная?</h1>
+      <p class="muted">Выбери цвет монетки. Результат появится после броска, и только затем баланс обновится.</p>
+      <p>При совпадении цвета — чистый плюс равен ставке. Если цвет не совпал — ставка теряется.</p>
+      {% if pending %}
+        <div class="flash" id="coin-outcome" style="display:none" data-side="{{pending.side}}" data-won="{{1 if pending.won else 0}}" data-stake="{{pending.stake}}">Выпала {{'красная' if pending.side=='red' else 'зелёная'}} монетка! {{'Победа' if pending.won else 'Проигрыш'}}.</div>
+        <form method="post" action="{{url_for('coinflip_settle')}}" id="coin-settle"><input type="hidden" name="_csrf" value="{{csrf_token()}}"></form>
+        <p id="coin-status" class="muted">Монетка подбрасывается…</p>
+      {% else %}
       <form method="post" id="coin-form" style="max-width:430px;margin:auto">
         <input type="hidden" name="_csrf" value="{{csrf_token()}}">
         <div class="side-choice">
@@ -723,45 +752,24 @@ def coinflip():
         <input class="field" id="coin-stake" type="number" name="stake" min="1" max="100000" placeholder="Ставка в ₽" required>
         <button id="coin-submit" style="width:100%">Бросить монетку</button>
       </form>
+      {% endif %}
       <script>
       (() => {
-        const coin=document.getElementById('game-coin'), form=document.getElementById('coin-form');
-        const notice=document.querySelector('.flash');
-        if(!coin || !form) return;
-        form.querySelectorAll('input[name="side"]').forEach(radio=>radio.addEventListener('change',()=>{
-          coin.className='coin '+radio.value;
-          coin.textContent=radio.value==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
-        }));
-        // The server has already selected the outcome, but keep it concealed
-        // until the coin has visibly completed its toss.
-        let finalColor=null;
-        if(notice){
-          const m=notice.textContent.match(/выпала (красная|зелёная)/i);
-          if(m){
-            finalColor=m[1].toLowerCase()==='красная'?'red':'green';
-            notice.style.display='none';
-            coin.className='coin '+finalColor;
-            coin.textContent=finalColor==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';
-            coin.classList.add('flipping');
-            coin.addEventListener('animationend',()=>{
-              coin.classList.remove('flipping');
-              notice.style.display='';
-            },{once:true});
-            // Fallback for browsers where animationend is suppressed.
-            window.setTimeout(()=>{coin.classList.remove('flipping');notice.style.display='';},2600);
-          }
+        const coin=document.getElementById('game-coin'); if(!coin)return;
+        const pending=document.getElementById('coin-outcome');
+        if(pending){
+          const side=pending.dataset.side, won=pending.dataset.won==='1', stake=Number(pending.dataset.stake);
+          coin.className='coin '+side+' flipping';
+          const finish=()=>{coin.classList.remove('flipping');pending.style.display='block';
+            document.getElementById('coin-status').textContent=(won?'Победа!':'Не повезло!')+' Выпала '+(side==='red'?'красная':'зелёная')+' сторона. Обновляем баланс…';
+            const f=document.getElementById('coin-settle'); if(f)f.submit();};
+          coin.addEventListener('animationend',finish,{once:true});
+          window.setTimeout(()=>{if(coin.classList.contains('flipping'))finish();},2600);
+          return;
         }
-        let submitting=false;
-        form.addEventListener('submit',event=>{
-          if(submitting)return;
-          event.preventDefault();submitting=true;
-          const b=document.getElementById('coin-submit');
-          b.disabled=true;b.textContent='Монетка крутится…';
-          // Avoid displaying any stale result while the request is in flight.
-          if(notice) notice.style.display='none';
-          coin.classList.remove('flipping');void coin.offsetWidth;coin.classList.add('flipping');
-          window.setTimeout(()=>form.submit(),2300);
-        });
+        const form=document.getElementById('coin-form'); if(!form)return;
+        form.querySelectorAll('input[name="side"]').forEach(r=>r.addEventListener('change',()=>{coin.className='coin '+r.value;coin.textContent=r.value==='red'?'КРАСНАЯ':'ЗЕЛЁНАЯ';}));
+        form.addEventListener('submit',e=>{const b=document.getElementById('coin-submit');if(b.disabled){e.preventDefault();return;}b.disabled=true;b.textContent='Готовим бросок…';});
       })();
       </script>
     </section>
@@ -769,7 +777,30 @@ def coinflip():
       {% if history %}<table class="table"><tr><th>Итог</th><th>Сторона</th><th>Ставка</th><th>Дата</th></tr>{% for h in history %}<tr><td>{{'Победа' if h['won'] else 'Проигрыш'}}</td><td>{{'🔴 Красная' if h['side']=='red' else '🟢 Зелёная'}}</td><td>{{h['stake']}} ₽</td><td>{{h['created_at']|datefmt}}</td></tr>{% endfor %}</table>
       {% else %}<p class="muted">Пока нет сыгранных раундов.</p>{% endif %}
     </section>
-    """,user=u,history=history),"50 на 50")
+    """,user=u,history=history,pending=pending),"50 на 50")
+
+@app.route("/coinflip/settle",methods=["POST"])
+@login_required
+def coinflip_settle():
+    u=current_user(); pending=session.get("coin_pending")
+    if not pending or pending.get("user_id")!=u["id"]:
+        return redirect(url_for("coinflip"))
+    # Clear the pending result before applying it, preventing duplicate credits on refresh.
+    session.pop("coin_pending",None)
+    stake=int(pending["stake"]); won=bool(pending["won"]); side=pending["side"]
+    with db() as c:
+        fresh=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
+        if not fresh or fresh["balance"]<stake:
+            flash("Не удалось завершить бросок: баланс изменился. Обратись к администратору.")
+        else:
+            delta=stake if won else -stake
+            c.execute("UPDATE users SET balance=balance+? WHERE id=?",(delta,u["id"]))
+            c.execute("INSERT INTO coinflips(user_id,stake,won,side,chosen_side,created_at) VALUES(?,?,?,?,?,?)",
+                      (u["id"],stake,int(won),side,pending["chosen_side"],int(time.time())))
+            side_name="красная" if side=="red" else "зелёная"
+            flash(("Победа! Выпала "+side_name+" монетка. Начислено: "+str(stake)+" ₽.") if won else ("Выпала "+side_name+" монетка. Ставка списана: "+str(stake)+" ₽."))
+    return redirect(url_for("coinflip"))
+
 @app.route("/spin",methods=["POST"])
 @login_required
 def spin():
