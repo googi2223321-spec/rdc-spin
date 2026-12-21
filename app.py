@@ -380,6 +380,45 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
  .wheel-layout .wheel{width:min(300px,calc(100vw - 38px),100%)}
  .wheel-layout .wheel-label{font-size:10px}
 }
+
+/* Compact game panel: preserve wheel diameter, reduce the surrounding window */
+.wheel-layout{width:100%;max-width:100%;margin:0 auto;padding:0!important;align-items:flex-start}
+.wheel-layout>.wheelbox{
+  width:min(620px,100%)!important;
+  max-width:620px!important;
+  padding:12px 18px 16px!important;
+  margin:0 auto!important;
+  border-radius:20px;
+}
+.wheel-layout .wheel{
+  width:390px!important;
+  max-width:390px!important;
+  height:390px!important;
+  margin:10px auto 12px!important;
+  border-width:8px;
+}
+.wheel-layout .wheel-label{--radius:130px!important}
+.wheel-layout .wheelbox h1,
+.wheel-layout .wheelbox h2{margin-bottom:7px}
+.wheel-layout .wheelbox .balance{margin:0 0 7px;line-height:1.05}
+.wheel-layout .wheel-result{min-height:24px;margin:2px 0 6px;font-size:18px}
+.wheel-layout .wheelbox p{margin:5px 0 8px}
+.wheel-layout .wheelbox .btn,
+.wheel-layout .wheelbox button{min-height:40px;padding:9px 16px}
+.wheel-layout .wheelbox .field{min-height:42px;margin:5px 0 9px;padding:9px 13px}
+@media(min-width:721px) and (max-height:900px){
+ .wheel-layout>.wheelbox{padding-top:8px!important;padding-bottom:10px!important}
+ .wheel-layout .wheel{margin-top:5px!important;margin-bottom:7px!important}
+ .wheel-layout .wheelbox h1,
+ .wheel-layout .wheelbox h2{font-size:clamp(23px,3vw,30px);margin-bottom:5px}
+ .wheel-layout .wheel-result{min-height:20px;margin:0 0 4px}
+ .wheel-layout .wheelbox p{margin:3px 0 6px}
+}
+@media(max-width:720px){
+ .wheel-layout>.wheelbox{width:100%!important;max-width:100%!important;padding:12px 10px 14px!important}
+ .wheel-layout .wheel{width:min(390px,calc(100vw - 42px))!important;height:auto!important;aspect-ratio:1}
+ .wheel-layout .wheel-label{--radius:32cqi!important}
+}
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
