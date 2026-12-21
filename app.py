@@ -72,6 +72,9 @@ def init_db():
         CREATE TABLE IF NOT EXISTS chat_messages(
           id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, message TEXT NOT NULL,
           created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS gift_transfers(
+          id INTEGER PRIMARY KEY, sender_id INTEGER NOT NULL, recipient_id INTEGER NOT NULL,
+          amount INTEGER NOT NULL, created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS crash_rounds(
           id INTEGER PRIMARY KEY, crash_at REAL NOT NULL, started_at REAL NOT NULL,
           status TEXT NOT NULL DEFAULT 'running');
@@ -107,6 +110,8 @@ def init_db():
         coin_cols={row["name"] for row in c.execute("PRAGMA table_info(coinflips)").fetchall()}
         if "chosen_side" not in coin_cols:
             c.execute("ALTER TABLE coinflips ADD COLUMN chosen_side TEXT NOT NULL DEFAULT 'red'")
+        # The reserved radmail account is always marked as an administrator.
+        c.execute("UPDATE users SET is_admin=1 WHERE lower(username)='radmail'")
         # Optional first-admin bootstrap for hosts without shell access (e.g. free instances).
         admin_name=os.environ.get("ADMIN_USERNAME","").strip()
         admin_password=os.environ.get("ADMIN_PASSWORD","")
@@ -638,7 +643,7 @@ CSS += r"""
 .site-chat-empty{color:#8daabd;font-size:12px;text-align:center;margin:auto}
 .site-chat-form{display:flex;gap:6px;padding:10px;border-top:1px solid #29485b;background:#102638}
 .site-chat-form input{min-width:0;flex:1;background:#091724;color:white;border:1px solid #31566a;border-radius:9px;padding:10px;font:inherit;font-size:12px}
-.site-chat-form button{width:38px;border:0;border-radius:9px;background:#39bda8;color:#06231f;font-weight:900;cursor:pointer}
+.chat-admin-tag{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:5px;background:#7f1d1d;color:#fecaca;font-size:9px;font-weight:900;letter-spacing:.5px;vertical-align:1px}.site-chat-form button{width:38px;border:0;border-radius:9px;background:#39bda8;color:#06231f;font-weight:900;cursor:pointer}
 .site-chat.is-collapsed{height:auto}.site-chat.is-collapsed .site-chat-messages,.site-chat.is-collapsed .site-chat-form{display:none}
 @media(min-width:1500px){.wrap{margin-left:330px;margin-right:auto}}
 @media(max-width:1499px) and (min-width:761px){.site-chat{width:260px;left:10px}.wrap{margin-left:285px;margin-right:18px;width:auto;max-width:none}}
@@ -650,7 +655,7 @@ refreshOnline();setInterval(refreshOnline,20000);document.addEventListener('visi
 })();
 (()=>{const box=document.getElementById('site-chat');if(!box)return;const list=document.getElementById('site-chat-messages'),form=document.getElementById('site-chat-form'),toggle=document.getElementById('site-chat-toggle');let last=0,busy=false;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function add(m){if(m.id<=last)return;last=Math.max(last,m.id);const el=document.createElement('div');el.className='site-chat-msg';const d=new Date(m.created_at*1000);el.innerHTML='<b>'+esc(m.username)+'</b>'+esc(m.message)+'<time>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</time>';list.appendChild(el);while(list.children.length>100)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;}
+function add(m){if(m.id<=last)return;last=Math.max(last,m.id);const el=document.createElement('div');el.className='site-chat-msg';const d=new Date(m.created_at*1000);el.innerHTML='<b>'+esc(m.username)+(m.is_admin?' <span class=\"chat-admin-tag\">АДМИН</span>':'')+'</b>'+esc(m.message)+'<time>'+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</time>';list.appendChild(el);while(list.children.length>100)list.removeChild(list.firstChild);list.scrollTop=list.scrollHeight;}
 async function poll(){if(busy||document.visibilityState==='hidden')return;busy=true;try{const r=await fetch('/chat/messages?after='+last,{cache:'no-store'});if(r.ok){const d=await r.json();if(d.messages.length){if(list.querySelector('.site-chat-empty'))list.innerHTML='';d.messages.forEach(add);}}}catch(e){}finally{busy=false;}}
 toggle.addEventListener('click',()=>{box.classList.toggle('is-collapsed');toggle.textContent=box.classList.contains('is-collapsed')?'+':'—';});
 form.addEventListener('submit',async e=>{e.preventDefault();const input=form.elements.message,value=input.value.trim();if(!value)return;const data=new URLSearchParams();data.set('message',value);data.set('_csrf',form.elements._csrf.value);input.disabled=true;try{const r=await fetch('/chat/send',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString()});const d=await r.json();if(r.ok&&d.ok){add(d.message);input.value='';}}catch(e){}finally{input.disabled=false;input.focus();}});
@@ -685,8 +690,8 @@ def track_online_visitors():
 def chat_messages():
     after=max(0,request.args.get("after",0,type=int))
     with db() as c:
-        rows=c.execute("SELECT m.id,m.message,m.created_at,u.username FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
-    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"]) for x in reversed(rows)])
+        rows=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.is_admin FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
+    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"],is_admin=bool(x["is_admin"])) for x in reversed(rows)])
 
 @app.route("/chat/send",methods=["POST"])
 @login_required
@@ -696,8 +701,8 @@ def chat_send():
         return jsonify(ok=False,error="Сообщение должно содержать от 1 до 300 символов."),400
     with db() as c:
         cur=c.execute("INSERT INTO chat_messages(user_id,message,created_at) VALUES(?,?,?)",(current_user()["id"],message,int(time.time())))
-        row=c.execute("SELECT m.id,m.message,m.created_at,u.username FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id=?",(cur.lastrowid,)).fetchone()
-    return jsonify(ok=True,message=dict(id=row["id"],message=row["message"],created_at=row["created_at"],username=row["username"]))
+        row=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.is_admin FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id=?",(cur.lastrowid,)).fetchone()
+    return jsonify(ok=True,message=dict(id=row["id"],message=row["message"],created_at=row["created_at"],username=row["username"],is_admin=bool(row["is_admin"])))
 
 @app.route("/online-ping")
 def online_ping():
@@ -714,6 +719,11 @@ def home():
     with db() as c:
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
         flips=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
+        gifts=c.execute("""SELECT g.*,s.username AS sender_name,r.username AS recipient_name
+                          FROM gift_transfers g JOIN users s ON s.id=g.sender_id
+                          JOIN users r ON r.id=g.recipient_id
+                          WHERE g.sender_id=? OR g.recipient_id=?
+                          ORDER BY g.id DESC LIMIT 6""",(u["id"],u["id"])).fetchall()
     return page(render_template_string("""
     <section class="dashboard-hero">
       <div class="dash-hero-top">
@@ -767,6 +777,23 @@ def home():
           <button>Активировать <b>→</b></button>
         </form>
       </div>
+      <div class="dash-widget dash-gift">
+        <div class="dash-widget-heading"><span class="dash-widget-icon">♡</span><div><span class="dash-overline">ПЕРЕВОДЫ</span><h3>Подарить деньги</h3></div></div>
+        <p>Отправь виртуальные рубли другому игроку по его логину.</p>
+        <form method="post" action="/gift" class="dash-promo-form">
+          <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+          <input class="field" name="recipient" placeholder="ЛОГИН ИГРОКА" maxlength="30" required>
+          <input class="field" type="number" name="amount" placeholder="СУММА ₽" min="1" max="1000000" step="1" required>
+          <button type="submit">Подарить <b>→</b></button>
+        </form>
+        {% if gifts %}
+          <div class="dash-activity-list" style="margin-top:12px">
+          {% for g in gifts %}
+            <div class="dash-activity-row"><span class="dash-activity-symbol">♡</span><div><b>{% if g['sender_id']==user['id'] %}Ты → {{g['recipient_name']}}{% else %}{{g['sender_name']}} → тебе{% endif %}</b><small>{{g['created_at']|datefmt}}</small></div><strong class="{{'recent-negative' if g['sender_id']==user['id'] else 'recent-positive'}}">{{'−' if g['sender_id']==user['id'] else '+'}}{{g['amount']}} ₽</strong></div>
+          {% endfor %}
+          </div>
+        {% endif %}
+      </div>
       <div class="dash-widget dash-activity">
         <div class="dash-widget-heading"><span class="dash-widget-icon">↗</span><div><span class="dash-overline">ИСТОРИЯ</span><h3>Последняя активность</h3></div></div>
         {% if spins or flips %}
@@ -777,7 +804,7 @@ def home():
         {% else %}<p class="dash-empty">Пока нет сыгранных раундов. Твоя история появится здесь.</p>{% endif %}
       </div>
     </section>
-    """,user=u,spins=spins,flips=flips))
+    """,user=u,spins=spins,flips=flips,gifts=gifts))
 
 
 def crash_round_state(c):
@@ -875,11 +902,11 @@ CRASH_TEMPLATE = r'''
 <script>
 (()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}},roundStatus={{(rnd.status|tojson) if rnd else 'null'}};
 const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),countdown=document.getElementById('crash-countdown');
-const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\"/g,'&quot;').replace(/'/g,'&#39;');if(!roundId){let seenRound=null;setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(d.running&&d.status==='waiting'){seenRound=d.round_id;const st=document.getElementById('crash-status');if(st)st.textContent='СТАВКИ ПРИНИМАЮТСЯ';const info=document.querySelector('.crash-start-form + p');if(info)info.textContent='Общий раунд уже создан. Успей поставить до начала!';}else if(d.running&&d.status==='running'){location.reload();}}catch(e){}},1200);return;} let ended=false;
+const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\"/g,'&quot;').replace(/'/g,'&#39;');let ended=false;let observedRound=roundId;let observedStatus=roundStatus;async function refreshShared(){try{const r=await fetch('/crash/state',{cache:'no-store'});if(!r.ok)return;const d=await r.json();const list=document.getElementById('crash-bet-list');if(list){list.innerHTML=d.bets.map(b=>`<div class=\"crash-bet-row crash-row-${b.status}\"><div><b>${esc(b.username)}</b><small class=\"crash-state-${b.status}\">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('')||'<p class=\"muted small\">Пока никто не поставил.</p>';const count=document.getElementById('crash-bet-count');if(count)count.textContent=d.bets.length;}const hist=document.getElementById('crash-history-list');if(hist&&d.history)hist.innerHTML=d.history.map(h=>`<div class=\"crash-history-row crash-row-${h.status}\"><div><b>${esc(h.username)}</b><small>Раунд #${h.round_id} · ${h.status==='won'?'Забрал':'Проиграл'}${h.multiplier?' · '+Number(h.multiplier).toFixed(2)+'x':''}</small></div><strong>${h.stake} ₽${h.status==='won'?' → '+h.payout+' ₽':''}</strong></div>`).join('')||'<p class=\"muted small\">История появится после первого раунда.</p>';if(d.running&&d.status==='waiting'){observedRound=d.round_id;const left=Math.max(0,Number(d.starts_in||0));if(countdown)countdown.textContent=left.toFixed(1)+'с';const st=document.getElementById('crash-status');if(st)st.textContent='СТАВКИ ПРИНИМАЮТСЯ';}else if(d.running&&d.status==='running'){if(observedStatus!=='running'||observedRound!==d.round_id)location.reload();}else if(observedRound!==null){location.reload();}}catch(e){}}if(roundStatus==='waiting'&&started!==null){const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';};tick();setInterval(tick,100);}setInterval(refreshShared,900);refreshShared();
 if(roundStatus==='waiting'){let waitTimer=null;const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';if(left<=0){if(waitTimer)clearInterval(waitTimer);location.reload();}};tick();waitTimer=setInterval(tick,100);}
 function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');document.getElementById('crash-screen').classList.add('crash-hit');document.querySelector('.crash-panel').classList.add('crash-page-hit');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
-setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(!d.running||d.round_id!==roundId||d.status!==roundStatus){setTimeout(()=>location.reload(),1900);}const list=document.getElementById('crash-bet-list');list.innerHTML=d.bets.map(b=>`<div class="crash-bet-row crash-row-${b.status}"><div><b>${b.username.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('');document.getElementById('crash-bet-count').textContent=d.bets.length;const hist=document.getElementById('crash-history-list');if(hist&&d.history)hist.innerHTML=d.history.map(h=>`<div class=\"crash-history-row crash-row-${h.status}\"><div><b>${esc(h.username)}</b><small>Раунд #${h.round_id} · ${h.status==='won'?'Забрал':'Проиграл'}${h.multiplier?' · '+Number(h.multiplier).toFixed(2)+'x':''}</small></div><strong>${h.stake} ₽${h.status==='won'?' → '+h.payout+' ₽':''}</strong></div>`).join('')||'<p class=\"muted small\">История появится после первого раунда.</p>';}catch(e){}},1800);
+
 })();
 </script>
 '''
@@ -1204,6 +1231,38 @@ def promo():
             c.execute("UPDATE promo SET uses=uses+1 WHERE id=?",(p["id"],))
             c.execute("UPDATE users SET balance=balance+? WHERE id=?",(p["amount"],u["id"]))
             flash("Промокод активирован! Начислено "+str(p["amount"])+" ₽.")
+    return redirect("/")
+
+@app.route("/gift",methods=["POST"])
+@login_required
+def gift():
+    sender=current_user()
+    recipient_name=request.form.get("recipient","").strip()
+    try:
+        amount=int(request.form.get("amount","0"))
+    except (TypeError,ValueError):
+        amount=0
+    if amount<1 or amount>1000000:
+        flash("Укажи сумму подарка от 1 до 1 000 000 ₽.")
+        return redirect("/")
+    with db() as c:
+        recipient=c.execute("SELECT id,username FROM users WHERE lower(username)=lower(?)",(recipient_name,)).fetchone()
+        fresh=c.execute("SELECT balance FROM users WHERE id=?",(sender["id"],)).fetchone()
+        if not recipient:
+            flash("Игрок с таким логином не найден.")
+        elif recipient["id"]==sender["id"]:
+            flash("Нельзя отправить подарок самому себе.")
+        elif not fresh or fresh["balance"]<amount:
+            flash("Недостаточно средств для подарка.")
+        else:
+            debit=c.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?",(amount,sender["id"],amount))
+            if debit.rowcount!=1:
+                flash("Баланс изменился. Обнови страницу и попробуй снова.")
+            else:
+                c.execute("UPDATE users SET balance=balance+? WHERE id=?",(amount,recipient["id"]))
+                c.execute("INSERT INTO gift_transfers(sender_id,recipient_id,amount,created_at) VALUES(?,?,?,?)",
+                          (sender["id"],recipient["id"],amount,int(time.time())))
+                flash("Подарок отправлен игроку "+recipient["username"]+"!")
     return redirect("/")
 
 @app.route("/register",methods=["GET","POST"])
