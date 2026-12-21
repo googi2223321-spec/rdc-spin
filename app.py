@@ -47,7 +47,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users(
           id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
           password_hash TEXT NOT NULL, balance INTEGER NOT NULL DEFAULT 0,
-          is_admin INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+          is_admin INTEGER NOT NULL DEFAULT 0, is_banned INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS prizes(
           id INTEGER PRIMARY KEY, label TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0,
           multiplier REAL NOT NULL DEFAULT 0,
@@ -110,6 +110,10 @@ def init_db():
         coin_cols={row["name"] for row in c.execute("PRAGMA table_info(coinflips)").fetchall()}
         if "chosen_side" not in coin_cols:
             c.execute("ALTER TABLE coinflips ADD COLUMN chosen_side TEXT NOT NULL DEFAULT 'red'")
+        # Safe migration for existing databases.
+        user_cols={row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()}
+        if "is_banned" not in user_cols:
+            c.execute("ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0")
         # The reserved radmail account is always marked as an administrator.
         c.execute("UPDATE users SET is_admin=1 WHERE lower(username)='radmail'")
         # Optional first-admin bootstrap for hosts without shell access (e.g. free instances).
@@ -153,6 +157,12 @@ def csrf_check():
             _csrf_serializer.loads(sent, max_age=3600)
         except (BadSignature, SignatureExpired):
             abort(400, "Invalid CSRF token. Refresh the page and try again.")
+    if session.get("uid") is not None and request.endpoint not in ("login", "logout", "static"):
+        u=current_user()
+        if u and u["is_banned"]:
+            session.clear()
+            flash("Твой аккаунт заблокирован администратором.")
+            return redirect(url_for("login"))
 
 def current_user():
     uid=session.get("uid")
@@ -185,7 +195,12 @@ def prevent_private_page_caching(response):
 def login_required(fn):
     @wraps(fn)
     def w(*a,**k):
-        if not current_user(): return redirect(url_for("login"))
+        u=current_user()
+        if not u: return redirect(url_for("login"))
+        if u["is_banned"]:
+            session.clear()
+            flash("Твой аккаунт заблокирован администратором.")
+            return redirect(url_for("login"))
         return fn(*a,**k)
     return w
 
@@ -654,7 +669,7 @@ CSS += r"""
 @media(min-width:761px){.wrap{width:calc(100% - 360px);max-width:1100px;margin-left:auto;margin-right:320px;padding-left:24px;padding-right:24px;box-sizing:border-box}.site-chat{width:280px;right:14px;left:auto}.crash-panel{margin-left:0;margin-right:auto}}
 @media(max-width:760px){.site-chat{left:10px;right:10px;bottom:10px;top:auto;transform:none;width:auto;height:270px;max-height:42vh}.site-chat.is-collapsed{width:180px;right:10px;left:auto;bottom:10px}.wrap{margin:0 auto;width:100%}}
 """
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}{% if user %}<div id="player-profile-backdrop" class="player-profile-backdrop" role="dialog" aria-modal="true" aria-label="Профиль игрока"><section class="player-profile"><div class="player-profile-head"><h2 id="player-profile-name">Профиль игрока</h2><button class="player-profile-close" id="player-profile-close" type="button">×</button></div><div id="player-profile-content"><p class="muted">Загрузка профиля…</p></div><form id="player-profile-gift" class="player-profile-gift"><input type="number" name="amount" min="1" max="1000000" step="1" placeholder="Сумма подарка, ₽" required><button type="submit">Подарить</button></form><p class="player-profile-note" id="player-profile-note">Подарок спишется с твоего баланса и поступит игроку.</p></section></div><script>
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a><a href="/leaderboard">Топ игроков</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}{% if user %}<div id="player-profile-backdrop" class="player-profile-backdrop" role="dialog" aria-modal="true" aria-label="Профиль игрока"><section class="player-profile"><div class="player-profile-head"><h2 id="player-profile-name">Профиль игрока</h2><button class="player-profile-close" id="player-profile-close" type="button">×</button></div><div id="player-profile-content"><p class="muted">Загрузка профиля…</p></div><form id="player-profile-gift" class="player-profile-gift"><input type="number" name="amount" min="1" max="1000000" step="1" placeholder="Сумма подарка, ₽" required><button type="submit">Подарить</button></form><p class="player-profile-note" id="player-profile-note">Подарок спишется с твоего баланса и поступит игроку.</p></section></div><script>
 (()=>{const modal=document.getElementById('player-profile-backdrop'),content=document.getElementById('player-profile-content'),title=document.getElementById('player-profile-name'),gift=document.getElementById('player-profile-gift'),note=document.getElementById('player-profile-note');let target='';
 window.openPlayerProfile=async username=>{target=username;modal.classList.add('open');title.textContent=username;content.innerHTML='<p class="muted">Загрузка профиля…</p>';gift.style.display=username==={{user['username']|tojson}}?'none':'flex';note.textContent='Подарок спишется с твоего баланса и поступит игроку.';try{const r=await fetch('/profile/'+encodeURIComponent(username),{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Профиль не найден');title.textContent=d.username;content.innerHTML='<div class="player-profile-balance"><small>БАЛАНС ИГРОКА</small><strong>'+Number(d.balance).toLocaleString('ru-RU')+' ₽</strong><small>В игре с '+d.joined+'</small></div><b>История игр</b><div class="player-profile-history">'+(d.games.length?d.games.map(g=>'<div class="player-profile-game"><div><b>'+g.title+'</b><small>'+g.detail+' · '+g.date+'</small></div><strong style="color:'+(g.positive?'#83baff':'#ff8296')+'">'+g.result+'</strong></div>').join(''):'<p class="muted">Пока нет сыгранных игр.</p>')+'</div>';}catch(e){content.textContent=e.message;gift.style.display='none';}};
 document.getElementById('player-profile-close').addEventListener('click',()=>modal.classList.remove('open'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open');});document.addEventListener('keydown',e=>{if(e.key==='Escape')modal.classList.remove('open');});
@@ -956,35 +971,48 @@ CRASH_TEMPLATE = r'''
 (()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}},roundStatus={{(rnd.status|tojson) if rnd else 'null'}};
 const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),countdown=document.getElementById('crash-countdown');
 const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-let ended=false, observedRound=roundId, observedStatus=roundStatus, transitionHandled=false, polling=false, lastBetsKey='', lastHistoryKey='';
+let ended=false, observedRound=roundId, observedStatus=roundStatus, transitionHandled=false, polling=false, lastBetsKey='', lastHistoryKey='', countdownFrameId=0;
 function renderBets(items){const list=document.getElementById('crash-bet-list');if(!list)return;list.innerHTML=items.map(b=>`<div class="crash-bet-row crash-row-${b.status}"><div><b>${esc(b.username)}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('')||'<p class="muted small">Пока никто не поставил.</p>';const count=document.getElementById('crash-bet-count');if(count)count.textContent=items.length;}
 function renderHistory(items){const hist=document.getElementById('crash-history-list');if(!hist)return;hist.innerHTML=items.map(h=>`<div class="crash-history-row crash-row-${h.status}"><div><b>${esc(h.username)}</b><small>Раунд #${h.round_id} · ${h.status==='won'?'Забрал':'Проиграл'}${h.multiplier?' · '+Number(h.multiplier).toFixed(2)+'x':''}</small></div><strong>${h.stake} ₽${h.status==='won'?' → '+h.payout+' ₽':''}</strong></div>`).join('')||'<p class="muted small">История появится после первого раунда.</p>';}
 async function refreshShared(){
  if(polling||document.visibilityState==='hidden')return;polling=true;
  try{
   const r=await fetch('/crash/state',{cache:'no-store'});if(!r.ok)return;const d=await r.json();
-  renderBets(d.bets||[]);renderHistory(d.history||[]);
+  const betsKey=JSON.stringify(d.bets||[]),historyKey=JSON.stringify(d.history||[]);
+  if(betsKey!==lastBetsKey){renderBets(d.bets||[]);lastBetsKey=betsKey;}
+  if(historyKey!==lastHistoryKey){renderHistory(d.history||[]);lastHistoryKey=historyKey;}
   if(d.running&&d.status==='waiting'){
    observedRound=d.round_id;observedStatus='waiting';const st=document.getElementById('crash-status');if(st)st.textContent='СТАВКИ ПРИНИМАЮТСЯ';
-   if(countdown)countdown.textContent=Math.max(0,Number(d.starts_in||0)).toFixed(1)+'с';
+   startSmoothCountdown(Number(d.started_at),Number(d.server_now));
   }else if(d.running&&d.status==='running'){
    if(!transitionHandled&&(observedStatus==='waiting'||observedRound!==d.round_id)){transitionHandled=true;location.reload();return;}
   }else if(observedRound!==null&&!transitionHandled){transitionHandled=true;location.reload();return;}
  }catch(e){}finally{polling=false;}
 }
-if(roundStatus==='waiting'&&started!==null){
- let lastShown=-1;
- const countdownFrame=()=>{
-  if(ended||document.visibilityState==='hidden')return;
-  const left=Math.max(0,started-Date.now()/1000);
+let countdownStartedAt=null, serverClockOffset=0, lastCountdownTenths=-1;
+function startSmoothCountdown(serverStartedAt,serverNow){
+ if(!Number.isFinite(serverStartedAt))return;
+ if(countdownStartedAt!==serverStartedAt){
+  countdownStartedAt=serverStartedAt;
+  lastCountdownTenths=-1;
+ }
+ if(Number.isFinite(serverNow))serverClockOffset=serverNow-Date.now()/1000;
+ if(countdownFrameId)return;
+ const tick=()=>{
+  countdownFrameId=0;
+  if(ended)return;
+  if(document.visibilityState==='hidden')return;
+  const now=Date.now()/1000+serverClockOffset;
+  const left=Math.max(0,countdownStartedAt-now);
   const tenths=Math.ceil(left*10);
-  if(countdown&&tenths!==lastShown){countdown.textContent=(tenths/10).toFixed(1)+'с';lastShown=tenths;}
-  if(left>0)requestAnimationFrame(countdownFrame);
+  if(countdown&&tenths!==lastCountdownTenths){countdown.textContent=(tenths/10).toFixed(1)+'с';lastCountdownTenths=tenths;}
+  if(left>0)countdownFrameId=requestAnimationFrame(tick);
  };
- requestAnimationFrame(countdownFrame);
+ countdownFrameId=requestAnimationFrame(tick);
 }
-refreshShared();const pollId=setInterval(refreshShared,1500);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshShared();});
+if(roundStatus==='waiting'&&started!==null)startSmoothCountdown(Number(started),null);
+refreshShared();const pollId=setInterval(refreshShared,1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(countdownStartedAt!==null)startSmoothCountdown(countdownStartedAt,Date.now()/1000+serverClockOffset);refreshShared();}});
 function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');document.getElementById('crash-screen').classList.add('crash-hit');document.querySelector('.crash-panel').classList.add('crash-page-hit');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
 
@@ -999,7 +1027,7 @@ def crash_state():
         rnd=crash_round_state(c)
         bets=c.execute("SELECT b.*,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall() if rnd else []
         history=c.execute("SELECT b.id,b.stake,b.status,b.payout,b.cashout_multiplier,b.created_at,u.username,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 30").fetchall()
-        return jsonify(running=bool(rnd),round_id=rnd["id"] if rnd else None,status=rnd["status"] if rnd else None,started_at=rnd["started_at"] if rnd else None,crash_at=rnd["crash_at"] if rnd else None,starts_in=max(0,rnd["started_at"]-time.time()) if rnd and rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets],history=[dict(username=h["username"],stake=h["stake"],status=h["status"],payout=h["payout"],multiplier=h["cashout_multiplier"],created_at=h["created_at"],round_id=h["round_id"]) for h in history])
+        return jsonify(server_now=time.time(),running=bool(rnd),round_id=rnd["id"] if rnd else None,status=rnd["status"] if rnd else None,started_at=rnd["started_at"] if rnd else None,crash_at=rnd["crash_at"] if rnd else None,starts_in=max(0,rnd["started_at"]-time.time()) if rnd and rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets],history=[dict(username=h["username"],stake=h["stake"],status=h["status"],payout=h["payout"],multiplier=h["cashout_multiplier"],created_at=h["created_at"],round_id=h["round_id"]) for h in history])
 
 @app.route("/crash/cashout", methods=["POST"])
 @login_required
@@ -1364,7 +1392,10 @@ def login():
     if request.method=="POST":
         with db() as c: u=c.execute("SELECT * FROM users WHERE username=?",(request.form.get("username","").strip(),)).fetchone()
         if u and check_password_hash(u["password_hash"],request.form.get("password","")):
-            session.clear(); session["uid"]=u["id"]; session.permanent=True; return redirect("/")
+            if u["is_banned"]:
+                flash("Этот аккаунт заблокирован администратором.")
+            else:
+                session.clear(); session["uid"]=u["id"]; session.permanent=True; return redirect("/")
         flash("Неверный логин или пароль.")
     return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Вход</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>"""),"Вход")
 @app.route("/logout")
@@ -1406,6 +1437,17 @@ def admin():
                 except: amount=0; uid=0
                 if -1000000<=amount<=1000000:
                     c.execute("UPDATE users SET balance=MAX(0,balance+?) WHERE id=?",(amount,uid)); flash("Баланс обновлён.")
+            elif action in ("ban","unban"):
+                try: uid=int(request.form.get("uid",""))
+                except: uid=0
+                target=c.execute("SELECT id,username,is_admin FROM users WHERE id=?",(uid,)).fetchone()
+                if not target:
+                    flash("Пользователь не найден.")
+                elif target["is_admin"] or uid==current_user()["id"]:
+                    flash("Нельзя заблокировать администратора.")
+                else:
+                    c.execute("UPDATE users SET is_banned=? WHERE id=?",(1 if action=="ban" else 0,uid))
+                    flash("Пользователь заблокирован." if action=="ban" else "Блокировка снята.")
     with db() as c:
         prizes=c.execute("SELECT * FROM prizes ORDER BY id").fetchall()
         promos=c.execute("SELECT * FROM promo ORDER BY id DESC").fetchall()
@@ -1418,7 +1460,7 @@ def admin():
         }
         chance_total=sum(float(p["weight"]) for p in prizes if p["active"] and float(p["weight"])>0)
         users=c.execute("""
-            SELECT u.id,u.username,u.balance,u.is_admin,
+            SELECT u.id,u.username,u.balance,u.is_admin,u.is_banned,
               (SELECT COUNT(*) FROM spins s WHERE s.user_id=u.id) AS wheel_games,
               (SELECT COUNT(*) FROM coinflips f WHERE f.user_id=u.id) AS coinflip_games,
               (SELECT MAX(game_time) FROM (
@@ -1513,8 +1555,8 @@ def admin():
           </div>
         {% elif section=='users' %}
           <div class="adm-card"><div class="adm-card-head"><div><h2>Пользователи</h2><p>Список аккаунтов и игровая активность. Управление балансом — в отдельном разделе.</p></div><span class="adm-count">{{users|length}} аккаунтов</span></div>
-            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ID</th><th>Пользователь</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th></tr></thead><tbody>
-            {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<small>Администратор</small>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td></tr>{% endfor %}
+            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ID</th><th>Пользователь</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Статус / управление</th></tr></thead><tbody>
+            {% for u in users %}<tr><td>{{u['id']}}</td><td><button type="button" class="leaderboard-player-link" onclick="openPlayerProfile({{u['username']|tojson}})">{{u['username']}}</button>{% if u['is_admin'] %}<small>Администратор</small>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}">{% if u['is_banned'] %}<span class="adm-status">Заблокирован</span><button class="adm-btn adm-btn-soft" name="action" value="unban">Разбанить</button>{% elif not u['is_admin'] %}<span class="adm-status">Активен</span><button class="adm-btn adm-btn-danger" name="action" value="ban" onclick="return confirm('Заблокировать {{u['username']}}?')">Бан</button>{% else %}<span class="adm-status">Администратор</span>{% endif %}</form></td></tr>{% endfor %}
             </tbody></table></div>
           </div>
         {% elif section=='history' %}
@@ -1536,6 +1578,32 @@ def admin():
       </main>
     </div>
     """,section=section,prizes=prizes,promos=promos,users=users,game_history=game_history,stats=stats,chance_total=chance_total),"Админ-панель")
+
+@app.route("/leaderboard")
+@login_required
+def leaderboard():
+    with db() as c:
+        money=c.execute("SELECT id,username,balance FROM users WHERE is_banned=0 ORDER BY balance DESC,id ASC LIMIT 50").fetchall()
+        wins=c.execute("""
+          SELECT u.id,u.username,
+            COALESCE((SELECT SUM(s.amount) FROM spins s WHERE s.user_id=u.id AND s.amount>s.stake),0)
+            + COALESCE((SELECT SUM(f.stake*2) FROM coinflips f WHERE f.user_id=u.id AND f.won=1),0)
+            + COALESCE((SELECT SUM(b.payout) FROM crash_bets b WHERE b.user_id=u.id AND b.status='won'),0) AS total_winnings
+          FROM users u WHERE u.is_banned=0
+          ORDER BY total_winnings DESC,u.id ASC LIMIT 50
+        """).fetchall()
+    return page(render_template_string("""
+    <section class="panel"><p><a href="/">← Все игры</a></p><h1>🏆 Таблица лидеров</h1>
+      <p class="muted">Рейтинг игроков по виртуальному балансу и общей сумме выплат за выигранные раунды.</p>
+      <div class="leaderboard-grid">
+        <section class="adm-card"><h2>💰 Богатейшие игроки</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Баланс</th></tr></thead><tbody>
+        {% for x in money %}<tr><td>#{{loop.index}}</td><td><button type="button" class="leaderboard-player-link" onclick="openPlayerProfile({{x['username']|tojson}})">{{x['username']}}</button></td><td>{{'{:,}'.format(x['balance']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
+        </tbody></table></div></section>
+        <section class="adm-card"><h2>🎯 По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
+        {% for x in wins %}<tr><td>#{{loop.index}}</td><td><button type="button" class="leaderboard-player-link" onclick="openPlayerProfile({{x['username']|tojson}})">{{x['username']}}</button></td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
+        </tbody></table></div></section></div></section>
+    <style>.leaderboard-player-link{border:0;background:transparent;color:#79e3d1;font:inherit;font-weight:850;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.leaderboard-player-link:hover{color:#fff}.leaderboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.leaderboard-grid .adm-card{min-width:0}@media(max-width:760px){.leaderboard-grid{grid-template-columns:1fr}}</style>
+    """,money=money,wins=wins),"Таблица лидеров")
 
 @app.route("/health")
 def health(): return {"status":"ok"}
