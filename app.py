@@ -752,7 +752,7 @@ def crash():
         if request.method=="POST":
             try: stake=int(request.form.get("stake",""))
             except (TypeError,ValueError): stake=0
-            if stake<1 or stake>100000: flash("Ставка должна быть от 1 до 100 000 виртуальных ₽.")
+            if stake<1 or stake>1000000000: flash("Ставка должна быть от 1 до 1 000 000 000 виртуальных ₽.")
             else:
                 existing=c.execute("SELECT id FROM crash_bets WHERE round_id=? AND user_id=?",(rnd["id"],u["id"])).fetchone() if rnd else None
                 if existing:
@@ -775,9 +775,10 @@ def crash():
         rnd=crash_round_state(c)
         my_bet=c.execute("SELECT * FROM crash_bets WHERE round_id=? AND user_id=?",(rnd["id"],u["id"])).fetchone() if rnd else None
         bets=c.execute("SELECT b.*,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall() if rnd else []
+        history=c.execute("SELECT b.*,u.username,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 30").fetchall()
         u=c.execute("SELECT * FROM users WHERE id=?",(u["id"],)).fetchone()
-        round_data=dict(rnd) if rnd else None; bet_data=dict(my_bet) if my_bet else None; bet_list=[dict(x) for x in bets]
-    return page(render_template_string(CRASH_TEMPLATE,user=u,rnd=round_data,my_bet=bet_data,bets=bet_list))
+        round_data=dict(rnd) if rnd else None; bet_data=dict(my_bet) if my_bet else None; bet_list=[dict(x) for x in bets]; history_list=[dict(x) for x in history]
+    return page(render_template_string(CRASH_TEMPLATE,user=u,rnd=round_data,my_bet=bet_data,bets=bet_list,history=history_list))
 
 CRASH_TEMPLATE = r'''
 <style>
@@ -787,7 +788,14 @@ CRASH_TEMPLATE = r'''
 .crash-bet-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;background:#142b3b;font-size:12px}
 .crash-bet-row small{display:block;color:#8da9bb;margin-top:3px}.crash-bet-row strong{white-space:nowrap}
 .crash-state-playing{color:#7af0d2}.crash-state-lost{color:#ff8296}.crash-state-won{color:#83baff}.crash-row-lost{background:#4b1825!important;border:1px solid #d94d68}.crash-row-won{background:#142f55!important;border:1px solid #438bd8}.crash-countdown{position:absolute;z-index:2;top:48%;left:0;right:0;text-align:center;color:#fff;font-size:clamp(34px,7vw,54px);font-weight:950;text-shadow:0 0 20px #58d9c4}.crash-countdown:empty{display:none}
-@media(max-width:760px){.crash-layout{grid-template-columns:1fr}.crash-bets{order:2}}
+ .crash-history{margin-top:18px;border:1px solid #2c5964;border-radius:17px;background:linear-gradient(145deg,#10283a,#0a1928);padding:16px}
+.crash-history h3{margin:0 0 12px;font-size:16px}.crash-history-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:360px;overflow:auto}
+.crash-history-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:11px;font-size:12px;background:#172b3b;border:1px solid #29445a}
+.crash-history-row.crash-row-lost{background:#451a29!important;border-color:#d94d68}.crash-history-row.crash-row-won{background:#142f55!important;border-color:#438bd8}
+.crash-history-row small{display:block;color:#9bb2c4;margin-top:3px}.crash-panel.crash-page-hit{background:linear-gradient(145deg,#481322,#1c101d)!important;box-shadow:0 0 0 5px #ef345044,0 0 70px #ef345066}.crash-screen.crash-hit{background:linear-gradient(180deg,#7e1428,#350b18)!important;border-color:#ff425e;box-shadow:0 0 0 4px #ff314755,0 0 55px #ff1d3d99;animation:crash-red-pulse .65s ease-in-out 3}
+.crash-screen.crash-hit .crash-grid{background-image:linear-gradient(#ffb1bd33 1px,transparent 1px),linear-gradient(90deg,#ffb1bd33 1px,transparent 1px)}
+@keyframes crash-red-pulse{50%{filter:brightness(1.7)}}
+@media(max-width:760px){.crash-layout{grid-template-columns:1fr}.crash-bets{order:2}.crash-history-list{grid-template-columns:1fr}}
 </style>
 <p><a href="/">← Все игры</a></p>
 <section class="panel crash-panel">
@@ -803,22 +811,25 @@ CRASH_TEMPLATE = r'''
   {% elif my_bet and rnd and rnd.status=='waiting' %}<p class="muted" id="crash-waiting-note">Твоя ставка: {{my_bet.stake}} ₽. Приём ставок открыт, общий старт через 10 секунд.</p>
   {% elif my_bet %}<p class="muted">Твоя ставка в этом раунде: {{my_bet.stake}} ₽ — {{'выплата получена' if my_bet.status=='won' else 'ставка проиграла'}}.</p>
   {% else %}
-   <form method="post" class="crash-start-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label for="crash-stake">СТАВКА, ₽</label><input class="field" id="crash-stake" type="number" name="stake" min="1" max="100000" value="10" required><button {% if user['balance']<1 or (rnd and rnd.status!='waiting') %}disabled{% endif %}>ПОСТАВИТЬ В ОБЩИЙ РАУНД ↗</button></form>
+   <form method="post" class="crash-start-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label for="crash-stake">СТАВКА, ₽</label><input class="field" id="crash-stake" type="number" name="stake" min="1" max="1000000000" value="10" required><button {% if user['balance']<1 or (rnd and rnd.status!='waiting') %}disabled{% endif %}>ПОСТАВИТЬ В ОБЩИЙ РАУНД ↗</button></form>
    <p class="muted small">Когда первая ставка создана, у всех игроков есть 10 секунд, чтобы присоединиться. После старта приём ставок закрывается.</p>
   {% endif %}
  </div>
  <aside class="crash-bets"><h3>Ставки игроков <span id="crash-bet-count">{{bets|length}}</span></h3><div class="crash-bet-list" id="crash-bet-list">
   {% for b in bets %}<div class="crash-bet-row crash-row-{{b.status}}"><div><b>{{b.username}}</b><small class="crash-state-{{b.status}}">{{'Играет' if b.status=='playing' else ('Забрал' if b.status=='won' else 'Проиграл')}}</small></div><strong>{{b.stake}} ₽{% if b.status=='won' %}<small>→ {{b.payout}} ₽</small>{% endif %}</strong></div>{% else %}<p class="muted small">Пока никто не поставил.</p>{% endfor %}
  </div></aside></div>
+ <section class="crash-history"><h3>История игр <span class="muted">· последние 30 ставок</span></h3><div class="crash-history-list" id="crash-history-list">
+ {% for h in history %}<div class="crash-history-row crash-row-{{h.status}}"><div><b>{{h.username}}</b><small>Раунд #{{h.round_id}} · {{'Забрал' if h.status=='won' else 'Проиграл'}}{% if h.cashout_multiplier %} · {{'%.2f'|format(h.cashout_multiplier)}}x{% endif %}</small></div><strong>{{h.stake}} ₽{% if h.status=='won' %} → {{h.payout}} ₽{% endif %}</strong></div>{% else %}<p class="muted small">История появится после первого завершённого раунда.</p>{% endfor %}
+ </div></section>
 </section>
 <script>
 (()=>{const roundId={{rnd.id if rnd else 'null'}},started={{rnd.started_at if rnd else 'null'}},crashAt={{rnd.crash_at if rnd else 'null'}},roundStatus={{(rnd.status|tojson) if rnd else 'null'}};
 const mult=document.getElementById('crash-multiplier'),line=document.getElementById('crash-line'),area=document.getElementById('crash-area'),rocket=document.getElementById('crash-rocket'),status=document.getElementById('crash-status'),cash=document.getElementById('crash-cashout'),countdown=document.getElementById('crash-countdown');
-if(!roundId){setInterval(()=>location.reload(),1200);return;} let ended=false;
-if(roundStatus==='waiting'){const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';if(left<=0)location.reload();};tick();setInterval(tick,100);setInterval(()=>location.reload(),1000);}
-function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
+const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\"/g,'&quot;').replace(/'/g,'&#39;');if(!roundId){setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(d.running)location.reload();}catch(e){}},2500);return;} let ended=false;
+if(roundStatus==='waiting'){let waitTimer=null;const tick=()=>{const left=Math.max(0,started-Date.now()/1000);if(countdown)countdown.textContent=left.toFixed(1)+'с';if(left<=0){if(waitTimer)clearInterval(waitTimer);location.reload();}};tick();waitTimer=setInterval(tick,100);}
+function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');document.getElementById('crash-screen').classList.add('crash-hit');document.querySelector('.crash-panel').classList.add('crash-page-hit');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
-setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(!d.running||d.round_id!==roundId||d.status!==roundStatus)location.reload();const list=document.getElementById('crash-bet-list');list.innerHTML=d.bets.map(b=>`<div class="crash-bet-row crash-row-${b.status}"><div><b>${b.username.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('');document.getElementById('crash-bet-count').textContent=d.bets.length;}catch(e){}},1800);
+setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'}),d=await r.json();if(!d.running||d.round_id!==roundId||d.status!==roundStatus){setTimeout(()=>location.reload(),1900);}const list=document.getElementById('crash-bet-list');list.innerHTML=d.bets.map(b=>`<div class="crash-bet-row crash-row-${b.status}"><div><b>${b.username.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</b><small class="crash-state-${b.status}">${b.status==='playing'?'Играет':b.status==='won'?'Забрал':'Проиграл'}</small></div><strong>${b.stake} ₽${b.status==='won'?`<small>→ ${b.payout} ₽</small>`:''}</strong></div>`).join('');document.getElementById('crash-bet-count').textContent=d.bets.length;const hist=document.getElementById('crash-history-list');if(hist&&d.history)hist.innerHTML=d.history.map(h=>`<div class=\"crash-history-row crash-row-${h.status}\"><div><b>${esc(h.username)}</b><small>Раунд #${h.round_id} · ${h.status==='won'?'Забрал':'Проиграл'}${h.multiplier?' · '+Number(h.multiplier).toFixed(2)+'x':''}</small></div><strong>${h.stake} ₽${h.status==='won'?' → '+h.payout+' ₽':''}</strong></div>`).join('')||'<p class=\"muted small\">История появится после первого раунда.</p>';}catch(e){}},1800);
 })();
 </script>
 '''
@@ -828,9 +839,9 @@ setInterval(async()=>{try{const r=await fetch('/crash/state',{cache:'no-store'})
 def crash_state():
     with db() as c:
         rnd=crash_round_state(c)
-        if not rnd: return jsonify(running=False,round_id=None,bets=[])
-        bets=c.execute("SELECT b.*,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall()
-        return jsonify(running=True,round_id=rnd["id"],status=rnd["status"],starts_in=max(0,round(rnd["started_at"]-time.time(),1)) if rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets])
+        bets=c.execute("SELECT b.*,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall() if rnd else []
+        history=c.execute("SELECT b.id,b.stake,b.status,b.payout,b.cashout_multiplier,b.created_at,u.username,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 30").fetchall()
+        return jsonify(running=bool(rnd),round_id=rnd["id"] if rnd else None,status=rnd["status"] if rnd else None,starts_in=max(0,round(rnd["started_at"]-time.time(),1)) if rnd and rnd["status"]=='waiting' else 0,bets=[dict(username=b["username"],stake=b["stake"],status=b["status"],payout=b["payout"]) for b in bets],history=[dict(username=h["username"],stake=h["stake"],status=h["status"],payout=h["payout"],multiplier=h["cashout_multiplier"],created_at=h["created_at"],round_id=h["round_id"]) for h in history])
 
 @app.route("/crash/cashout", methods=["POST"])
 @login_required
