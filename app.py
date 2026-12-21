@@ -426,6 +426,38 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
  .wheel-layout .wheel{width:min(390px,calc(100vw - 42px))!important;height:auto!important;aspect-ratio:1}
  .wheel-layout .wheel-label{--radius:32cqi!important}
 }
+
+/* RADMAIL SPIN polish: compact wheel, premium coin, clearer navigation */
+.wheel-layout>.wheelbox{width:min(100%,700px)!important;max-width:700px!important;padding:20px 24px!important}
+.wheel-layout .wheel{width:min(330px,calc(100vw - 56px))!important;height:auto!important;aspect-ratio:1;margin:12px auto 16px!important}
+.wheel-layout .wheel-label{--radius:38cqi!important;font-size:clamp(11px,3.5cqi,17px)}
+.online-pill{left:16px!important;right:auto!important;top:14px!important;bottom:auto!important;padding:10px 14px!important}
+@media(max-width:600px){
+ .online-pill{top:8px!important;left:8px!important;padding:7px 10px!important;font-size:8px!important}
+ .wheel-layout>.wheelbox{padding:14px 10px!important}
+ .wheel-layout .wheel{width:min(310px,calc(100vw - 44px))!important}
+}
+.coin{width:154px!important;height:154px!important;border:0!important;border-radius:50%;position:relative;isolation:isolate;
+ background:radial-gradient(circle at 34% 26%,#fff5cf 0 3%,#f8d77e 12%,#b87825 39%,#60320d 72%,#e6b64e 100%)!important;
+ box-shadow:0 0 0 5px #f7d88a,0 0 0 9px #8d5b22,0 12px 35px #000b,0 0 32px #e6b64e88,inset 0 0 0 3px #fff8!important;
+ color:#fff!important;font-size:0!important;
+}
+.coin:before{content:"";position:absolute;inset:10px!important;border:2px solid #fff9!important;border-radius:50%;box-shadow:inset 0 0 0 3px #5b330a88,inset 0 0 18px #fff8!important;background:linear-gradient(145deg,#ffffff22,#00000022);z-index:0}
+.coin:after{content:"✦";position:absolute;inset:19px!important;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center;font-size:54px!important;font-weight:900;color:#fff9;text-shadow:0 2px 4px #351019,0 0 15px #fff;z-index:1;backface-visibility:hidden;transform:translateZ(2px)}
+.coin.red{background:radial-gradient(circle at 32% 24%,#ffb4c0 0%,#ed456a 20%,#b71943 55%,#5a102c 100%)!important}
+.coin.green{background:radial-gradient(circle at 32% 24%,#c2ffd9 0%,#51d58d 20%,#13824c 55%,#06452e 100%)!important}
+.coin.red:after{content:"R"}
+.coin.green:after{content:"G"}
+.coin-stage{min-height:250px!important;display:grid;place-items:center}
+.home-hero{border:1px solid #ffffff20;box-shadow:0 24px 70px #0006}
+.game-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.game-card:hover{transform:translateY(-4px);border-color:#b86cff88;box-shadow:0 18px 45px #0007}
+.adm-sidebar{position:sticky;top:16px;align-self:start}
+.adm-nav{transition:background .18s ease,border-color .18s ease}
+.adm-nav:hover{background:#a855f71c;border-color:#a855f755}
+.adm-table-wrap{overflow-x:auto}
+.adm-table{min-width:720px}
+@media(prefers-reduced-motion:reduce){.game-card,.adm-nav{transition:none}}
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
@@ -889,8 +921,25 @@ def admin():
               )) AS last_game_at
             FROM users u ORDER BY u.id DESC
         """).fetchall()
+        game_history=c.execute("""
+            SELECT * FROM (
+              SELECT s.id AS game_id, u.username AS username, 'Колесо' AS game,
+                     s.prize_label AS outcome, s.stake AS stake, s.amount AS payout,
+                     CASE WHEN s.amount>s.stake THEN 'Выигрыш'
+                          WHEN s.amount=s.stake THEN 'Возврат' ELSE 'Проигрыш' END AS status,
+                     s.created_at AS created_at
+              FROM spins s JOIN users u ON u.id=s.user_id
+              UNION ALL
+              SELECT f.id AS game_id, u.username AS username, 'Монетка' AS game,
+                     CASE WHEN f.side='red' THEN 'Красная' ELSE 'Зелёная' END AS outcome,
+                     f.stake AS stake, CASE WHEN f.won=1 THEN f.stake*2 ELSE 0 END AS payout,
+                     CASE WHEN f.won=1 THEN 'Выигрыш' ELSE 'Проигрыш' END AS status,
+                     f.created_at AS created_at
+              FROM coinflips f JOIN users u ON u.id=f.user_id
+            ) ORDER BY created_at DESC LIMIT 200
+        """).fetchall()
     section=request.args.get("section","overview")
-    if section not in ("overview","wheel","promos","users","balance"):
+    if section not in ("overview","wheel","promos","users","balance","history"):
         section="overview"
     return page(render_template_string("""
     <div class="adm-shell">
@@ -901,12 +950,13 @@ def admin():
         <a class="adm-nav {% if section=='wheel' %}active{% endif %}" href="/admin?section=wheel"><span>◉</span>Колесо и шансы</a>
         <a class="adm-nav {% if section=='promos' %}active{% endif %}" href="/admin?section=promos"><span>◇</span>Промокоды</a>
         <a class="adm-nav {% if section=='users' %}active{% endif %}" href="/admin?section=users"><span>♙</span>Пользователи</a>
+        <a class="adm-nav {% if section=='history' %}active{% endif %}" href="/admin?section=history"><span>▤</span>История игр</a>
         <a class="adm-nav {% if section=='balance' %}active{% endif %}" href="/admin?section=balance"><span>＋</span>Пополнить баланс</a>
         <div class="adm-sidebar-foot"><span class="adm-online-dot"></span>Панель администратора</div>
       </aside>
       <main class="adm-main">
         <header class="adm-topbar"><div><div class="adm-eyebrow">УПРАВЛЕНИЕ ПЛАТФОРМОЙ</div>
-          <h1>{% if section=='overview' %}Обзор{% elif section=='wheel' %}Колесо и шансы{% elif section=='promos' %}Промокоды{% elif section=='users' %}Пользователи{% else %}Пополнение баланса{% endif %}</h1>
+          <h1>{% if section=='overview' %}Обзор{% elif section=='wheel' %}Колесо и шансы{% elif section=='promos' %}Промокоды{% elif section=='users' %}Пользователи{% elif section=='history' %}История игр{% else %}Пополнение баланса{% endif %}</h1>
           <p>Настройки виртуального игрового проекта</p></div><div class="adm-avatar">A</div></header>
 
         {% if section=='overview' %}
@@ -922,6 +972,7 @@ def admin():
             <a href="/admin?section=wheel" class="adm-quick"><span>◉</span><b>Настроить колесо</b><small>Множители, сектора и шансы</small><em>→</em></a>
             <a href="/admin?section=promos" class="adm-quick"><span>◇</span><b>Управление промокодами</b><small>Создавать и проверять коды</small><em>→</em></a>
             <a href="/admin?section=users" class="adm-quick"><span>♙</span><b>Список пользователей</b><small>Аккаунты и игровая активность</small><em>→</em></a>
+            <a href="/admin?section=history" class="adm-quick"><span>▤</span><b>История игр</b><small>Последние 200 раундов на сайте</small><em>→</em></a>
             <a href="/admin?section=balance" class="adm-quick"><span>＋</span><b>Пополнить баланс</b><small>Изменить виртуальный баланс игрока</small><em>→</em></a>
           </div>
         {% elif section=='wheel' %}
@@ -959,6 +1010,15 @@ def admin():
             {% for u in users %}<tr><td>{{u['id']}}</td><td><b>{{u['username']}}</b>{% if u['is_admin'] %}<small>Администратор</small>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td></tr>{% endfor %}
             </tbody></table></div>
           </div>
+        {% elif section=='history' %}
+          <div class="adm-card">
+            <div class="adm-card-head"><div><h2>История всех игр</h2><p>Последние 200 раундов всех пользователей, от новых к старым.</p></div><span class="adm-count">{{game_history|length}} записей</span></div>
+            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Дата</th><th>Игрок</th><th>Игра</th><th>Результат</th><th>Ставка</th><th>Выплата</th><th>Итог</th></tr></thead><tbody>
+            {% for g in game_history %}
+              <tr><td>{{g['created_at']|datefmt}}</td><td><b>{{g['username']}}</b></td><td>{{g['game']}}</td><td>{{g['outcome']}}</td><td>{{g['stake']}} ₽</td><td>{{g['payout']}} ₽</td><td><span class="adm-status">{{g['status']}}</span></td></tr>
+            {% else %}<tr><td colspan="7">Пока нет сыгранных раундов.</td></tr>{% endfor %}
+            </tbody></table></div>
+          </div>
         {% elif section=='balance' %}
           <div class="adm-card"><h2>Изменение баланса</h2><p>Выбери пользователя и укажи сумму. Положительное число пополняет баланс, отрицательное — уменьшает. Баланс не станет отрицательным.</p>
             <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Пользователь</th><th>Текущий баланс</th><th>Пополнение / списание</th></tr></thead><tbody>
@@ -968,7 +1028,7 @@ def admin():
         {% endif %}
       </main>
     </div>
-    """,section=section,prizes=prizes,promos=promos,users=users,stats=stats,chance_total=chance_total),"Админ-панель")
+    """,section=section,prizes=prizes,promos=promos,users=users,game_history=game_history,stats=stats,chance_total=chance_total),"Админ-панель")
 
 @app.route("/health")
 def health(): return {"status":"ok"}
