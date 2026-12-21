@@ -169,7 +169,7 @@ p{margin:9px 0 15px}
 .wheel-label{position:absolute;left:50%;top:50%;z-index:1;min-width:42px;text-align:center;
   color:#fff;font-size:clamp(15px,3.8vw,22px);font-weight:950;letter-spacing:-.4px;
   line-height:1;text-shadow:0 2px 5px #16052b,0 0 9px #fff8;pointer-events:none;
-  transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-112px) rotate(calc(-1 * var(--angle)))}
+  transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(-1 * var(--radius, 112px))) rotate(calc(-1 * var(--angle)))}
 .wheel-result{font-size:20px;font-weight:900;color:#f5c5ff;text-shadow:0 0 16px #c46aff;margin:5px 0 12px;min-height:31px}
 .pointer{position:relative;z-index:2}
 .coin-stage{display:grid;place-items:center;min-height:190px;margin:12px auto}
@@ -193,6 +193,20 @@ hr{border:0;border-top:1px solid #3b2b4d}
 @media(max-width:720px){.wrap{padding:14px 13px 28px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px;padding:13px 15px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:14px}.panel{border-radius:19px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
 @media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:34px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+/* RADMAIL SPIN visual refresh */
+body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),radial-gradient(ellipse at 90% 18%,#162d55 0,transparent 32%),linear-gradient(145deg,#090813,#100d1c 52%,#090b16);color:#f8f5ff}
+.wrap{max-width:1120px}.nav{background:rgba(17,13,31,.82);border:1px solid #ffffff18;box-shadow:0 12px 40px #0005;backdrop-filter:blur(18px);border-radius:20px}
+.brand{letter-spacing:1.5px}.brand b{color:#d8a4ff}
+.panel{background:linear-gradient(145deg,rgba(32,24,52,.94),rgba(17,19,37,.96));border:1px solid #b68bdf35;border-radius:24px;box-shadow:0 18px 55px #0005,inset 0 1px #ffffff0b}
+.btn,button{background:linear-gradient(115deg,#7041d8,#a13bd1 55%,#d04cae);border:1px solid #e8c5ff66;box-shadow:0 9px 28px #853bd34d}
+.btn.secondary,button.secondary{background:linear-gradient(120deg,#25213b,#18263a);border-color:#7e75a866}
+.field{background:#0d1020;border-color:#55466f}.table td,.table th{border-bottom-color:#ffffff16}
+.wheel{border:8px solid #f4eaff;box-shadow:0 0 0 5px #7945d5,0 0 65px #a855f788,inset 0 0 28px #fff3;overflow:visible}
+.wheel.spinning{transition:transform 5.2s cubic-bezier(.10,.72,.12,1)}.wheel.spinning.fast{transition-duration:1.35s}
+.wheel-label{font-size:clamp(13px,3.3vw,20px);min-width:36px;text-shadow:0 2px 6px #16052b,0 0 12px #fff9}
+.wheel-result{font-size:clamp(19px,3vw,25px);color:#fff;text-shadow:0 0 20px #c084fc;min-height:34px}
+.flash{background:linear-gradient(100deg,#252044,#18243a);border-color:#8b6bc9}.pointer{filter:drop-shadow(0 0 10px #d879ff)}
+.footer{color:#9e96b4}
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" style="position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid #6d4b8e;border-radius:999px;background:rgba(20,14,31,.94);backdrop-filter:blur(12px);box-shadow:0 8px 30px #0008;color:#f8edff;font:700 13px/1.2 system-ui"><span style="width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80;display:inline-block"></span><span>Онлайн: <b id="online-count">{{ online }}</b></span></div><script>async function refreshOnline(){try{const r=await fetch('/online-ping',{cache:'no-store'});if(r.ok){const d=await r.json();document.getElementById('online-count').textContent=d.online;}}catch(e){}}setInterval(refreshOnline,60000);refreshOnline();</script></body></html>"""
@@ -281,8 +295,13 @@ def home():
 def wheel():
     u=current_user()
     with db() as c:
-        prizes=c.execute("SELECT * FROM prizes WHERE active=1 ORDER BY id").fetchall()
+        prizes=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0 ORDER BY id").fetchall()
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
+    spin_result=session.pop("wheel_spin_result",None)
+    palette=["#7027c8","#35116f","#b72bd0","#5520a4","#8b2bd0","#4a176f","#9b42df","#26104f"]
+    n=max(1,len(prizes))
+    stops=[f"{palette[i % len(palette)]} {i*360/n:.4f}deg {(i+1)*360/n:.4f}deg" for i in range(n)]
+    wheel_background="conic-gradient("+", ".join(stops)+")"
     return page(render_template_string("""
     <p><a href="/">← Все игры</a></p>
     <div class="grid">
@@ -291,19 +310,20 @@ def wheel():
         <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
         <h1>Колесо множителей</h1>
         <div class="pointer">▼</div>
-        <div class="wheel" id="fortune-wheel">
+        <div class="wheel" id="fortune-wheel" style="background:{{ wheel_background }}">
           {% for prize in prizes %}
-            <span class="wheel-label" style="--angle:{{ loop.index0 * 60 + 30 }}deg">{{ prize['label'] }}</span>
+            <span class="wheel-label" style="--angle:{{ loop.index0 * (360 / (prizes|length)) + (180 / (prizes|length)) }}deg;--radius:{{ 112 if (prizes|length)<=8 else 105 }}px">{{ prize['label'] }}</span>
           {% endfor %}
         </div>
-        <div class="wheel-result" id="wheel-result" aria-live="polite"></div>
-        <form method="post" action="/spin">
+        <div class="wheel-result" id="wheel-result" aria-live="polite">{% if not spin_result %}Выбери ставку и крути!{% endif %}</div>
+        <button type="button" class="secondary" id="speed-up" style="margin:0 auto 14px">⚡ Ускорить вращение</button>
+        <form method="post" action="/spin" id="wheel-form">
           <input type="hidden" name="_csrf" value="{{csrf_token()}}">
           <label for="stake">Твоя ставка, ₽</label>
           <input class="field" id="stake" name="stake" type="number" min="1" max="100000" step="1" value="3" required>
-          <button {% if user['balance'] < 1 %}disabled{% endif %}>КРУТИТЬ КОЛЕСО</button>
+          <button id="spin-submit" {% if user['balance'] < 1 or not prizes %}disabled{% endif %}>✦ КРУТИТЬ КОЛЕСО</button>
         </form>
-        <p class="muted small">Ставка списывается перед расчётом. Выплата = ставка × выпавший множитель. Например, 3 ₽ × x2 = 6 ₽. При x0 ставка теряется.</p>
+        <p class="muted small">Сектора автоматически соответствуют активным настройкам администратора. Выплата = ставка × выпавший множитель. Результат появится после остановки колеса.</p>
       </section>
       <aside class="panel">
         <h2>Секторы колеса</h2>
@@ -324,20 +344,34 @@ def wheel():
     </section>
     <script>
     (() => {
-      const wheel=document.getElementById('fortune-wheel');
-      const result=document.getElementById('wheel-result');
-      const notice=document.querySelector('.flash');
-      if(!wheel || !notice) return;
-      const match=notice.textContent.match(/Выпало\s+(x[0-9.]+)/i);
-      if(!match) return;
-      const label=match[1]; result.textContent='Результат: '+label;
-      const sectors=['x0','x1','x1.5','x2','x3','x5'];
-      const index=Math.max(0,sectors.indexOf(label));
-      const target=360*6+(360-(index*60+30));
-      requestAnimationFrame(()=>{wheel.classList.add('spinning');wheel.style.transform='rotate('+target+'deg)';});
+      const wheel=document.getElementById('fortune-wheel'), result=document.getElementById('wheel-result');
+      const speed=document.getElementById('speed-up'), form=document.getElementById('wheel-form'), submit=document.getElementById('spin-submit');
+      const data={{ spin_result|tojson }};
+      if(!wheel) return;
+      let spinning=false, fast=false;
+      if(speed) speed.addEventListener('click',()=>{
+        fast=true;
+        if(spinning){wheel.classList.add('fast');speed.textContent='⚡ Ускорено!';}
+        else {speed.textContent='⚡ Ускорение включено';}
+      });
+      if(form) form.addEventListener('submit',()=>{
+        if(submit){submit.disabled=true;submit.textContent='⏳ Готовим вращение…';}
+      });
+      if(!data || !data.label) return;
+      spinning=true; result.textContent='Колесо вращается…';
+      const count={{ prizes|length }}, sector=360/count, center=data.index*sector+sector/2;
+      const target=360*(fast?3:7)+(360-center);
+      wheel.classList.add('spinning'); if(fast) wheel.classList.add('fast');
+      requestAnimationFrame(()=>{wheel.style.transform='rotate('+target+'deg)';});
+      wheel.addEventListener('transitionend',()=>{
+        spinning=false;
+        result.textContent='Выпало '+data.label+' · выплата '+data.payout+' ₽';
+        if(submit){submit.disabled=false;submit.textContent='✦ КРУТИТЬ ЕЩЁ';}
+        if(speed){speed.textContent='⚡ Ускорить вращение';}
+      },{once:true});
     })();
     </script>
-    """,user=u,prizes=prizes,spins=spins))
+    """,user=u,prizes=prizes,spins=spins,spin_result=spin_result,wheel_background=wheel_background))
 
 @app.route("/coinflip",methods=["GET","POST"])
 @login_required
@@ -426,11 +460,12 @@ def spin():
         if not fresh or fresh["balance"]<stake:
             flash("Недостаточно средств. Пополни виртуальный баланс промокодом или попроси администратора.")
             return redirect("/wheel")
-        ps=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0").fetchall()
+        ps=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0 ORDER BY id").fetchall()
         if not ps:
             flash("Администратор ещё не настроил сектора колеса.")
             return redirect("/wheel")
-        p=random.choices(ps,weights=[x["weight"] for x in ps],k=1)[0]
+        selected_index=random.choices(range(len(ps)),weights=[x["weight"] for x in ps],k=1)[0]
+        p=ps[selected_index]
         multiplier=float(p["multiplier"])
         payout=int(round(stake*multiplier))
         new_balance=fresh["balance"]-stake+payout
@@ -438,7 +473,7 @@ def spin():
         label=("x%g" % multiplier)
         c.execute("INSERT INTO spins(user_id,prize_label,amount,stake,created_at) VALUES(?,?,?,?,?)",
                   (u["id"],label,payout,stake,int(time.time())))
-    flash("Выпало "+label+"! Ставка: "+str(stake)+" ₽. Выплата: "+str(payout)+" ₽.")
+    session["wheel_spin_result"]={"label":label,"payout":payout,"stake":stake,"index":selected_index}
     return redirect("/wheel")
 
 @app.route("/promo",methods=["POST"])
