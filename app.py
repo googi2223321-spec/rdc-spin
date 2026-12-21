@@ -285,6 +285,29 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 @media(max-width:820px){.home-hero{min-height:290px}.hero-orbit{right:-75px;opacity:.65}.home-lower-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.home-hero{padding:25px 21px;min-height:300px}.hero-orbit{right:-150px;opacity:.35}.hero-copy h1{font-size:39px}.hero-copy>p{max-width:290px}.game-grid{grid-template-columns:1fr}.game-card{min-height:330px}.home-lower-grid{grid-template-columns:1fr}.promo-inline{flex-direction:column}.online-pill{right:10px;bottom:10px;padding:9px 11px;font-size:8px}.online-pill b{font-size:13px}.wheel-layout .wheel{width:min(310px,75vw)}.wheel-layout .wheel-label{--radius:105px}}
 
+/* Precision motion + centered wheel */
+.wheel-layout{display:flex!important;justify-content:center;align-items:center;width:100%;max-width:100%;margin:0 auto}
+.wheel-layout>.wheelbox{width:min(100%,850px);max-width:850px;margin:0 auto!important;justify-self:center}
+.wheel-layout .wheel{margin:22px auto 25px;transform-origin:50% 50%;will-change:transform}
+.wheel.spinning{transition:none!important}
+.coin{transform-style:preserve-3d;perspective:900px;position:relative;overflow:visible}
+.coin:before{inset:5px;border:2px solid #fff9;box-shadow:inset 0 0 0 5px #0002,inset 0 0 15px #fff8}
+.coin:after{inset:13px;font-size:50px;backface-visibility:hidden;transform:translateZ(2px);text-shadow:0 2px 3px #351019,0 0 14px #fff9}
+.coin.flipping{animation:coinflipPremium 2.2s cubic-bezier(.12,.78,.12,1) both}
+@keyframes coinflipPremium{
+  0%{transform:translateY(0) rotateX(0deg) rotateZ(-8deg) scale(1)}
+  12%{transform:translateY(-28px) rotateX(540deg) rotateZ(9deg) scale(1.09)}
+  28%{transform:translateY(-52px) rotateX(1260deg) rotateZ(-8deg) scale(1.14)}
+  48%{transform:translateY(-43px) rotateX(2160deg) rotateZ(7deg) scale(1.12)}
+  68%{transform:translateY(-25px) rotateX(2880deg) rotateZ(-5deg) scale(1.08)}
+  84%{transform:translateY(-8px) rotateX(3240deg) rotateZ(2deg) scale(1.03)}
+  94%{transform:translateY(2px) rotateX(3420deg) rotateZ(-1deg) scale(.99)}
+  100%{transform:translateY(0) rotateX(3600deg) rotateZ(0) scale(1)}
+}
+.coin-stage{perspective:1000px;min-height:230px}
+@media(min-width:900px){.wheel-layout .wheelbox{padding:38px 48px}.wheel-layout .wheel{width:390px}}
+@media(prefers-reduced-motion:reduce){.coin.flipping{animation-duration:.01ms}.online-dot{animation:none}}
+
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
@@ -425,14 +448,16 @@ def wheel():
     (() => {
       const wheel=document.getElementById('fortune-wheel'), result=document.getElementById('wheel-result');
       const speed=document.getElementById('speed-up'), form=document.getElementById('wheel-form'), submit=document.getElementById('spin-submit');
-      const settle=document.getElementById('settle-form');
-      const data={{ spin_result|tojson }};
+      const settle=document.getElementById('settle-form'), data={{ spin_result|tojson }};
       if(!wheel) return;
-      let spinning=false, fast=false;
+      let spinning=false, animation=null, accelerated=false;
       if(speed) speed.addEventListener('click',()=>{
-        fast=true;
-        if(spinning){wheel.classList.add('fast');speed.textContent='⚡ Ускорено!';}
-        else {speed.textContent='⚡ Ускорение включено';}
+        if(spinning && animation){
+          accelerated=true; animation.updatePlaybackRate(2.8);
+          speed.textContent='⚡ Ускорение ×2.8'; speed.disabled=true;
+        } else {
+          accelerated=true; speed.textContent='⚡ Ускорение включено';
+        }
       });
       if(form) form.addEventListener('submit',()=>{
         if(submit){submit.disabled=true;submit.textContent='⏳ Готовим вращение…';}
@@ -440,19 +465,21 @@ def wheel():
       if(!data || !data.label) return;
       spinning=true; result.textContent='Колесо вращается…';
       const count={{ prizes|length }}, sector=360/count, center=data.index*sector+sector/2;
-      const target=360*(fast?3:7)+(360-center);
-      wheel.classList.add('spinning'); if(fast) wheel.classList.add('fast');
-      requestAnimationFrame(()=>{wheel.style.transform='rotate('+target+'deg)';});
+      const start=0, target=360*8+(360-center);
+      animation=wheel.animate(
+        [{transform:'rotate('+start+'deg)'},{transform:'rotate('+target+'deg)'}],
+        {duration:7600,easing:'cubic-bezier(.10,.72,.12,1)',fill:'forwards'}
+      );
+      if(accelerated) animation.updatePlaybackRate(2.8);
       let settled=false;
       const finishSpin=()=>{
-        if(settled) return;
-        settled=true; spinning=false;
+        if(settled)return;settled=true;spinning=false;
+        wheel.style.transform='rotate('+target+'deg)';
         result.textContent='Выпало '+data.label+' · начисляем '+data.payout+' ₽…';
         if(settle) settle.submit();
       };
-      wheel.addEventListener('transitionend',finishSpin,{once:true});
-      // Fallback for browsers/reduced-motion settings that skip transitionend.
-      setTimeout(finishSpin,fast?1800:6200);
+      animation.onfinish=finishSpin;
+      animation.oncancel=finishSpin;
     })();
     </script>
     """,user=u,prizes=prizes,spins=spins,spin_result=spin_result,revealed_result=revealed_result,wheel_background=wheel_background))
