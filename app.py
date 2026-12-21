@@ -31,7 +31,7 @@ def init_db():
         c.executescript("""
         CREATE TABLE IF NOT EXISTS users(
           id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
-          password_hash TEXT NOT NULL, balance INTEGER NOT NULL DEFAULT 1000,
+          password_hash TEXT NOT NULL, balance INTEGER NOT NULL DEFAULT 0,
           is_admin INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS prizes(
           id INTEGER PRIMARY KEY, label TEXT NOT NULL, amount INTEGER NOT NULL,
@@ -65,7 +65,7 @@ def init_db():
                 c.execute("UPDATE users SET is_admin=1, password_hash=? WHERE id=?",
                           (generate_password_hash(admin_password), existing["id"]))
             else:
-                c.execute("INSERT INTO users(username,password_hash,is_admin,created_at) VALUES(?,?,1,?)",
+                c.execute("INSERT INTO users(username,password_hash,balance,is_admin,created_at) VALUES(?,?,0,1,?)",
                           (admin_name,generate_password_hash(admin_password),int(time.time())))
 
 # CSRF tokens are signed independently of the browser session. This avoids
@@ -118,34 +118,40 @@ def admin_required(fn):
     return w
 
 CSS = """
-:root{color-scheme:dark;--bg:#080710;--panel:#151020;--line:#38264f;--purple:#a855f7;--pink:#e879f9;--muted:#ad9cbd;--text:#faf7ff}
+:root{color-scheme:dark;--bg:#080710;--panel:#151020;--line:#3a2854;--purple:#a855f7;--pink:#ec72e8;--muted:#b7a8c9;--text:#fbf8ff;--cyan:#78e7ff}
 *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -18%,#45205f 0%,#171024 34%,#090711 72%);color:var(--text);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
-a{color:#dfbaff;text-decoration:none;transition:color .18s ease,transform .18s ease}a:hover{color:#fff}button,input{font:inherit}
-.wrap{width:min(1120px,100%);margin:0 auto;padding:28px 24px 36px}
-.nav{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:28px;padding:13px 17px;border:1px solid #39264e;background:#100c19dd;backdrop-filter:blur(16px);border-radius:16px;box-shadow:0 12px 40px #0005}
-.brand{font-weight:950;letter-spacing:1.8px;font-size:clamp(18px,2.4vw,23px);color:#fff;white-space:nowrap}.brand b{color:#d88cff;text-shadow:0 0 18px #b34dff88}
-.navlinks{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.navlinks a{font-size:14px;font-weight:650;color:#d8c6e8}.navlinks a:hover{color:#fff}
-.panel{min-width:0;background:linear-gradient(145deg,#1b1429f5,#100d19f5);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,26px);box-shadow:0 16px 55px #0006}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.balance{font-size:clamp(30px,5vw,42px);font-weight:900;letter-spacing:-1.5px;color:#fff;text-shadow:0 0 24px #a855f744;overflow-wrap:anywhere}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#56207866 0%,transparent 34%),radial-gradient(ellipse at 90% 18%,#252a6a55 0%,transparent 30%),linear-gradient(145deg,#080710,#100a1b 52%,#090711);color:var(--text);font:15px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:radial-gradient(#fff 0.6px,transparent .6px);background-size:27px 27px;mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+a{color:#e2c5ff;text-decoration:none;transition:color .18s ease,transform .18s ease}a:hover{color:#fff}button,input{font:inherit}
+.wrap{position:relative;width:min(1160px,100%);margin:0 auto;padding:30px 24px 42px}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:30px;padding:14px 19px;border:1px solid #65428a80;background:linear-gradient(110deg,#171024ed,#100d1de8);backdrop-filter:blur(18px);border-radius:18px;box-shadow:0 15px 48px #0007,inset 0 1px #ffffff0d}
+.brand{font-weight:950;letter-spacing:2px;font-size:clamp(18px,2.4vw,24px);color:#fff;white-space:nowrap;text-shadow:0 0 25px #b85cff66}.brand b{color:#e08aff;text-shadow:0 0 18px #b34dffb0}
+.navlinks{display:flex;gap:17px;align-items:center;flex-wrap:wrap}.navlinks a{font-size:13px;font-weight:750;color:#d9c9eb}.navlinks a:hover{color:#fff;text-shadow:0 0 12px #d58cff}
+.panel{min-width:0;position:relative;overflow:hidden;background:linear-gradient(145deg,#20162ff2,#110d1df5 70%);border:1px solid #54366d;border-radius:24px;padding:clamp(19px,3vw,29px);box-shadow:0 18px 58px #0007,inset 0 1px #ffffff0b}
+.panel:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#d88aff88,transparent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px}
+.balance{font-size:clamp(34px,5vw,48px);font-weight:950;letter-spacing:-1.8px;color:#fff;text-shadow:0 0 28px #a855f766;overflow-wrap:anywhere;line-height:1.2;margin:5px 0 14px}
 .muted{color:var(--muted)}section,aside{min-width:0}form{max-width:100%}
-h1,h2,h3{line-height:1.2;letter-spacing:-.4px;margin:0 0 13px}h1{font-size:clamp(25px,4vw,34px)}h2{font-size:clamp(19px,2.5vw,23px)}h3{font-size:18px}
-.btn,button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid #d18aff44;border-radius:13px;padding:12px 20px;background:linear-gradient(105deg,#8b35d7,#bd36d0);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 7px 26px #a855f744;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
-.btn:hover,button:hover{color:#fff;transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 10px 32px #a855f766}.btn:active,button:active{transform:translateY(0)}
-.btn.secondary,button.secondary{background:#292039;border:1px solid #49345f;box-shadow:none}
-.field{display:block;width:100%;min-width:0;min-height:46px;padding:12px 14px;border:1px solid #49345f;background:#0d0a14;color:white;border-radius:12px;margin:7px 0 14px;outline:none}
-.field:focus{border-color:#bd72ef;box-shadow:0 0 0 3px #a855f72b}label{font-weight:700}
-.wheelbox{text-align:center}.wheel{width:min(330px,72vw);aspect-ratio:1;border-radius:50%;margin:16px auto 20px;border:9px solid #e9d5ff;box-shadow:0 0 0 5px #5b21b6,0 0 48px #a855f799;background:conic-gradient(#7e22ce 0 60deg,#2e1065 60deg 120deg,#c026d3 120deg 180deg,#4c1d95 180deg 240deg,#9333ea 240deg 300deg,#581c87 300deg);display:grid;place-items:center;position:relative}
-.wheel:after{content:'✦';font-size:48px;color:white;text-shadow:0 0 18px white;background:#160d25;border:3px solid #e9d5ff;border-radius:50%;width:82px;height:82px;display:grid;place-items:center}
-.pointer{color:#f0abfc;font-size:30px;line-height:1;text-shadow:0 0 15px #e879f9}
-.flash{background:#321b46;border:1px solid #a855f7;padding:12px 16px;border-radius:12px;margin-bottom:14px;overflow-wrap:anywhere}
+h1,h2,h3{line-height:1.2;letter-spacing:-.55px;margin:0 0 13px}h1{font-size:clamp(27px,4vw,38px);font-weight:900}h2{font-size:clamp(20px,2.5vw,24px);font-weight:850}h3{font-size:18px}
+p{margin:9px 0 15px}
+.btn,button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:47px;border:1px solid #e3a1ff66;border-radius:14px;padding:12px 21px;background:linear-gradient(110deg,#8b35d7,#c43acb 58%,#8c4de9);color:#fff;font-weight:850;cursor:pointer;box-shadow:0 8px 27px #a855f74a;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.btn:hover,button:hover{color:#fff;transform:translateY(-2px);filter:brightness(1.13);box-shadow:0 12px 35px #a855f777}.btn:active,button:active{transform:translateY(0)}
+.btn.secondary,button.secondary{background:linear-gradient(110deg,#2c2140,#211a32);border:1px solid #604477;box-shadow:none}
+.field{display:block;width:100%;min-width:0;min-height:48px;padding:12px 15px;border:1px solid #57416e;background:#0d0a16;color:white;border-radius:13px;margin:7px 0 15px;outline:none;transition:border-color .18s,box-shadow .18s}
+.field:focus{border-color:#d28aff;box-shadow:0 0 0 3px #a855f72b,0 0 22px #a855f71c}label{font-weight:750}
+.wheelbox{text-align:center}.wheel{width:min(340px,72vw);aspect-ratio:1;border-radius:50%;margin:18px auto 22px;border:9px solid #f1dcff;box-shadow:0 0 0 5px #5b21b6,0 0 55px #a855f7a6,inset 0 0 25px #fff3;background:conic-gradient(#7e22ce 0 60deg,#2e1065 60deg 120deg,#c026d3 120deg 180deg,#4c1d95 180deg 240deg,#9333ea 240deg 300deg,#581c87 300deg);display:grid;place-items:center;position:relative}
+.wheel:after{content:'✦';font-size:50px;color:white;text-shadow:0 0 18px white;background:radial-gradient(circle,#38204e,#160d25);border:3px solid #f0d7ff;border-radius:50%;width:86px;height:86px;display:grid;place-items:center}
+.pointer{color:#f0abfc;font-size:32px;line-height:1;text-shadow:0 0 15px #e879f9}
+.flash{background:linear-gradient(100deg,#321b46,#21152f);border:1px solid #a855f7;padding:13px 17px;border-radius:14px;margin-bottom:15px;overflow-wrap:anywhere;box-shadow:0 8px 25px #0003}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.table{width:100%;border-collapse:collapse;min-width:520px}
-.table td,.table th{padding:12px 10px;border-bottom:1px solid #332744;text-align:left;white-space:nowrap}.table th{color:#d9c5eb;font-size:13px}
-.small{font-size:13px}.footer{margin-top:24px;color:#887b98;font-size:12px;text-align:center}hr{border:0;border-top:1px solid #302344}
-@media(min-width:900px){.wrap{padding-top:34px}.grid a.panel{min-height:220px;display:flex!important;flex-direction:column;align-items:center;justify-content:center;transition:transform .2s,border-color .2s,box-shadow .2s}.grid a.panel:hover{transform:translateY(-4px);border-color:#a855f7;box-shadow:0 18px 55px #8b35d733}}
-@media(max-width:720px){.wrap{padding:14px 13px 26px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:17px;padding:13px 14px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:13px}.panel{border-radius:18px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
-@media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:32px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
+.table td,.table th{padding:13px 11px;border-bottom:1px solid #382a4a;text-align:left;white-space:nowrap}.table th{color:#e2cef5;font-size:12px;text-transform:uppercase;letter-spacing:.7px}.table tr:hover td{background:#ffffff06}
+.small{font-size:13px}.footer{margin-top:27px;color:#9485a7;font-size:12px;text-align:center}
+.grid a.panel{display:block;text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}.grid a.panel:hover{transform:translateY(-4px);border-color:#bd72ef;box-shadow:0 22px 65px #8b35d744}
+.grid a.panel>div:first-child{filter:drop-shadow(0 0 14px #c46aff66)}
+hr{border:0;border-top:1px solid #3b2b4d}
+@media(min-width:900px){.wrap{padding-top:36px}.grid a.panel{min-height:230px;display:flex!important;flex-direction:column;align-items:center;justify-content:center}}
+@media(max-width:720px){.wrap{padding:14px 13px 28px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px;padding:13px 15px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:14px}.panel{border-radius:19px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
+@media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:34px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 """
 
@@ -162,11 +168,15 @@ def home():
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
         flips=c.execute("SELECT * FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
     return page(render_template_string("""
-    <section class="panel" style="text-align:center;margin-bottom:18px">
-      <div class="muted">ТВОЙ БАЛАНС</div>
-      <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
-      <h1>Выбери игру</h1>
-      <p class="muted">Выбирай режим и играй за виртуальные рубли.</p>
+    <section class="panel" style="text-align:center;margin-bottom:19px;padding:clamp(25px,5vw,48px)">
+      <div class="muted small" style="letter-spacing:2.4px;font-weight:850">WELCOME TO RADMAIL SPIN</div>
+      <h1 style="margin-top:10px">Испытай свою удачу</h1>
+      <p class="muted">Две игры. Яркие эмоции. Только виртуальные рубли.</p>
+      <div style="width:min(360px,100%);margin:23px auto 0;padding:17px 20px;border:1px solid #8653a9;border-radius:19px;background:linear-gradient(120deg,#251438,#171024);box-shadow:inset 0 1px #ffffff12,0 12px 35px #0004">
+        <div class="muted small" style="letter-spacing:1.4px;font-weight:800">ТВОЙ БАЛАНС</div>
+        <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
+        <div class="muted small">Стартовый баланс нового аккаунта — 0 ₽</div>
+      </div>
     </section>
     <div class="grid">
       <a class="panel" href="/wheel" style="display:block;text-align:center">
@@ -305,7 +315,7 @@ def register():
             flash("Логин: 3–30 символов, пароль: минимум 10 символов.")
         else:
             try:
-                with db() as c: c.execute("INSERT INTO users(username,password_hash,created_at) VALUES(?,?,?)",(name,generate_password_hash(pw),int(time.time())))
+                with db() as c: c.execute("INSERT INTO users(username,password_hash,balance,created_at) VALUES(?,?,0,?)",(name,generate_password_hash(pw),int(time.time())))
                 flash("Аккаунт создан. Войди в него."); return redirect("/login")
             except sqlite3.IntegrityError: flash("Такой логин уже занят.")
     return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Регистрация</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>"""),"Регистрация")
