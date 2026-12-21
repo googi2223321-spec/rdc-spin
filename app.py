@@ -934,7 +934,7 @@ def pig():
     mode_data=modes.get(run.get("mode"),modes["normal"]) if run else None
     risk=min(0.92,mode_data["base"]+mode_data["growth"]*run["step"]) if run else 0
     multiplier=round(mode_data["factor"]**(run["step"]/10),2) if run else 1
-    page=r"""
+    pig_template=r"""
     <div class="wrap">
       <nav class="nav"><a href="/" class="brand">RADMAIL <span>SPIN</span></a><a href="/">← На главную</a></nav>
       <div style="max-width:900px;margin:auto">
@@ -955,7 +955,7 @@ def pig():
             <p>Риск на следующем шаге: <b>{{risk_pct}}%</b> · Если остановиться сейчас: <b>{{potential}} ₽</b></p>
             <div style="display:flex;gap:12px;flex-wrap:wrap">
               <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="step"><button class="game-play" style="padding:13px 22px;border:0;cursor:pointer">Шагнуть дальше →</button></form>
-              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="cashout"><button class="game-play" style="padding:13px 22px;border:1px solid #6ee7b7;background:#174b3a;color:white;cursor:pointer">Забрать {{potential}} ₽</button></form>
+              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="cashout"><button class="game-play" style="padding:13px 22px;border:1px solid #6ee7b7;background:#174b3a;color:white;cursor:pointer">Забрать сейчас · {{potential}} ₽</button></form>
             </div>
           </div>
         {% else %}
@@ -969,11 +969,12 @@ def pig():
             </form>
           </div>
         {% endif %}
-        <p class="muted" style="font-size:13px">На каждом шаге исход определяется сервером. 50 успешных шагов — финиш. Можно забрать выплату после любого безопасного шага.</p>
+        <p class="muted" style="font-size:13px">На каждом шаге исход определяется сервером. 50 успешных шагов — финиш. Можно забрать ставку сразу после старта или выплату после любого успешного шага — в любой момент до следующего шага.</p>
       </div>
     </div>
     """
-    return render_template_string(CSS+page,user=u,run=run,mode_name=mode_data["name"] if mode_data else "",risk_pct=round(risk*100,2),multiplier=multiplier,potential=int(run["stake"]*multiplier) if run else 0)
+    rendered=render_template_string(pig_template,run=run,mode_name=mode_data["name"] if mode_data else "",risk_pct=round(risk*100,2),multiplier=multiplier,potential=int(run["stake"]*multiplier) if run else 0)
+    return page(rendered,"RADMAIL PIG")
 
 @app.route("/promo",methods=["POST"])
 @login_required
