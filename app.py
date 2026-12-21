@@ -360,6 +360,26 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 /* Keep multiplier labels inside the wheel and readable on smaller screens too. */
 .wheel-layout .wheel-label{font-variant-numeric:tabular-nums;max-width:27%;}
 
+
+/* Responsive wheel: keep the complete circle and every multiplier inside the game panel */
+.wheel-layout,
+.wheel-layout *{box-sizing:border-box}
+.wheel-layout{width:100%;min-width:0;padding:0 8px;overflow:visible}
+.wheel-layout>.wheelbox{width:min(760px,100%);max-width:760px;min-width:0;margin-inline:auto;padding:clamp(14px,2.5vw,28px)}
+.wheel-layout .wheel{container-type:inline-size;width:min(360px,calc(100vw - 72px),100%);max-width:100%;height:auto;aspect-ratio:1;margin:18px auto 22px;border-width:clamp(5px,1.3vw,8px)}
+.wheel-layout .wheel-label{--radius:32cqi!important;max-width:28%;min-width:0;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:clamp(11px,3.8cqi,19px);letter-spacing:-.3px}
+.wheel-layout .wheel:after{width:22%;height:22%;font-size:clamp(25px,12cqi,46px)}
+@media(max-width:720px){
+ .wheel-layout{padding:0 2px}
+ .wheel-layout>.wheelbox{padding:14px 10px}
+ .wheel-layout .wheel{width:min(340px,calc(100vw - 52px),100%);margin:14px auto 18px}
+ .wheel-layout .wheel-label{--radius:32cqi!important;font-size:clamp(10px,3.8cqi,16px)}
+}
+@media(max-width:380px){
+ .wheel-layout>.wheelbox{padding:12px 7px}
+ .wheel-layout .wheel{width:min(300px,calc(100vw - 38px),100%)}
+ .wheel-layout .wheel-label{font-size:10px}
+}
 """
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" class="online-pill" title="Количество активных посетителей за последние 70 секунд"><span class="online-dot"></span><span>СЕЙЧАС НА САЙТЕ</span><b id="online-count">{{ online }}</b></div><script>
