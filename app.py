@@ -69,6 +69,10 @@ def init_db():
           created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS online_visitors(
           visitor_id TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS pig_runs(
+          id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, mode TEXT NOT NULL,
+          stake INTEGER NOT NULL, steps INTEGER NOT NULL, payout INTEGER NOT NULL,
+          status TEXT NOT NULL, created_at INTEGER NOT NULL);
         """)
         if c.execute("SELECT COUNT(*) FROM prizes").fetchone()[0] == 0:
             c.executemany("INSERT INTO prizes(label,amount,multiplier,weight) VALUES(?,?,?,?)",
@@ -561,6 +565,11 @@ def home():
         </div>
         <div class="game-card-bottom"><div><h3>Красная или зелёная</h3><p>Выбери цвет и проверь, какая сторона окажется сверху.</p></div><span class="game-play">Играть <b>→</b></span></div>
       </a>
+      <a class="game-card" href="/pig">
+        <div class="game-card-top"><span class="game-tag">50 ШАГОВ · RISK RUN</span><span class="game-arrow">↗</span></div>
+        <div class="coin-art-wrap" aria-hidden="true" style="font-size:76px;display:grid;place-items:center">🐷</div>
+        <div class="game-card-bottom"><div><h3>RADMAIL PIG</h3><p>Проведи свинью через 50 полос и не попадись машинам.</p></div><span class="game-play">Играть <b>→</b></span></div>
+      </a>
     </section>
     <section class="home-lower-grid">
       <div class="home-panel promo-panel"><div class="home-panel-icon">◇</div><div><h3>Есть промокод?</h3><p>Активируй код и получи виртуальный бонус.</p></div>
@@ -851,6 +860,120 @@ def settle_spin():
     session.pop("wheel_spin_result",None)
     session["wheel_revealed_result"]={"label":label,"payout":payout,"stake":stake}
     return redirect("/wheel")
+
+
+@app.route("/pig", methods=["GET","POST"])
+@login_required
+def pig():
+    import random
+    u=current_user()
+    modes={
+        "easy":{"name":"Легко","base":0.012,"growth":0.00055,"factor":1.12},
+        "normal":{"name":"Обычно","base":0.022,"growth":0.00085,"factor":1.18},
+        "medium":{"name":"Нормально","base":0.035,"growth":0.00115,"factor":1.24},
+        "hard":{"name":"Хард","base":0.055,"growth":0.00155,"factor":1.32},
+    }
+    run=session.get("pig_run")
+    if request.method=="POST":
+        action=request.form.get("action","")
+        if action=="start":
+            if run:
+                flash("Сначала заверши текущий забег.")
+                return redirect(url_for("pig"))
+            try: stake=int(request.form.get("stake","0"))
+            except (TypeError,ValueError): stake=0
+            mode=request.form.get("mode","normal")
+            if mode not in modes or stake<1 or stake>100000:
+                flash("Проверь ставку и режим игры.")
+                return redirect(url_for("pig"))
+            with db() as c:
+                row=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
+                if not row or row["balance"]<stake:
+                    flash("Недостаточно средств для такой ставки.")
+                    return redirect(url_for("pig"))
+                c.execute("UPDATE users SET balance=balance-? WHERE id=?",(stake,u["id"]))
+            session["pig_run"]={"stake":stake,"mode":mode,"step":0}
+            flash("Забег начался! Сделай первый шаг.")
+            return redirect(url_for("pig"))
+        if action=="step" and run:
+            step=int(run.get("step",0))+1
+            mode=modes.get(run.get("mode"),modes["normal"])
+            risk=min(0.92,mode["base"]+mode["growth"]*(step-1))
+            if random.random()<risk:
+                with db() as c:
+                    c.execute("INSERT INTO pig_runs(user_id,mode,stake,steps,payout,status,created_at) VALUES(?,?,?,?,?,?,?)",
+                              (u["id"],run["mode"],run["stake"],step-1,0,"hit",int(time.time())))
+                session.pop("pig_run",None)
+                flash(f"Машина сбила свинью на шаге {step}! Ставка потеряна.")
+            else:
+                run["step"]=step
+                session["pig_run"]=run
+                if step>=50:
+                    payout=int(run["stake"]*(mode["factor"]**(step/10)))
+                    with db() as c:
+                        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(payout,u["id"]))
+                        c.execute("INSERT INTO pig_runs(user_id,mode,stake,steps,payout,status,created_at) VALUES(?,?,?,?,?,?,?)",
+                                  (u["id"],run["mode"],run["stake"],50,payout,"won",int(time.time())))
+                    session.pop("pig_run",None)
+                    flash(f"ФИНИШ! Свинья прошла 50 шагов. Начислено {payout} ₽.")
+                else:
+                    flash(f"Шаг {step}/50 пройден! Можно идти дальше или забрать выигрыш.")
+            return redirect(url_for("pig"))
+        if action=="cashout" and run:
+            mode=modes.get(run.get("mode"),modes["normal"])
+            payout=int(run["stake"]*(mode["factor"]**(run["step"]/10)))
+            with db() as c:
+                c.execute("UPDATE users SET balance=balance+? WHERE id=?",(payout,u["id"]))
+                c.execute("INSERT INTO pig_runs(user_id,mode,stake,steps,payout,status,created_at) VALUES(?,?,?,?,?,?,?)",
+                          (u["id"],run["mode"],run["stake"],run["step"],payout,"cashout",int(time.time())))
+            session.pop("pig_run",None)
+            flash(f"Ты забрал выигрыш: {payout} ₽.")
+            return redirect(url_for("pig"))
+    u=current_user()
+    run=session.get("pig_run")
+    mode_data=modes.get(run.get("mode"),modes["normal"]) if run else None
+    risk=min(0.92,mode_data["base"]+mode_data["growth"]*run["step"]) if run else 0
+    multiplier=round(mode_data["factor"]**(run["step"]/10),2) if run else 1
+    page=r"""
+    <div class="wrap">
+      <nav class="nav"><a href="/" class="brand">RADMAIL <span>SPIN</span></a><a href="/">← На главную</a></nav>
+      <div style="max-width:900px;margin:auto">
+        <div class="home-overline">50 ШАГОВ · ПРОВЕРЬ УДАЧУ</div>
+        <h1 style="font-size:clamp(30px,5vw,48px);margin:4px 0">🐷 RADMAIL PIG</h1>
+        <p class="muted">Проведи свинью через дорогу. С каждым шагом риск столкновения растёт.</p>
+        {% with messages=get_flashed_messages() %}{% if messages %}<div class="home-panel" style="margin:18px 0">{{messages[-1]}}</div>{% endif %}{% endwith %}
+        {% if run %}
+          <div class="home-panel" style="margin:20px 0">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>Режим: {{mode_name}}</b><b>Ставка: {{run.stake}} ₽</b></div>
+            <div style="display:flex;justify-content:space-between;margin:12px 0"><span>Пройдено: {{run.step}} / 50</span><b>Множитель x{{multiplier}}</b></div>
+            <div style="height:12px;background:#302342;border-radius:20px;overflow:hidden"><div style="height:100%;width:{{run.step*2}}%;background:linear-gradient(90deg,#a855f7,#72e8ff);border-radius:20px"></div></div>
+            <div style="margin:24px 0;padding:24px 10px;background:repeating-linear-gradient(90deg,#242744 0 70px,#313653 70px 74px);border-radius:18px;text-align:center;position:relative;overflow:hidden">
+              <div style="font-size:56px;filter:drop-shadow(0 5px 5px #0008)">🐷</div>
+              <div style="font-size:25px;letter-spacing:10px">🚗　　🚙　　🚕</div>
+              <small>ДОРОГА RADMAIL · ШАГ {{run.step}} ИЗ 50</small>
+            </div>
+            <p>Риск на следующем шаге: <b>{{risk_pct}}%</b> · Если остановиться сейчас: <b>{{potential}} ₽</b></p>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="step"><button class="game-play" style="padding:13px 22px;border:0;cursor:pointer">Шагнуть дальше →</button></form>
+              <form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="cashout"><button class="game-play" style="padding:13px 22px;border:1px solid #6ee7b7;background:#174b3a;color:white;cursor:pointer">Забрать {{potential}} ₽</button></form>
+            </div>
+          </div>
+        {% else %}
+          <div class="home-panel" style="margin:20px 0">
+            <h2>Выбери сложность</h2>
+            <form method="post" style="display:grid;gap:14px;max-width:420px">
+              <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="start">
+              <label>Ставка, ₽<input class="field" type="number" name="stake" min="1" max="100000" value="100" required style="width:100%"></label>
+              <label>Режим<select class="field" name="mode" style="width:100%"><option value="easy">Легко — низкий риск</option><option value="normal" selected>Обычно — средний риск</option><option value="medium">Нормально — высокий риск</option><option value="hard">Хард — экстремальный риск</option></select></label>
+              <button class="game-play" style="padding:14px;border:0;cursor:pointer">Начать переход 🐷</button>
+            </form>
+          </div>
+        {% endif %}
+        <p class="muted" style="font-size:13px">На каждом шаге исход определяется сервером. 50 успешных шагов — финиш. Можно забрать выплату после любого безопасного шага.</p>
+      </div>
+    </div>
+    """
+    return render_template_string(CSS+page,user=u,run=run,mode_name=mode_data["name"] if mode_data else "",risk_pct=round(risk*100,2),multiplier=multiplier,potential=int(run["stake"]*multiplier) if run else 0)
 
 @app.route("/promo",methods=["POST"])
 @login_required
