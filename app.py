@@ -289,7 +289,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 .wheel-layout{display:flex!important;justify-content:center;align-items:center;width:100%;max-width:100%;margin:0 auto}
 .wheel-layout>.wheelbox{width:min(100%,850px);max-width:850px;margin:0 auto!important;justify-self:center}
 .wheel-layout .wheel{margin:22px auto 25px;transform-origin:50% 50%;will-change:transform}
-.wheel.spinning{transition:none!important}
+.wheel.spinning{will-change:transform}
 .coin{transform-style:preserve-3d;perspective:900px;position:relative;overflow:visible}
 .coin:before{inset:5px;border:2px solid #fff9;box-shadow:inset 0 0 0 5px #0002,inset 0 0 15px #fff8}
 .coin:after{inset:13px;font-size:50px;backface-visibility:hidden;transform:translateZ(2px);text-shadow:0 2px 3px #351019,0 0 14px #fff9}
@@ -307,6 +307,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#38205d 0,transparent 34%),rad
 .coin-stage{perspective:1000px;min-height:230px}
 @media(min-width:900px){.wheel-layout .wheelbox{padding:38px 48px}.wheel-layout .wheel{width:390px}}
 @media(prefers-reduced-motion:reduce){.coin.flipping{animation-duration:.01ms}.online-dot{animation:none}}
+
+/* Final wheel alignment and spin controls */
+.wheel-layout{display:flex!important;justify-content:center!important;align-items:flex-start!important;width:100%!important;max-width:none!important;margin:0 auto!important}
+.wheel-layout>.wheelbox{display:block;width:min(100%,850px)!important;max-width:850px!important;margin:0 auto!important;float:none!important}
+.wheel-layout .wheel{margin-left:auto!important;margin-right:auto!important;transform-origin:50% 50%;will-change:transform}
+.wheel-layout #speed-up{min-width:190px;min-height:44px;border-radius:13px;font-weight:850;cursor:pointer}
+.wheel-layout #speed-up:disabled{opacity:.8;cursor:default}
 
 """
 
@@ -412,7 +419,7 @@ def wheel():
     wheel_background="conic-gradient("+", ".join(stops)+")"
     return page(render_template_string("""
     <p><a href="/">← Все игры</a></p>
-    <div class="grid">
+    <div class="wheel-layout">
       <section class="panel wheelbox">
         <div class="muted">ТВОЙ БАЛАНС</div>
         <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
@@ -446,40 +453,77 @@ def wheel():
     </section>
     <script>
     (() => {
-      const wheel=document.getElementById('fortune-wheel'), result=document.getElementById('wheel-result');
-      const speed=document.getElementById('speed-up'), form=document.getElementById('wheel-form'), submit=document.getElementById('spin-submit');
-      const settle=document.getElementById('settle-form'), data={{ spin_result|tojson }};
-      if(!wheel) return;
-      let spinning=false, animation=null, accelerated=false;
-      if(speed) speed.addEventListener('click',()=>{
-        if(spinning && animation){
-          accelerated=true; animation.updatePlaybackRate(2.8);
-          speed.textContent='⚡ Ускорение ×2.8'; speed.disabled=true;
-        } else {
-          accelerated=true; speed.textContent='⚡ Ускорение включено';
-        }
-      });
-      if(form) form.addEventListener('submit',()=>{
-        if(submit){submit.disabled=true;submit.textContent='⏳ Готовим вращение…';}
-      });
-      if(!data || !data.label) return;
-      spinning=true; result.textContent='Колесо вращается…';
-      const count={{ prizes|length }}, sector=360/count, center=data.index*sector+sector/2;
-      const start=0, target=360*8+(360-center);
-      animation=wheel.animate(
-        [{transform:'rotate('+start+'deg)'},{transform:'rotate('+target+'deg)'}],
-        {duration:7600,easing:'cubic-bezier(.10,.72,.12,1)',fill:'forwards'}
-      );
-      if(accelerated) animation.updatePlaybackRate(2.8);
-      let settled=false;
-      const finishSpin=()=>{
-        if(settled)return;settled=true;spinning=false;
-        wheel.style.transform='rotate('+target+'deg)';
-        result.textContent='Выпало '+data.label+' · начисляем '+data.payout+' ₽…';
-        if(settle) settle.submit();
+      const wheel = document.getElementById('fortune-wheel');
+      const result = document.getElementById('wheel-result');
+      const speed = document.getElementById('speed-up');
+      const settle = document.getElementById('settle-form');
+      const data = {{ spin_result|tojson }};
+      if (!wheel || !data || !data.label) return;
+
+      let animation = null;
+      let accelerated = false;
+      let finished = false;
+      const sectorCount = Math.max(1, {{ prizes|length }});
+      const sectorSize = 360 / sectorCount;
+      const selectedCenter = (Number(data.index) + 0.5) * sectorSize;
+      const finalAngle = 360 * 9 + (360 - selectedCenter);
+
+      result.textContent = 'Колесо вращается…';
+      if (speed) {
+        speed.disabled = false;
+        speed.textContent = '⚡ Ускорить ×2.8';
+        speed.addEventListener('click', () => {
+          if (finished || accelerated) return;
+          accelerated = true;
+          speed.disabled = true;
+          speed.textContent = '⚡ Ускоряем…';
+          if (animation) {
+            // playbackRate is widely supported; updatePlaybackRate is optional.
+            animation.playbackRate = 2.8;
+            if (typeof animation.updatePlaybackRate === 'function') {
+              try { animation.updatePlaybackRate(2.8); } catch (e) {}
+            }
+          } else {
+            const current = getComputedStyle(wheel).transform;
+            wheel.style.transition = 'none';
+            wheel.style.transform = current;
+            void wheel.offsetWidth;
+            wheel.style.transition = 'transform 1.8s cubic-bezier(.12,.72,.12,1)';
+            wheel.style.transform = 'rotate(' + finalAngle + 'deg)';
+          }
+          speed.textContent = '⚡ Ускорение включено';
+        }, { once: true });
+      }
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        wheel.style.transform = 'rotate(' + finalAngle + 'deg)';
+        result.textContent = 'Выпало ' + data.label + ' · начисляем ' + data.payout + ' ₽…';
+        if (settle) settle.submit();
       };
-      animation.onfinish=finishSpin;
-      animation.oncancel=finishSpin;
+
+      if (typeof wheel.animate === 'function') {
+        try {
+          animation = wheel.animate(
+            [{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + finalAngle + 'deg)' }],
+            { duration: 9000, easing: 'cubic-bezier(.10,.72,.12,1)', fill: 'forwards' }
+          );
+          animation.onfinish = finish;
+        } catch (e) {
+          animation = null;
+        }
+      }
+      if (!animation) {
+        wheel.style.transition = 'none';
+        wheel.style.transform = 'rotate(0deg)';
+        void wheel.offsetWidth;
+        wheel.style.transition = 'transform 9s cubic-bezier(.10,.72,.12,1)';
+        requestAnimationFrame(() => { wheel.style.transform = 'rotate(' + finalAngle + 'deg)'; });
+        wheel.addEventListener('transitionend', finish, { once: true });
+        // Safety fallback in case transitionend is not fired by the browser.
+        window.setTimeout(finish, 12000);
+      }
     })();
     </script>
     """,user=u,prizes=prizes,spins=spins,spin_result=spin_result,revealed_result=revealed_result,wheel_background=wheel_background))
