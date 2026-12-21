@@ -34,7 +34,8 @@ def init_db():
           password_hash TEXT NOT NULL, balance INTEGER NOT NULL DEFAULT 0,
           is_admin INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS prizes(
-          id INTEGER PRIMARY KEY, label TEXT NOT NULL, amount INTEGER NOT NULL,
+          id INTEGER PRIMARY KEY, label TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0,
+          multiplier REAL NOT NULL DEFAULT 0,
           weight INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE IF NOT EXISTS promo(
           id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, amount INTEGER NOT NULL,
@@ -45,15 +46,33 @@ def init_db():
           PRIMARY KEY(user_id,promo_id));
         CREATE TABLE IF NOT EXISTS spins(
           id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, prize_label TEXT NOT NULL,
-          amount INTEGER NOT NULL, created_at INTEGER NOT NULL);
+          amount INTEGER NOT NULL, stake INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS coinflips(
           id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, stake INTEGER NOT NULL,
           won INTEGER NOT NULL, side TEXT NOT NULL, created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS online_visitors(
+          visitor_id TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
         """)
         if c.execute("SELECT COUNT(*) FROM prizes").fetchone()[0] == 0:
-            c.executemany("INSERT INTO prizes(label,amount,weight) VALUES(?,?,?)",
-                [("50 ₽",50,30),("100 ₽",100,25),("250 ₽",250,18),
-                 ("500 ₽",500,10),("Пусто",0,15),("1 000 ₽",1000,2)])
+            c.executemany("INSERT INTO prizes(label,amount,multiplier,weight) VALUES(?,?,?,?)",
+                [("x0",0,0,20),("x1",0,1,25),("x1.5",0,1.5,20),
+                 ("x2",0,2,20),("x3",0,3,10),("x5",0,5,5)])
+        # Migrate existing databases to multiplier-based wheel sectors.
+        prize_cols={row["name"] for row in c.execute("PRAGMA table_info(prizes)").fetchall()}
+        if "multiplier" not in prize_cols:
+            c.execute("ALTER TABLE prizes ADD COLUMN multiplier REAL NOT NULL DEFAULT 0")
+            c.execute("""UPDATE prizes SET multiplier=CASE
+                WHEN amount=0 THEN 0
+                WHEN amount=50 THEN 1
+                WHEN amount=100 THEN 2
+                WHEN amount=250 THEN 3
+                WHEN amount=500 THEN 5
+                WHEN amount=1000 THEN 10
+                ELSE 1 END""")
+        spin_cols={row["name"] for row in c.execute("PRAGMA table_info(spins)").fetchall()}
+        if "stake" not in spin_cols:
+            c.execute("ALTER TABLE spins ADD COLUMN stake INTEGER NOT NULL DEFAULT 0")
         # Optional first-admin bootstrap for hosts without shell access (e.g. free instances).
         admin_name=os.environ.get("ADMIN_USERNAME","").strip()
         admin_password=os.environ.get("ADMIN_PASSWORD","")
@@ -155,10 +174,37 @@ hr{border:0;border-top:1px solid #3b2b4d}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 """
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main></body></html>"""
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="muted">{{user['username']}}</span><a href="/">Игра</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/logout">Выйти</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main><div id="online-pill" style="position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid #6d4b8e;border-radius:999px;background:rgba(20,14,31,.94);backdrop-filter:blur(12px);box-shadow:0 8px 30px #0008;color:#f8edff;font:700 13px/1.2 system-ui"><span style="width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80;display:inline-block"></span><span>Онлайн: <b id="online-count">{{ online }}</b></span></div><script>async function refreshOnline(){try{const r=await fetch('/online-ping',{cache:'no-store'});if(r.ok){const d=await r.json();document.getElementById('online-count').textContent=d.online;}}catch(e){}}setInterval(refreshOnline,60000);refreshOnline();</script></body></html>"""
+
+def touch_online():
+    visitor_id=session.get("online_visitor_id")
+    if not visitor_id:
+        visitor_id=secrets.token_urlsafe(24)
+        session["online_visitor_id"]=visitor_id
+    now=int(time.time())
+    with db() as c:
+        c.execute("INSERT INTO online_visitors(visitor_id,last_seen) VALUES(?,?) "
+                  "ON CONFLICT(visitor_id) DO UPDATE SET last_seen=excluded.last_seen",
+                  (visitor_id,now))
+        c.execute("DELETE FROM online_visitors WHERE last_seen<?",(now-360,))
+
+def online_count():
+    now=int(time.time())
+    with db() as c:
+        return c.execute("SELECT COUNT(*) FROM online_visitors WHERE last_seen>=?",(now-180,)).fetchone()[0]
+
+@app.before_request
+def track_online_visitors():
+    if request.endpoint != "static":
+        touch_online()
+
+@app.route("/online-ping")
+def online_ping():
+    touch_online()
+    return {"online": online_count()}
 
 def page(body,title="RADMAIL SPIN"):
-    return render_template_string(BASE,body=body,title=title,user=current_user())
+    return render_template_string(BASE,body=body,title=title,user=current_user(),online=online_count())
 
 @app.route("/")
 @login_required
@@ -201,7 +247,7 @@ def home():
     <section class="panel" style="margin-top:18px">
       <h2>Последние игры</h2>
       {% if spins or flips %}
-      <table class="table"><tr><th>Игра</th><th>Результат</th><th>Сумма</th><th>Дата</th></tr>
+      <table class="table"><tr><th>Игра</th><th>Результат</th><th>Выплата</th><th>Дата</th></tr>
       {% for x in spins %}<tr><td>Колесо</td><td>{{x['prize_label']}}</td><td>+{{x['amount']}} ₽</td><td>{{x['created_at']|datefmt}}</td></tr>{% endfor %}
       {% for x in flips %}<tr><td>50 на 50</td><td>{{'Победа' if x['won'] else 'Проигрыш'}} ({{x['side']}})</td><td>{{'+' if x['won'] else '-'}}{{x['stake']}} ₽</td><td>{{x['created_at']|datefmt}}</td></tr>{% endfor %}
       </table>
@@ -218,11 +264,37 @@ def wheel():
         spins=c.execute("SELECT * FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 8",(u["id"],)).fetchall()
     return page(render_template_string("""
     <p><a href="/">← Все игры</a></p>
-    <div class="grid"><section class="panel wheelbox"><div class="muted">ТВОЙ БАЛАНС</div><div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div><h1>Колесо фортуны</h1><div class="pointer">▼</div><div class="wheel"></div>
-    <form method="post" action="/spin"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button>КРУТИТЬ КОЛЕСО</button></form>
-    <p class="muted small">Один бесплатный запуск за нажатие. Результат выбирается сервером.</p></section>
-    <aside class="panel"><h2>Призы</h2>{% for p in prizes %}<div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0"><span>{{p['label']}}</span><span class="muted small">вес {{p['weight']}}</span></div>{% endfor %}</aside></div>
-    <section class="panel" style="margin-top:18px"><h2>Последние вращения</h2>{% if spins %}<table class="table"><tr><th>Результат</th><th>Начислено</th><th>Дата</th></tr>{% for s in spins %}<tr><td>{{s['prize_label']}}</td><td>+{{s['amount']}} ₽</td><td>{{s['created_at']|datefmt}}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Пока нет вращений.</p>{% endif %}</section>
+    <div class="grid">
+      <section class="panel wheelbox">
+        <div class="muted">ТВОЙ БАЛАНС</div>
+        <div class="balance">{{'{:,}'.format(user['balance']).replace(',',' ')}} ₽</div>
+        <h1>Колесо множителей</h1>
+        <div class="pointer">▼</div><div class="wheel"></div>
+        <form method="post" action="/spin">
+          <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+          <label for="stake">Твоя ставка, ₽</label>
+          <input class="field" id="stake" name="stake" type="number" min="1" max="100000" step="1" value="3" required>
+          <button {% if user['balance'] < 1 %}disabled{% endif %}>КРУТИТЬ КОЛЕСО</button>
+        </form>
+        <p class="muted small">Ставка списывается перед расчётом. Выплата = ставка × выпавший множитель. Например, 3 ₽ × x2 = 6 ₽. При x0 ставка теряется.</p>
+      </section>
+      <aside class="panel">
+        <h2>Секторы колеса</h2>
+        {% for p in prizes %}
+          <div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0">
+            <b>x{{'%g'|format(p['multiplier'])}}</b><span class="muted small">вес {{p['weight']}}</span>
+          </div>
+        {% endfor %}
+      </aside>
+    </div>
+    <section class="panel" style="margin-top:18px">
+      <h2>Последние вращения</h2>
+      {% if spins %}
+      <table class="table"><tr><th>Результат</th><th>Ставка</th><th>Выплата</th><th>Дата</th></tr>
+      {% for s in spins %}<tr><td>{{s['prize_label']}}</td><td>{{s['stake']}} ₽</td><td>{{s['amount']}} ₽</td><td>{{s['created_at']|datefmt}}</td></tr>{% endfor %}
+      </table>
+      {% else %}<p class="muted">Пока нет вращений.</p>{% endif %}
+    </section>
     """,user=u,prizes=prizes,spins=spins))
 
 @app.route("/coinflip",methods=["GET","POST"])
@@ -279,14 +351,33 @@ def coinflip():
 def spin():
     import random
     u=current_user()
+    try:
+        stake=int(request.form.get("stake",""))
+    except (TypeError,ValueError):
+        stake=0
+    if stake<1 or stake>100000:
+        flash("Ставка должна быть от 1 до 100 000 виртуальных ₽.")
+        return redirect("/wheel")
     with db() as c:
+        # Re-read balance inside the same transaction to prevent overspending.
+        fresh=c.execute("SELECT balance FROM users WHERE id=?",(u["id"],)).fetchone()
+        if not fresh or fresh["balance"]<stake:
+            flash("Недостаточно средств. Пополни виртуальный баланс промокодом или попроси администратора.")
+            return redirect("/wheel")
         ps=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0").fetchall()
-        if not ps: flash("Администратор ещё не настроил призы."); return redirect("/")
+        if not ps:
+            flash("Администратор ещё не настроил сектора колеса.")
+            return redirect("/wheel")
         p=random.choices(ps,weights=[x["weight"] for x in ps],k=1)[0]
-        c.execute("UPDATE users SET balance=balance+? WHERE id=?",(p["amount"],u["id"]))
-        c.execute("INSERT INTO spins(user_id,prize_label,amount,created_at) VALUES(?,?,?,?)",(u["id"],p["label"],p["amount"],int(time.time())))
-    flash("Выпало: "+p["label"]+"! Начислено "+str(p["amount"])+" ₽.")
-    return redirect("/")
+        multiplier=float(p["multiplier"])
+        payout=int(round(stake*multiplier))
+        new_balance=fresh["balance"]-stake+payout
+        c.execute("UPDATE users SET balance=? WHERE id=?",(new_balance,u["id"]))
+        label=("x%g" % multiplier)
+        c.execute("INSERT INTO spins(user_id,prize_label,amount,stake,created_at) VALUES(?,?,?,?,?)",
+                  (u["id"],label,payout,stake,int(time.time())))
+    flash("Выпало "+label+"! Ставка: "+str(stake)+" ₽. Выплата: "+str(payout)+" ₽.")
+    return redirect("/wheel")
 
 @app.route("/promo",methods=["POST"])
 @login_required
@@ -338,11 +429,11 @@ def admin():
         with db() as c:
             if action=="prize":
                 label=request.form.get("label","").strip()[:40]
-                try: amount=int(request.form.get("amount","")); weight=int(request.form.get("weight",""))
-                except: amount=-1; weight=0
-                if label and 0<=amount<=1000000 and 1<=weight<=100000:
-                    c.execute("INSERT INTO prizes(label,amount,weight) VALUES(?,?,?)",(label,amount,weight)); flash("Приз добавлен.")
-                else: flash("Проверь название, сумму и вес.")
+                try: multiplier=float(request.form.get("multiplier","")); weight=int(request.form.get("weight",""))
+                except: multiplier=-1; weight=0
+                if label and 0<=multiplier<=1000 and 1<=weight<=100000:
+                    c.execute("INSERT INTO prizes(label,amount,multiplier,weight) VALUES(?,0,?,?)",(label,multiplier,weight)); flash("Сектор множителя добавлен.")
+                else: flash("Проверь название, множитель (0–1000) и вес.")
             elif action=="toggle":
                 c.execute("UPDATE prizes SET active=1-active WHERE id=?",(request.form.get("id"),))
             elif action=="delete":
@@ -363,13 +454,23 @@ def admin():
     with db() as c:
         prizes=c.execute("SELECT * FROM prizes ORDER BY id").fetchall()
         promos=c.execute("SELECT * FROM promo ORDER BY id DESC").fetchall()
-        users=c.execute("SELECT id,username,balance,is_admin FROM users ORDER BY id DESC LIMIT 100").fetchall()
+        users=c.execute("""
+            SELECT u.id,u.username,u.balance,u.is_admin,
+              (SELECT COUNT(*) FROM spins s WHERE s.user_id=u.id) AS wheel_games,
+              (SELECT COUNT(*) FROM coinflips f WHERE f.user_id=u.id) AS coinflip_games,
+              (SELECT MAX(game_time) FROM (
+                  SELECT created_at AS game_time FROM spins WHERE user_id=u.id
+                  UNION ALL
+                  SELECT created_at AS game_time FROM coinflips WHERE user_id=u.id
+              )) AS last_game_at
+            FROM users u ORDER BY u.id DESC
+        """).fetchall()
     return page(render_template_string("""
     <h1>Админ-панель</h1><p class="muted">Только аккаунты с флагом администратора могут управлять сайтом.</p>
-    <div class="grid"><section class="panel"><h2>Секторы колеса</h2>{% for p in prizes %}<div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0"><span>{{p['label']}} · {{p['amount']}} ₽ · вес {{p['weight']}} {% if not p['active'] %}(выкл.){% endif %}</span><form class="row" method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="secondary" name="action" value="toggle">Вкл./выкл.</button><button class="secondary" name="action" value="delete">Удалить</button></form></div>{% endfor %}
-    <h3 style="margin-top:20px">Добавить приз</h3><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize"><input class="field" name="label" placeholder="Название, например 300 ₽" required><input class="field" name="amount" type="number" min="0" placeholder="Сумма ₽" required><input class="field" name="weight" type="number" min="1" placeholder="Вес (относительный шанс)" required><button>Добавить приз</button></form></section>
+    <div class="grid"><section class="panel"><h2>Секторы колеса</h2>{% for p in prizes %}<div class="row" style="justify-content:space-between;border-bottom:1px solid #302344;padding:8px 0"><span>x{{'%g'|format(p['multiplier'])}} · вес {{p['weight']}} {% if not p['active'] %}(выкл.){% endif %}</span><form class="row" method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="secondary" name="action" value="toggle">Вкл./выкл.</button><button class="secondary" name="action" value="delete">Удалить</button></form></div>{% endfor %}
+    <h3 style="margin-top:20px">Добавить сектор-множитель</h3><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="prize"><label>Название сектора</label><input class="field" name="label" placeholder="Например x2" required><label>Множитель (можно дробный, например 1.5)</label><input class="field" name="multiplier" type="number" min="0" max="1000" step="0.01" placeholder="2" required><label>Вес (относительный шанс)</label><input class="field" name="weight" type="number" min="1" placeholder="20" required><button>Добавить сектор</button></form></section>
     <section class="panel"><h2>Создать промокод</h2><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="promo"><label>Код (буквы/цифры)</label><input class="field" name="code" maxlength="40" required><label>Начисление ₽</label><input class="field" type="number" name="amount" min="0" required><label>Максимум активаций</label><input class="field" type="number" name="limit" min="1" required><button>Создать промокод</button></form><h3 style="margin-top:22px">Промокоды</h3>{% for p in promos %}<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #302344"><span><b>{{p['code']}}</b><br><span class="muted small">{{p['amount']}} ₽ · {{p['uses']}}/{{p['max_uses']}}</span></span></div>{% endfor %}</section></div>
-    <section class="panel" style="margin-top:18px"><h2>Пользователи и балансы</h2><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Начислить/списать ₽</th></tr>{% for u in users %}<tr><td>{{u['id']}}</td><td>{{u['username']}}</td><td>{{u['balance']}} ₽</td><td><form method="post" class="row"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" style="width:110px;margin:0" type="number" name="amount" placeholder="± сумма"><button class="secondary">Применить</button></form></td></tr>{% endfor %}</table></section>
+    <section class="panel" style="margin-top:18px"><h2>Пользователи и активность</h2><p class="muted small">Показываются все зарегистрированные аккаунты, количество сыгранных игр и время последней игры.</p><div style="overflow-x:auto"><table class="table"><tr><th>ID</th><th>Логин</th><th>Баланс</th><th>Колесо</th><th>50 на 50</th><th>Последняя игра</th><th>Начислить/списать ₽</th></tr>{% for u in users %}<tr><td>{{u['id']}}</td><td>{{u['username']}}{% if u['is_admin'] %} <span class="muted small">(админ)</span>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}Ещё не играл{% endif %}</td><td><form method="post" class="row"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" style="width:110px;margin:0" type="number" name="amount" placeholder="± сумма"><button class="secondary">Применить</button></form></td></tr>{% endfor %}</table></div></section>
     """,prizes=prizes,promos=promos,users=users),"Админ-панель")
 
 @app.route("/health")
