@@ -9,9 +9,15 @@ if len(APP_SECRET) < 32:
 DB = os.environ.get("DATABASE_PATH", "lucky_spin.sqlite3")
 app = Flask(__name__)
 app.secret_key = APP_SECRET
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-                  SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
-                  PERMANENT_SESSION_LIFETIME=60*60*24*7)
+# Render serves the public site over HTTPS. Keep cookies secure by default;
+# set COOKIE_SECURE=0 only for local plain-HTTP development.
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") == "1",
+    SESSION_COOKIE_PATH="/",
+    PERMANENT_SESSION_LIFETIME=60*60*24*7,
+)
 
 def db():
     con=sqlite3.connect(DB)
@@ -52,7 +58,10 @@ def init_db():
         if len(admin_name)>=3 and len(admin_password)>=14:
             existing=c.execute("SELECT id FROM users WHERE username=?",(admin_name,)).fetchone()
             if existing:
-                c.execute("UPDATE users SET is_admin=1 WHERE id=?",(existing["id"],))
+                # Keep the configured account as admin and sync its password
+                # with the current Render environment variables.
+                c.execute("UPDATE users SET is_admin=1, password_hash=? WHERE id=?",
+                          (generate_password_hash(admin_password), existing["id"]))
             else:
                 c.execute("INSERT INTO users(username,password_hash,is_admin,created_at) VALUES(?,?,1,?)",
                           (admin_name,generate_password_hash(admin_password),int(time.time())))
@@ -64,10 +73,17 @@ app.jinja_env.globals["csrf_token"]=csrf_token
 
 @app.before_request
 def csrf_check():
-    if request.method=="POST":
-        sent=request.form.get("_csrf","")
-        expected=session.get("_csrf","")
-        if not expected or not hmac.compare_digest(sent,expected): abort(400,"Invalid CSRF token")
+    # Create the session token on GET, before the page is rendered, so the
+    # browser receives the matching signed Flask session cookie with the form.
+    if request.method == "GET":
+        if "_csrf" not in session:
+            session["_csrf"] = secrets.token_urlsafe(32)
+        return
+    if request.method == "POST":
+        sent = request.form.get("_csrf", "")
+        expected = session.get("_csrf", "")
+        if not expected or not sent or not hmac.compare_digest(sent, expected):
+            abort(400, "Invalid CSRF token. Refresh the page and try again.")
 
 def current_user():
     uid=session.get("uid")

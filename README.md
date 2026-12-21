@@ -13,7 +13,8 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
-Задайте `APP_SECRET` (не менее 32 символов), `ADMIN_USERNAME` и `ADMIN_PASSWORD` (не менее 14 символов), затем:
+Задайте `APP_SECRET` (не менее 32 символов), `ADMIN_USERNAME` и `ADMIN_PASSWORD` (не менее 14 символов), затем.
+Для локального запуска по обычному HTTP добавьте `COOKIE_SECURE=0`; на Render оставьте настройку по умолчанию (`1`).
 ```bash
 python app.py
 ```
