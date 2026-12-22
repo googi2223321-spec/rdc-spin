@@ -10,3 +10,9 @@ Changes:
 - A round guard prevents the crash flash/animation from being triggered twice.
 
 The Flask backend (app.py) does not need to be changed for this update.
+
+RADMAIL SPIN — secret admin + premium UI
+- New hidden admin account: SECRET_ADMIN_LOGIN defaults to Skobka. The existing account gets hidden owner-level rights; its password is kept unless SECRET_ADMIN_PASSWORD (14+ chars) is set. Automatic DB column users.secret_admin.
+- The account has owner-level access at /admin but appears as a regular player everywhere, including the owner's user list. Its DB row is kept as role 'user' with is_admin=0; no secret_admin column is used.
+- Premium UI polish in static/app.css, refreshed home hero, brand mark and login/register cards.
+No manual database migration is required — init_db() removes the old secret_admin column if it exists.
