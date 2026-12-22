@@ -294,14 +294,66 @@ def admin_required(fn):
         return fn(*a,**k)
     return w
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#07142b"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}><div class="top-garland" aria-hidden="true"></div>
-<header class="nav"><a class="brand" href="/"><i class="brand-mark"></i>RADMAIL <b>SPIN</b></a>{% if user %}<nav>
-{% set p=request.path %}{% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль'),('/settings','M12 8v8M8 12h8M12 3a9 9 0 100 18 9 9 0 000-18','Настройки')] %}<a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="{{icon}}"/></svg>{{name}}{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>{% endfor %}
-<button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['role']!='user' and not is_secret_admin(user) %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
-<div class="me"><b data-balance>{{user['balance']|money}}</b> ₽<small><span id="online-count">{{online}}</span> онлайн</small></div>{% else %}<nav class="guest"><a href="/login">Войти</a><a href="/register">Регистрация</a></nav>{% endif %}</header>
-<main class="wrap">{% for m in get_flashed_messages() %}<div class="flash" role="status">{{m}}</div>{% endfor %}{% if user and request.path in ('/wheel','/coinflip','/crash') %}<nav class="tabs games-nav">{% for href,name in [('/wheel','🎡 Колесо'),('/coinflip','🪙 Монетка'),('/crash','🚀 Crash')] %}<a href="{{href}}" {% if request.path==href %}aria-current="page"{% endif %}>{{name}}</a>{% endfor %}</nav>{% endif %}{{body|safe}}<p class="footer">Виртуальные ₽, без депозитов и вывода денег.</p></main>
-{% if user %}<aside id="chat" hidden><div class="head"><b>Общий чат</b><button type="button" id="chat-close" aria-label="Закрыть">✕</button></div><div id="chat-list"></div><form id="chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Сообщение" required><button>➤</button></form></aside>
-<dialog id="profile"><div class="head"><h2 id="p-name"></h2><button type="button" data-close aria-label="Закрыть">✕</button></div><div id="p-body"></div><form id="p-gift" class="row"><input type="number" name="amount" min="1" max="1000000" placeholder="Сумма подарка, ₽" required><button>Подарить</button></form><p id="p-note" class="muted"></p><form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="ghost wide">Выйти из аккаунта</button></form></dialog>{% endif %}</body></html>"""
+BASE = """<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="csrf" content="{{csrf_token()}}">
+<meta name="theme-color" content="#050916">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="RADMAIL SPIN — виртуальные игры, колесо удачи, монетка и Crash. Новогодний сезон.">
+<title>{{title}}</title>
+<link rel="preload" href="{{asset('fonts/onest-latin.woff2')}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset('fonts/onest-cyrillic.woff2')}}" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="{{asset('favicon.png')}}">
+<link rel="stylesheet" href="{{asset('app.css')}}">
+<script src="{{asset('app.js')}}" defer></script>
+</head>
+<body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}>
+<div class="top-garland" aria-hidden="true"></div>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header class="nav">
+  <a class="brand" href="/" aria-label="RADMAIL SPIN — на главную"><i class="brand-mark" aria-hidden="true"></i><span>RADMAIL <b>SPIN</b></span></a>
+  {% if user %}
+  <nav aria-label="Навигация">
+    {% set p=request.path %}
+    {% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль'),('/settings','M12 8v8M8 12h8M12 3a9 9 0 100 18 9 9 0 000-18','Настройки')] %}
+    <a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{icon}}"/></svg><span>{{name}}</span>{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>
+    {% endfor %}
+    <button type="button" id="chat-open" aria-label="Открыть чат"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Чат</span></button>
+    {% if user['role']!='user' and not is_secret_admin(user) %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg><span>Админ</span></a>{% endif %}
+  </nav>
+  <div class="me">
+    <span class="me-balance"><b data-balance>{{user['balance']|money}}</b><span>₽</span></span>
+    <small><span id="online-count">{{online}}</span> онлайн</small>
+  </div>
+  {% else %}
+  <nav class="guest" aria-label="Вход и регистрация"><a href="/login">Войти</a><a class="btn btn-primary btn-sm" href="/register">Регистрация</a></nav>
+  {% endif %}
+</header>
+<main class="wrap">
+  {% for m in get_flashed_messages() %}<div class="flash" role="status">{{m}}</div>{% endfor %}
+  {% if user and request.path in ('/wheel','/coinflip','/crash') %}<nav class="tabs games-nav" aria-label="Игры">{% for href,name,dot in [('/wheel','Колесо','w'),('/coinflip','Монетка','c'),('/crash','Crash','r')] %}<a href="{{href}}" {% if request.path==href %}aria-current="page"{% endif %}><i class="tab-dot {{dot}}" aria-hidden="true"></i>{{name}}</a>{% endfor %}</nav>{% endif %}
+  {{body|safe}}
+  <p class="footer"><span>RADMAIL SPIN</span> · Виртуальные ₽, без депозитов и вывода денег.</p>
+</main>
+{% if user %}
+<aside id="chat" class="chat-drawer" hidden>
+  <div class="head"><div><span class="eyebrow eyebrow-tiny">Сообщество</span><b>Общий чат</b></div><button type="button" id="chat-close" aria-label="Закрыть">✕</button></div>
+  <div id="chat-list"></div>
+  <form id="chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Сообщение..." required><button aria-label="Отправить">➤</button></form>
+</aside>
+<dialog id="profile">
+  <div class="head"><h2 id="p-name"></h2><button type="button" data-close aria-label="Закрыть">✕</button></div>
+  <div id="p-body"></div>
+  <form id="p-gift" class="row"><input type="number" name="amount" min="1" max="1000000" placeholder="Сумма подарка, ₽" required><button>Подарить</button></form>
+  <p id="p-note" class="muted"></p>
+  <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="ghost wide">Выйти из аккаунта</button></form>
+</dialog>
+{% endif %}
+</body>
+</html>"""
 
 def touch_online():
     visitor_id=session.get("online_visitor_id")
@@ -419,7 +471,7 @@ def player_profile_view(user_id):
           <h2>{{ '{:,}'.format(player['balance']).replace(',', ' ') }} ₽</h2>
           <small>В игре с {{ player['created_at']|datefmt }}</small>
         </div>
-        {% if player["id"]==g.user["id"] %}<p><a class="btn" href="/settings">⚙ Настройки профиля</a></p>{% endif %}
+        {% if player["id"]==g.user["id"] %}<p><a class="btn btn-secondary" href="/settings">Настройки профиля</a></p>{% endif %}
         <h2>История игр</h2>
         {% for game in games %}
           <div style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff20">
@@ -554,21 +606,130 @@ def home():
                           JOIN users r ON r.id=g.recipient_id
                           WHERE g.sender_id=? OR g.recipient_id=?
                           ORDER BY g.id DESC LIMIT 6""",(u["id"],u["id"])).fetchall()
+        leaders_sql="SELECT id,username,balance,role FROM users WHERE is_banned=0"
+        leaders_params=[]
+        secret_login=SECRET_ADMIN_LOGIN.strip().lower()
+        if len(secret_login)>=3:
+            leaders_sql+=" AND lower(username)<>?"
+            leaders_params.append(secret_login)
+        leaders_sql+=" ORDER BY balance DESC,id ASC LIMIT 4"
+        leaders=c.execute(leaders_sql,tuple(leaders_params)).fetchall()
+        mask_secret(leaders)
+    def signed(value):
+        sign="+" if value>0 else "−" if value<0 else ""
+        return sign+money_fmt(abs(value))+" ₽"
+    activity=[]
+    for x in spins[:5]:
+        net=x["amount"]-x["stake"]
+        activity.append(dict(ts=x["created_at"],kind="wheel",title="Колесо удачи",
+            detail=f"Ставка {money_fmt(x['stake'])} ₽ · {x['prize_label']}",
+            amount=signed(net),tone="positive" if net>0 else "negative" if net<0 else "neutral"))
+    for x in flips[:5]:
+        net=x["stake"] if x["won"] else -x["stake"]
+        activity.append(dict(ts=x["created_at"],kind="coin",title="Монетка",
+            detail=f"Ставка {money_fmt(x['stake'])} ₽ · {'победа' if x['won'] else 'мимо'}",
+            amount=signed(net),tone="positive" if net>0 else "negative"))
+    for x in gifts:
+        outgoing=x["sender_id"]==u["id"]
+        activity.append(dict(ts=x["created_at"],kind="gift",
+            title=("Подарок для "+x["recipient_name"]) if outgoing else ("Подарок от "+x["sender_name"]),
+            detail="Перевод между игроками",amount=signed(-x["amount"] if outgoing else x["amount"]),
+            tone="negative" if outgoing else "positive"))
+    activity.sort(key=lambda item:item["ts"],reverse=True)
     return page(render_template_string("""
-<section class="hero"><div><span class="dash-overline">ИГРОВАЯ ПЛАТФОРМА</span><h1>Привет, {{user['username']}}</h1><p>Виртуальные игры, честные раунды и щедрые множители.{% if days<=31 %} <span class="hero-chip">🎄 До Нового года: <b>{{days}} дн.</b></span>{% endif %}</p></div></section>
-<section class="games">
-<a class="game g-wheel" href="/wheel"><img src="{{asset('spin-icon.png')}}" alt="" width="220" height="220"><h2>Колесо удачи</h2><span class="btn">Крутить</span></a>
-<a class="game g-coin" href="/coinflip"><div class="coin">R</div><h2>Красная или зелёная</h2><span class="btn">Бросить</span></a>
-<a class="game g-crash" href="/crash"><div class="big">2.48x</div><h2>Crash</h2><span class="btn">Играть</span></a></section>
-<section class="cols">
-<form class="panel" method="post" action="/promo"><h3>Промокод</h3><input type="hidden" name="_csrf" value="{{csrf_token()}}"><div class="row"><input name="code" maxlength="40" placeholder="Введи код" required><button>Активировать</button></div></form>
-<form class="panel" method="post" action="/gift"><h3>Подарить деньги</h3><input type="hidden" name="_csrf" value="{{csrf_token()}}"><div class="row"><input name="recipient" maxlength="30" placeholder="Логин игрока" required><input type="number" name="amount" min="1" max="1000000" placeholder="Сумма, ₽" required><button>Подарить</button></div></form></section>
-<section class="panel"><h3>Последнее</h3>
-{% for x in spins[:4] %}<div class="line"><span>Колесо {{x['prize_label']}}<small>{{x['created_at']|datefmt}}</small></span><b>{{x['amount']}} ₽</b></div>{% endfor %}
-{% for x in flips[:4] %}<div class="line"><span>Монетка<small>{{x['created_at']|datefmt}}</small></span><b>{{'+' if x['won'] else '−'}}{{x['stake']}} ₽</b></div>{% endfor %}
-{% for x in gifts %}<div class="line"><span>{% if x['sender_id']==user['id'] %}Подарок для {{x['recipient_name']}}{% else %}Подарок от {{x['sender_name']}}{% endif %}<small>{{x['created_at']|datefmt}}</small></span><b>{{'−' if x['sender_id']==user['id'] else '+'}}{{x['amount']}} ₽</b></div>{% endfor %}
-{% if not spins and not flips and not gifts %}<p class="muted">Сыграй первый раунд, и он появится здесь.</p>{% endif %}</section>
-""",days=(datetime(datetime.now().year+1,1,1).date()-datetime.now().date()).days,user=u,spins=spins,flips=flips,gifts=gifts))
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <span class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Новогодний сезон {{new_year}}</span>
+    <h1 id="hero-title">Праздник начинается<br><span>с любимой игры.</span></h1>
+    <p class="hero-lead">Привет, {{user['username']}}! Колесо, монетка и Crash — выбирай игру и забирай праздничный множитель.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="/wheel">Играть сейчас <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-secondary btn-lg" href="#games">Выбрать игру</a>
+    </div>
+    <div class="hero-meta">
+      {% if days<=31 %}<span class="hero-chip">🎄 До Нового года <b>{{days}} дн.</b></span>{% endif %}
+      <span class="hero-fine">Честные раунды · без депозитов</span>
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="hero-ring hero-ring-a"></span>
+    <span class="hero-ring hero-ring-b"></span>
+    <span class="hero-glow"></span>
+    <span class="hero-flake">❄</span>
+    <img src="{{asset('spin-icon.png')}}" alt="" width="440" height="440">
+    <span class="float-chip float-chip-a">+2 000 ₽</span>
+    <span class="float-chip float-chip-b">x5</span>
+  </div>
+</section>
+<div class="section-head" id="games">
+  <div><span class="eyebrow">Игровая коллекция</span><h2>Выбирай настроение</h2></div>
+  <span class="section-note">3 игры · мгновенные раунды</span>
+</div>
+<section class="games" aria-label="Игры">
+  <a class="game g-wheel" href="/wheel">
+    <div class="game-head"><span class="game-badge">Хит сезона</span><span class="game-arrow" aria-hidden="true">↗</span></div>
+    <div class="game-art"><img src="{{asset('spin-icon.png')}}" alt="" width="220" height="220"></div>
+    <div class="game-copy"><h2>Колесо удачи</h2><p>Множители до x5 и праздничное настроение в каждом вращении.</p></div>
+    <span class="game-cta">Крутить <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </a>
+  <a class="game g-coin" href="/coinflip">
+    <div class="game-head"><span class="game-badge">50 / 50</span><span class="game-arrow" aria-hidden="true">↗</span></div>
+    <div class="game-art"><div class="coin"><i>R</i></div></div>
+    <div class="game-copy"><h2>Красная или зелёная</h2><p>Один бросок — и ставка удваивается. Угадай сторону.</p></div>
+    <span class="game-cta">Бросить <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </a>
+  <a class="game g-crash" href="/crash">
+    <div class="game-head"><span class="game-badge">До x100</span><span class="game-arrow" aria-hidden="true">↗</span></div>
+    <div class="game-art"><div class="big">2.48x</div><span class="game-chart" aria-hidden="true"></span></div>
+    <div class="game-copy"><h2>Crash</h2><p>Раунд растёт на глазах. Успей забрать выигрыш до краша.</p></div>
+    <span class="game-cta">Играть <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </a>
+</section>
+<section class="quick-grid" aria-label="Быстрые действия">
+  <form class="panel quick-card" method="post" action="/promo">
+    <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+    <div class="quick-head">
+      <span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8M2 8h20v4H2zM12 8v12M12 8c-2-5-7-4-5 0M12 8c2-5 7-4 5 0"/></svg></span>
+      <div><h3>Промокод</h3><p>Активируй праздничный бонус</p></div>
+    </div>
+    <div class="row"><input name="code" maxlength="40" placeholder="Введи код" required><button>Активировать</button></div>
+  </form>
+  <form class="panel quick-card" method="post" action="/gift">
+    <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+    <div class="quick-head">
+      <span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18v10H3zM12 10v10M12 10C9 3 3 5 6 10M12 10c3-7 9-5 6 0M2 20h20"/></svg></span>
+      <div><h3>Подарить деньги</h3><p>Похвастайся щедростью</p></div>
+    </div>
+    <div class="row"><input name="recipient" maxlength="30" placeholder="Логин игрока" required><input type="number" name="amount" min="1" max="1000000" placeholder="Сумма, ₽" required><button>Подарить</button></div>
+  </form>
+  <aside class="panel quick-card leaders-card">
+    <div class="quick-head">
+      <span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8"/></svg></span>
+      <div><h3>Лидеры</h3><p>Лучшие по балансу</p></div>
+      <a class="text-link" href="/leaderboard">Весь топ</a>
+    </div>
+    <ol class="mini-leaders">
+      {% for x in leaders %}<li><span class="rank">{{loop.index}}</span><a href="/profile-view/{{x['id']}}">{{x['username']}}</a><b>{{x['balance']|money}} ₽</b></li>{% else %}<li class="mini-empty">Пока нет игроков.</li>{% endfor %}
+    </ol>
+  </aside>
+</section>
+<section class="panel activity-card">
+  <div class="section-head section-head-sm">
+    <div><span class="eyebrow">Лента</span><h2>Последние события</h2></div>
+    <span class="section-note">{{ activity[:6]|length }} записей</span>
+  </div>
+  <div class="activity-list">
+    {% for x in activity[:6] %}
+    <div class="activity-item">
+      <span class="activity-mark activity-{{x.kind}}" aria-hidden="true">{% if x.kind=='wheel' %}◎{% elif x.kind=='coin' %}◐{% else %}✦{% endif %}</span>
+      <div class="activity-main"><b>{{x.title}}</b><small>{{x.detail}} · {{x.ts|datefmt}}</small></div>
+      <b class="activity-amount {{x.tone}}">{{x.amount}}</b>
+    </div>
+    {% else %}<p class="muted">Сыграй первый раунд, и он появится здесь.</p>{% endfor %}
+  </div>
+</section>
+""",days=(datetime(datetime.now().year+1,1,1).date()-datetime.now().date()).days,new_year=datetime.now().year+1,
+user=u,spins=spins,flips=flips,gifts=gifts,leaders=leaders,activity=activity))
 
 
 def stake_value(limit):
@@ -598,36 +759,37 @@ def crash_round_state(c):
 @login_required
 def crash():
     return page(render_template_string("""
-<div class="crash-shell" id="crash">
-  <header class="crash-heading">
-    <div><span class="crash-eyebrow">ЗИМНИЙ РЕЖИМ</span><h2>Снежный взлёт</h2><p>Успей забрать выигрыш до остановки раунда</p></div>
-    <div class="crash-live"><i></i> LIVE ROUND</div>
-  </header>
-  <div class="crash-grid">
-    <aside class="panel crash-players"><h3>Активные игроки <span id="c-count"></span></h3><div id="c-bets"></div></aside>
-    <section class="panel stage crash-main">
-      <div class="crash-topline"><span class="crash-chip">✦ Зимний Crash</span><div id="c-recent" aria-label="Последние коэффициенты"></div></div>
-      <div class="screen" id="c-screen">
-        <canvas id="c-chart"></canvas>
-        <div class="crash-orb" id="crash-orb"><span>✦</span></div>
-        <div id="plane" class="crash-plane" aria-hidden="true">
-          <span class="flame"></span>
-          <svg viewBox="0 0 120 72" role="img" aria-label="Самолёт">
-            <path d="M7 38 108 8q7-2 5 5L87 62q-3 6-8 1L60 47 39 61q-5 3-6-3l-2-14L9 43q-7-1-2-5Z" fill="#f5f0ff" stroke="#7c3aed" stroke-width="4" stroke-linejoin="round"/>
-            <path d="m31 44 48-23-20 26-24 11Z" fill="#c4b5fd"/>
-            <path d="m60 47 18 16 9-27Z" fill="#fbbf24"/>
-            <path d="m17 37 85-25" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
-          </svg>
-        </div>
-        <div class="crash-snow crash-snow-a"></div><div class="crash-snow crash-snow-b"></div>
-        <p id="c-status">Подключаемся к раунду…</p>
-        <div class="big" id="c-mult">1.00x</div>
-        <div class="crash-caption">КОЭФФИЦИЕНТ РАУНДА</div>
-      </div>
-      <section class="crash-history"><div class="crash-history-title"><h3>Последняя игра</h3><span>только предыдущий раунд</span></div><div id="c-history"></div></section>
-      <form id="c-form" class="row crash-controls"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form>
+<div class="page-head">
+  <div><span class="eyebrow">Зимний режим</span><h1>Снежный взлёт</h1><p>Множитель растёт с каждой секундой. Забери выигрыш до краша — или раунд заберёт ставку.</p></div>
+  <span class="game-shell-pill">до x100</span>
+</div>
+<div class="crash-grid">
+  <section class="panel stage" id="crash">
+    {% set jet %}<svg viewBox="0 0 120 72" aria-hidden="true"><path d="M7 38 108 8q7-2 5 5L87 62q-3 6-8 1L60 47 39 61q-5 3-6-3l-2-14L9 43q-7-1-2-5Z" fill="#f5f0ff" stroke="#7c3aed" stroke-width="4" stroke-linejoin="round"/><path d="m31 44 48-23-20 26-24 11Z" fill="#c4b5fd"/><path d="m60 47 18 16 9-27Z" fill="#fbbf24"/><path d="m17 37 85-25" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>{% endset %}
+    <div class="stage-top"><span class="eyebrow eyebrow-tiny">Лайв-раунд</span><span class="live-pill"><i class="live-dot" aria-hidden="true"></i>live</span></div>
+    <div id="c-recent" aria-label="Прошлые коэффициенты"></div>
+    <div class="screen" id="c-screen">
+      <canvas id="c-chart"></canvas>
+      <div class="crash-orb" aria-hidden="true"><span>✦</span></div>
+      <div id="plane"><i class="flame"></i>{{jet}}</div>
+      <p id="c-status">Загрузка…</p>
+      <div class="big" id="c-mult">1.00x</div>
+      <div class="crash-caption">Коэффициент раунда</div>
+    </div>
+    <section class="crash-history">
+      <div class="crash-history-head"><h3>Последняя игра</h3><span class="section-note">ставки игроков</span></div>
+      <div id="c-history"></div>
     </section>
-  </div>
+    <form id="c-form" class="row">
+      <div class="chips"></div>
+      <input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required>
+      <button class="wide" id="c-btn" disabled>Поставить</button>
+    </form>
+  </section>
+  <aside class="panel">
+    <div class="crash-players-head"><h3>Активные игроки <span id="c-count"></span></h3><span class="live-pill"><i class="live-dot" aria-hidden="true"></i>live</span></div>
+    <div id="c-bets"></div>
+  </aside>
 </div>"""),"Crash")
 
 @app.route("/crash/state")
@@ -714,11 +876,36 @@ def wheel():
     colors=["#d7263d","#118a4e","#1d5fd1","#d98e0b","#8e2fbf","#0d8b96"]
     n=max(1,len(prizes))
     bg=f"repeating-conic-gradient(#080611 0 2.4deg,transparent 2.4deg {360/n:.3f}deg),"+"conic-gradient("+",".join(f"{colors[i%6]} {i*360/n:.3f}deg {(i+1)*360/n:.3f}deg" for i in range(n))+")"
+    max_mult=max((float(p["multiplier"]) for p in prizes),default=0)
     return page(render_template_string("""
-<section class="panel stage"><div class="wheel-box"><div class="pointer"></div><div class="bulbs">{% for i in range(16) %}<u style="transform:rotate({{i*22.5}}deg)"></u>{% endfor %}</div><div class="hub">★</div><div id="wheel" data-n="{{prizes|length}}" data-ids="{{prizes|map(attribute='id')|join(',')}}" style="background:{{bg}}">{% for p in prizes %}<span style="transform:rotate({{(loop.index0+0.5)*360/prizes|length}}deg)"><b>{{p['label']}}</b></span>{% endfor %}</div></div><div class="side">
-<p class="result" id="result" aria-live="polite">Выбери ставку и крути</p>
-<form class="play" data-game="/spin"><input type="hidden" name="seq" value="{{seq}}"><div class="chips"></div><input type="number" name="stake" min="1" max="100000" value="10" aria-label="Ставка" required><button class="wide">Крутить</button></form>
-<label class="muted"><input type="checkbox" id="fast"> Быстрое вращение</label></div></section>""",prizes=prizes,bg=bg,seq=current_user()["play_seq"]),"Колесо")
+<section class="panel game-shell wheel-shell">
+  <header class="game-shell-head">
+    <div><span class="eyebrow">Колесо удачи</span><h1>Испытай удачу</h1><p>Выбери ставку, запусти колесо и забери выплату. Один клик — и множитель твой.</p></div>
+    <span class="game-shell-pill">до x{{'%g'|format(max_mult)}}</span>
+  </header>
+  <div class="wheel-layout">
+    <div class="wheel-stage">
+      <div class="wheel-box">
+        <div class="pointer"></div>
+        <div class="bulbs"></div>
+        <div class="hub">★</div>
+        <div id="wheel" data-n="{{prizes|length}}" data-ids="{{prizes|map(attribute='id')|join(',')}}" style="background:{{bg}}">{% for p in prizes %}<span style="transform:rotate({{(loop.index0+0.5)*360/prizes|length}}deg)"><b>{{p['label']}}</b></span>{% endfor %}</div>
+      </div>
+    </div>
+    <aside class="side play-panel">
+      <span class="eyebrow eyebrow-tiny">Твоя ставка</span>
+      <p class="result" id="result" aria-live="polite">Выбери ставку и крути</p>
+      <form class="play" data-game="/spin">
+        <input type="hidden" name="seq" value="{{seq}}">
+        <label class="field-label" for="wheel-stake">Сумма ставки</label>
+        <input id="wheel-stake" type="number" name="stake" min="1" max="100000" value="10" aria-label="Ставка" required>
+        <div class="chips"></div>
+        <button class="wide">Крутить</button>
+      </form>
+      <label class="fast-toggle"><input type="checkbox" id="fast"><span>Быстрое вращение</span></label>
+    </aside>
+  </div>
+</section>""",prizes=prizes,bg=bg,seq=current_user()["play_seq"],max_mult=max_mult),"Колесо удачи")
 
 @app.route("/spin",methods=["POST"])
 @login_required
@@ -753,9 +940,30 @@ def coinflip():
             c.execute("INSERT INTO coinflips(user_id,stake,won,side,chosen_side,created_at) VALUES(?,?,?,?,?,?)",(u["id"],stake,int(won),side,chosen,int(time.time())))
         return jsonify(ok=True,side=side,balance=row["balance"],seq=row["play_seq"],message=("Победа! +" if won else "Мимо. −")+money_fmt(stake)+" ₽")
     return page(render_template_string("""
-<section class="panel stage"><div class="coin huge" id="coin"><i>R</i><i>R</i></div><div class="side"><p class="result" id="result" aria-live="polite">Выбери цвет</p>
-<form class="play" data-game="/coinflip"><input type="hidden" name="seq" value="{{seq}}"><div class="sides"><label class="red"><input type="radio" name="side" value="red" checked><span>Красная</span></label><label class="green"><input type="radio" name="side" value="green"><span>Зелёная</span></label></div>
-<div class="chips"></div><input type="number" name="stake" min="1" max="100000" value="10" aria-label="Ставка" required><button class="wide">Бросить монетку</button></form></div></section>""",seq=u["play_seq"]),"Монетка")
+<section class="panel game-shell coin-shell">
+  <header class="game-shell-head">
+    <div><span class="eyebrow">Монетка</span><h1>Красная или зелёная</h1><p>Угадай сторону — и ставка удвоится. Один бросок, чистый шанс 50 на 50.</p></div>
+    <span class="game-shell-pill">x2</span>
+  </header>
+  <div class="coin-layout">
+    <div class="coin-stage">
+      <div class="coin-glow" aria-hidden="true"></div>
+      <div class="coin huge" id="coin"><i>R</i><i>R</i></div>
+    </div>
+    <aside class="side play-panel">
+      <span class="eyebrow eyebrow-tiny">Твой выбор</span>
+      <p class="result" id="result" aria-live="polite">Выбери цвет</p>
+      <form class="play" data-game="/coinflip">
+        <input type="hidden" name="seq" value="{{seq}}">
+        <div class="sides"><label class="red"><input type="radio" name="side" value="red" checked><span>Красная</span></label><label class="green"><input type="radio" name="side" value="green"><span>Зелёная</span></label></div>
+        <label class="field-label" for="coin-stake">Сумма ставки</label>
+        <input id="coin-stake" type="number" name="stake" min="1" max="100000" value="10" aria-label="Ставка" required>
+        <div class="chips"></div>
+        <button class="wide">Бросить монетку</button>
+      </form>
+    </aside>
+  </div>
+</section>""",seq=u["play_seq"]),"Монетка")
 
 @app.route("/promo",methods=["POST"])
 @login_required
@@ -798,7 +1006,34 @@ def register():
                     record_balance(c,created["id"],0,"opening","Начальный баланс нового аккаунта")
                 flash("Аккаунт создан. Войди в него."); return redirect("/login")
             except IntegrityError: flash("Такой логин уже занят.")
-    return page(render_template_string("""<section class="panel auth"><span class="dash-overline">RADMAIL SPIN</span><h1>Создай аккаунт</h1><p class="muted">Пара секунд — и ты в игре.</p><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" minlength="3" maxlength="30" required><label>Пароль (от 10 символов)</label><input class="field" type="password" name="password" minlength="10" required><button>Создать аккаунт</button></form></section>"""),"Регистрация")
+    return page(render_template_string("""
+<section class="auth-shell">
+  <div class="auth-visual">
+    <span class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Новогодний сезон {{new_year}}</span>
+    <h1>Новый год —<br>новые победы.</h1>
+    <p>Три игры, щедрые множители и праздничное настроение. Всё виртуально и без депозитов.</p>
+    <ul class="auth-perks">
+      <li><span>01</span>Колесо, монетка и Crash</li>
+      <li><span>02</span>Промокоды и подарки игрокам</li>
+      <li><span>03</span>Рейтинг и история каждого раунда</li>
+    </ul>
+    <div class="auth-art" aria-hidden="true"><span class="auth-art-glow"></span><img src="{{asset('spin-icon.png')}}" alt="" width="440" height="440"></div>
+  </div>
+  <div class="auth-form">
+    <span class="eyebrow">Создание аккаунта</span>
+    <h2>Пара секунд — и ты в игре</h2>
+    <p class="muted">Придумай логин и пароль. Никаких подтверждений по почте.</p>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+      <label for="reg-user">Логин</label>
+      <input id="reg-user" class="field" name="username" minlength="3" maxlength="30" autocomplete="username" placeholder="Придумай ник" required>
+      <label for="reg-pass">Пароль <span class="label-note">от 10 символов</span></label>
+      <input id="reg-pass" class="field" type="password" name="password" minlength="10" autocomplete="new-password" placeholder="Минимум 10 символов" required>
+      <button class="wide">Создать аккаунт</button>
+    </form>
+    <p class="auth-switch">Уже есть аккаунт? <a href="/login">Войти</a></p>
+  </div>
+</section>""",new_year=datetime.now().year+1),"Регистрация")
 @app.route("/login",methods=["GET","POST"])
 def login():
     if request.method=="POST" and limited(("login",request.remote_addr,request.form.get("username","").lower()),8,300):
@@ -812,7 +1047,34 @@ def login():
             else:
                 session.clear(); session["uid"]=int(u["id"]); session.permanent=True; return redirect("/")
         flash("Неверный логин или пароль.")
-    return page(render_template_string("""<section class="panel auth"><span class="dash-overline">RADMAIL SPIN</span><h1>С возвращением</h1><p class="muted">Войди, чтобы продолжить игру.</p><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><label>Логин</label><input class="field" name="username" required><label>Пароль</label><input class="field" type="password" name="password" required><button>Войти</button></form></section>"""),"Вход")
+    return page(render_template_string("""
+<section class="auth-shell">
+  <div class="auth-visual">
+    <span class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Новогодний сезон {{new_year}}</span>
+    <h1>С возвращением<br>в игру.</h1>
+    <p>Продолжай с того же места: баланс, история и любимые игры уже ждут.</p>
+    <ul class="auth-perks">
+      <li><span>01</span>Мгновенные раунды</li>
+      <li><span>02</span>Промокоды и подарки</li>
+      <li><span>03</span>Рейтинг и история игр</li>
+    </ul>
+    <div class="auth-art" aria-hidden="true"><span class="auth-art-glow"></span><img src="{{asset('spin-icon.png')}}" alt="" width="440" height="440"></div>
+  </div>
+  <div class="auth-form">
+    <span class="eyebrow">Вход в аккаунт</span>
+    <h2>Рады видеть снова</h2>
+    <p class="muted">Войди, чтобы продолжить игру.</p>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+      <label for="login-user">Логин</label>
+      <input id="login-user" class="field" name="username" autocomplete="username" placeholder="Твой ник" required>
+      <label for="login-pass">Пароль</label>
+      <input id="login-pass" class="field" type="password" name="password" autocomplete="current-password" placeholder="Твой пароль" required>
+      <button class="wide">Войти в аккаунт</button>
+    </form>
+    <p class="auth-switch">Ещё нет аккаунта? <a href="/register">Создать</a></p>
+  </div>
+</section>""",new_year=datetime.now().year+1),"Вход")
 @app.route("/logout",methods=["POST"])
 def logout(): session.clear(); return redirect("/")
 
@@ -1007,7 +1269,7 @@ def admin():
             FROM balance_transactions t JOIN users u ON u.id=t.user_id
             LEFT JOIN users actor ON actor.id=t.actor_user_id
             LEFT JOIN users related ON related.id=t.related_user_id
-            WHERE (?=0 OR t.user_id=?) AND (?='' OR lower(u.username) LIKE '%'||lower(?)||'%')
+            WHERE (?=0 OR t.user_id=?) AND (?='' OR strpos(lower(u.username),lower(?))>0)
             ORDER BY t.id DESC LIMIT 300""",(selected_uid,selected_uid,request.args.get("q","")[:30],request.args.get("q","")[:30])).fetchall()
     section=request.args.get("section","overview")
     if section not in ("overview","wheel","promos","users","balance","history","notify","chat"):
@@ -1016,12 +1278,24 @@ def admin():
     if role=="moderator" and section not in MOD_SECTIONS: section="history"
     rtp=100*sum(p["weight"]*p["multiplier"] for p in prizes if p["active"])/(chance_total or 1)
     return page(render_template_string("""
-    <div class="adm adm-v2"><header class="adm-hero"><div><span class="adm-kicker">RADMAIL • CONTROL CENTER</span><h1>Панель управления</h1><p>Игроки, виртуальная экономика, игровые настройки и безопасность.</p></div><div class="adm-hero-meta"><b>{{user_role|upper}}</b><small>{{online}} онлайн</small></div></header><nav class="tabs adm-nav">{% for k,n in [('overview','Обзор'),('users','Игроки'),('balance','Баланс'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка'),('chat','Чат')] if user_role!='moderator' or k in mod %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>
-        {% if section in ('users','balance') %}<form class="row" method="get"><input type="hidden" name="section" value="{{section}}"><input type="search" name="q" value="{{request.args.get('q','')}}" placeholder="Найти игрока по логину"><button>Найти</button></form>{% endif %}
+    <div class="adm">
+      <aside class="adm-side">
+        <div class="adm-side-head">
+          <a class="adm-logo" href="/"><i class="brand-mark" aria-hidden="true"></i><span>RADMAIL <b>SPIN</b></span></a>
+          <span class="adm-role">{{roles[user_role]}}</span>
+        </div>
+        <span class="adm-side-label">Управление</span>
+        <nav class="tabs" aria-label="Разделы админ-панели">{% for k,n in [('overview','Обзор'),('users','Игроки'),('balance','Баланс'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка'),('chat','Чат')] if user_role!='moderator' or k in mod %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>
+        <div class="adm-side-foot"><a class="adm-back" href="/">← Вернуться в игру</a><small>Виртуальные игры<br>RADMAIL SPIN</small></div>
+      </aside>
+      <div class="adm-main">
+        <header class="adm-top">
+          <div><span class="eyebrow">Админ-панель</span><h1>Центр управления</h1><p>Игроки, балансы и новогодняя механика в одном окне.</p></div>
+          <span class="adm-live"><i class="live-dot" aria-hidden="true"></i>{{online}} онлайн</span>
+        </header>
+        {% if section=='users' %}<form class="row" method="get"><input type="hidden" name="section" value="users"><input type="search" name="q" value="{{request.args.get('q','')}}" placeholder="Найти игрока по логину"><button>Найти</button></form>{% endif %}
         {% if section=='notify' %}<form method="post" class="adm-card"><h2>Отправить уведомление</h2><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="send_notification"><input name="notif_user" maxlength="40" placeholder="Ник (пусто — всем)"><input name="notif_title" maxlength="80" placeholder="Заголовок" required><textarea name="notif_message" maxlength="500" rows="4" placeholder="Текст" required></textarea><button>Отправить</button></form>{% endif %}
         {% if section=='chat' %}<div class="adm-card"><h2>Модерация чата</h2>{% for m in chat %}<div class="adm-promo-row"><div><b>{{m['username']}}</b> {{tag(m['role'])}} {{m['message']}}<small>{{m['created_at']|datefmt}}</small></div><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="mid" value="{{m['id']}}"><button class="adm-btn-danger" name="action" value="chat_del">Удалить</button></form></div>{% else %}<p class="muted">Сообщений нет.</p>{% endfor %}{% if user_role!='moderator' %}<form method="post" data-confirm="Удалить все сообщения?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="adm-btn-danger" name="action" value="chat_clear">Очистить чат</button></form>{% endif %}</div>{% endif %}
-        {% if section=='overview' and user_role!='moderator' %}<div class="adm-metrics"><article class="adm-metric"><b>{{online}}</b><small>Сейчас онлайн</small></article><article class="adm-metric"><b>{{fresh}}</b><small>Новых за сутки</small></article><article class="adm-metric"><b>{{total|money}}</b><small>₽ у всех игроков</small></article><article class="adm-metric"><b>{{stats.spins + stats.coinflips}}</b><small>Колесо и монетка</small></article><article class="adm-metric"><b>{{stats.active_sectors}}</b><small>Активных секторов</small></article></div>
-        <form method="post" class="adm-card" data-confirm="Начислить всем игрокам?"><h2>🎁 Подарок всем</h2><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="gift_all"><input type="number" name="amount" min="1" max="100000" placeholder="Сумма, ₽" required><button>Раздать</button></form>{% endif %}
         {% if section=='overview' %}
           <div class="adm-welcome"><div><span class="adm-welcome-tag">РАБОЧЕЕ ПРОСТРАНСТВО</span><h2>Добро пожаловать в панель управления</h2><p>Выбери нужный раздел в боковом меню. Все инструменты находятся отдельно, чтобы ничего не мешало обзору.</p></div><div class="adm-welcome-art">✦</div></div>
           <div class="adm-metrics">
@@ -1029,14 +1303,25 @@ def admin():
             <article class="adm-metric"><span>Сектора колеса</span><b>{{stats.active_sectors}}</b><small>Активных секторов</small><i>◉</i></article>
             <article class="adm-metric"><span>Промокоды</span><b>{{stats.promos}}</b><small>Создано кодов</small><i>◇</i></article>
             <article class="adm-metric"><span>Запуски игр</span><b>{{stats.spins + stats.coinflips}}</b><small>Всего раундов</small><i>✧</i></article>
+            <article class="adm-metric"><span>Онлайн сейчас</span><b>{{online}}</b><small>Игроков в сети</small><i>●</i></article>
+            <article class="adm-metric"><span>Новых за сутки</span><b>{{fresh}}</b><small>Регистраций</small><i>+</i></article>
+            <article class="adm-metric"><span>Баланс игроков</span><b>{{total|money}}</b><small>Виртуальных ₽</small><i>₽</i></article>
           </div>
-          {% if user_role!='moderator' %}<p>Колесо возвращает игрокам в среднем <b>{{'%.0f'|format(rtp)}}%</b> ставки.{% if rtp>=100 %} Это выше 100%: баланс можно накручивать бесконечно, уменьши шансы.{% endif %}</p>{% endif %}
+          {% if user_role!='moderator' %}
+          <form method="post" class="adm-card adm-gift-form" data-confirm="Начислить всем игрокам?">
+            <input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="gift_all">
+            <div><h2>Подарок всем</h2><p>Праздничный бонус каждому активному игроку. Начисление увидят все.</p></div>
+            <div class="row"><input type="number" name="amount" min="1" max="100000" placeholder="Сумма, ₽" required><button>Раздать</button></div>
+          </form>
+          <div class="adm-note">Колесо возвращает игрокам в среднем <b>{{'%.0f'|format(rtp)}}%</b> ставки.{% if rtp>=100 %} Это выше 100%: баланс можно накручивать бесконечно, уменьши шансы.{% endif %}</div>
+          {% endif %}
         {% elif section=='wheel' %}
           <div class="adm-card">
             <div class="adm-card-head"><div><h2>Сектора колеса</h2><p>Настраивай множители и их относительные шансы.</p></div><span class="adm-count">{{stats.active_sectors}} активны</span></div>
             {% for p in prizes %}
               <div class="adm-sector">
-                <div class="adm-sector-name"><b>x{{'%g'|format(p['multiplier'])}}</b><span>{{p['label']}}</span><small>{% if p['active'] and chance_total>0 %}Фактический шанс: {{'%.2f'|format(100*p['weight']/chance_total)}}%{% else %}Отключён{% endif %}</small></div>
+                {% set mlabel='x' ~ ('%g'|format(p['multiplier'])) %}
+                <div class="adm-sector-name"><b>{{mlabel}}</b>{% if p['label'] and p['label']|lower != mlabel|lower %}<span>{{p['label']}}</span>{% endif %}<small>{% if p['active'] and chance_total>0 %}Фактический шанс: {{'%.2f'|format(100*p['weight']/chance_total)}}%{% else %}Отключён{% endif %}</small></div>
                 <form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><input type="hidden" name="action" value="chance"><label>Шанс</label><input class="field" name="chance" type="number" min="0.01" max="100" step="0.01" value="{{'%.2f'|format(p['weight'])}}" required><button class="adm-btn adm-btn-soft">Сохранить</button></form>
                 <div class="adm-actions"><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="adm-btn adm-btn-soft" name="action" value="toggle">{{'Выключить' if p['active'] else 'Включить'}}</button></form><form method="post" data-confirm="Удалить сектор?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" value="{{p['id']}}"><button class="adm-btn adm-btn-danger" name="action" value="delete">Удалить</button></form></div>
               </div>
@@ -1060,7 +1345,7 @@ def admin():
           <div class="adm-card"><div class="adm-card-head"><div><h2>Все промокоды</h2><p>Созданные коды и число использований.</p></div><span class="adm-count">{{promos|length}} кодов</span></div>
             {% for p in promos %}<div class="adm-promo-row"><div><b>{{p['code']}}</b><small>{{p['amount']}} виртуальных ₽ · {{p['uses']}} из {{p['max_uses']}}</small></div><span class="adm-status">{{'Активен' if p['active'] else 'Выключен'}}</span><div class="adm-actions"><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="pid" value="{{p['id']}}"><button class="adm-btn adm-btn-soft" name="action" value="promo_toggle">{{'Выключить' if p['active'] else 'Включить'}}</button></form><form method="post" data-confirm="Удалить промокод?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="pid" value="{{p['id']}}"><button class="adm-btn adm-btn-danger" name="action" value="promo_delete">Удалить</button></form></div></div>{% else %}<p class="adm-empty">Промокодов пока нет.</p>{% endfor %}
           </div>
-        {% elif section in ('users','balance') %}<div class="users">{% for u in users %}<article class="adm-card user">
+        {% elif section=='users' %}<div class="users">{% for u in users %}<article class="adm-card user">
 <header><button type="button" class="link" data-player="{{u['username']}}">{{u['username']}}</button> {{tag(u['role'])}}{% if u['is_banned'] %} <span class="tag banned">Бан</span>{% endif %}<b>{{u['balance']|money}} ₽</b></header>
 <small>ID {{u['id']}} · <a href="/admin?section=balance&uid={{u['id']}}">История баланса</a> · колесо: {{u['wheel_games']}}, монетка: {{u['coinflip_games']}}{% if u['last_game_at'] %}, был {{u['last_game_at']|datefmt}}{% endif %}</small>
 <details><summary>Управление</summary>
@@ -1088,6 +1373,7 @@ def admin():
             </tbody></table></div>
           </div>
         {% endif %}
+      </div>
     </div>
     """,section=section,prizes=prizes,promos=promos,users=users,game_history=game_history,ledger=ledger,ledger_user=ledger_user,stats=stats,chance_total=chance_total,user_role=role,roles=ROLES,ranks=RANK,mod=MOD_SECTIONS,rtp=rtp,chat=chat,total=total,fresh=fresh,online=online_count()),"Админ-панель")
 
@@ -1119,7 +1405,12 @@ def notifications_page():
 @login_required
 def leaderboard():
     with db() as c:
-        money=c.execute("SELECT id,username,balance,role FROM users WHERE is_banned=0 ORDER BY balance DESC,id ASC LIMIT 50").fetchall()
+        exclude=""
+        secret_login=SECRET_ADMIN_LOGIN.strip().lower()
+        if len(secret_login)>=3:
+            exclude=" AND lower(u.username)<>?"
+        params=(secret_login,) if exclude else ()
+        money=c.execute("SELECT u.id,u.username,u.balance,u.role FROM users u WHERE u.is_banned=0"+exclude+" ORDER BY u.balance DESC,u.id ASC LIMIT 50",params).fetchall()
         wins=c.execute("""
           SELECT u.id,u.username,u.role,
             COALESCE(s.total,0)+COALESCE(f.total,0)+COALESCE(b.total,0) AS total_winnings
@@ -1127,18 +1418,18 @@ def leaderboard():
           LEFT JOIN (SELECT user_id,SUM(amount) AS total FROM spins WHERE amount>stake GROUP BY user_id) s ON s.user_id=u.id
           LEFT JOIN (SELECT user_id,SUM(stake*2) AS total FROM coinflips WHERE won=1 GROUP BY user_id) f ON f.user_id=u.id
           LEFT JOIN (SELECT user_id,SUM(payout) AS total FROM crash_bets WHERE status='won' GROUP BY user_id) b ON b.user_id=u.id
-          WHERE u.is_banned=0
+          WHERE u.is_banned=0"""+exclude+"""
           ORDER BY total_winnings DESC,u.id ASC LIMIT 50
-        """).fetchall()
+        """,params).fetchall()
         mask_secret(money); mask_secret(wins)
     return page(render_template_string("""
-    <section class="panel"><p><a href="/">← Все игры</a></p><h1>🏆 Таблица лидеров</h1>
+    <section class="panel"><p><a href="/">← Все игры</a></p><h1>Таблица лидеров</h1>
       <p class="muted">Рейтинг игроков по виртуальному балансу и общей сумме выплат за выигранные раунды.</p>
       <div class="leaderboard-grid">
-        <section class="adm-card"><h2>💰 Богатейшие игроки</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Баланс</th></tr></thead><tbody>
+        <section class="adm-card"><h2>Богатейшие игроки</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Баланс</th></tr></thead><tbody>
         {% for x in money %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a> {{tag(x['role'])}}</td><td>{{'{:,}'.format(x['balance']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
         </tbody></table></div></section>
-        <section class="adm-card"><h2>🎯 По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
+        <section class="adm-card"><h2>По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
         {% for x in wins %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a> {{tag(x['role'])}}</td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
         </tbody></table></div></section></div></section>
     """,money=money,wins=wins),"Таблица лидеров")

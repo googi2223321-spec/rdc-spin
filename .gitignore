@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local environment and runtime data
+.env
+.env.*
+!.env.example
+*.log
+data/*
+!data/KEEP_DATA_HERE.txt
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
