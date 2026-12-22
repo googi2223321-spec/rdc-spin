@@ -152,3 +152,25 @@ button,.btn{background:linear-gradient(135deg,#ffe6a0,#f3b53f);color:#281b05;box
 #c-bets .line.lost,#c-history .line.lost{background:linear-gradient(100deg,#a72a49,#5d1b3d);border-color:#ff91a544}
 @media(max-width:760px){.screen{min-height:260px}#plane{width:48px;height:31px}.screen .big{font-size:46px}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
+
+
+/* Wheel: bold dark cuts between every prize segment */
+#wheel{border:12px solid #080611;box-shadow:0 0 0 4px #d99a32,0 12px 30px #0008}
+
+/* A real two-sided coin: red and green faces flip through 3D space */
+#coin{position:relative;display:grid;place-items:center;perspective:900px;transform-style:preserve-3d;background:transparent;border:0;box-shadow:none}
+#coin i{position:absolute;inset:0;display:grid;place-items:center;border:9px solid #ffd66c;border-radius:50%;font-style:normal;color:#fff;font-weight:950;text-shadow:0 3px 4px #0008;backface-visibility:hidden;box-shadow:inset 0 0 0 5px #ffffff38,0 10px 24px #0007}
+#coin i:first-child{background:radial-gradient(circle at 30% 25%,#ff8290,#d51f49 62%,#7b102d)}
+#coin i:last-child{background:radial-gradient(circle at 30% 25%,#8df2b3,#159b5a 62%,#075331);transform:rotateY(180deg)}
+#coin.green{transform:rotateY(180deg)}
+#coin.flip{animation:coin-toss .28s linear infinite}
+@keyframes coin-toss{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+
+/* Keep the crash arena cool-toned before and after the round */
+.screen.crashed{background:radial-gradient(ellipse at 50% 100%,#263c82,#0a1435 70%)!important;box-shadow:inset 0 0 50px #05091eaa!important}
+#flash{background:#39206acc!important;backdrop-filter:blur(2px)}
+#flash b{color:#e8f6ff;text-shadow:0 0 28px #80cfff}
+#plane{width:64px;height:42px;filter:drop-shadow(0 5px 8px #0009) drop-shadow(0 0 10px #79e7ff88)}
+.crash-snow{position:absolute;z-index:2;pointer-events:none;color:#e8f7ff;font-size:13px;line-height:1;text-shadow:0 0 8px #a9eaff;animation:snow-wake 1.5s ease-out forwards}
+@keyframes snow-wake{0%{opacity:.95;transform:translate(0,0) rotate(0) scale(.8)}100%{opacity:0;transform:translate(var(--drift),30px) rotate(180deg) scale(1.35)}}
+@media(prefers-reduced-motion:reduce){.crash-snow{display:none}}

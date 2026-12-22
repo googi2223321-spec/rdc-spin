@@ -72,7 +72,7 @@ if($('#crash')){
   async function wait(id){if(waiting||document.hidden)return;waiting=true;
     try{const d=await api('/crash/wait/'+id);if(d.crashed){dead=id;st.round=st.mine=null;st.last={id,crash_at:d.crash_at};if(flying===id){flying=null;boom(id)}await load()}
       else if(d.busy)await new Promise(r=>setTimeout(r,1200))}catch{await new Promise(r=>setTimeout(r,1200))}waiting=false}
-  const screen=$('#c-screen'),plane=$('#plane'),trail=$('#c-trail');let flying=null;
+  const screen=$('#c-screen'),plane=$('#plane'),trail=$('#c-trail');let flying=null,lastSnow=0;
   let boomed=0;
   function boom(id=flying){if(id&&boomed===id)return;boomed=id||boomed;plane.classList.add('broken');if(calm)return;
     const f=document.createElement('div');f.id='flash';f.innerHTML='<b>КРАШ!</b>';document.body.append(f);setTimeout(()=>f.remove(),1400);
@@ -84,7 +84,8 @@ if($('#crash')){
     if(!r)return;
     const t=run?Date.now()/1000+offset-r.started_at:0,p=1-Math.exp(-t/6),x=12+p*66,y=84-p*40+(run?Math.sin(t*4)*1.5:0);
     plane.style.left=x+'%';plane.style.top=y+'%';plane.style.rotate=(-4-p*14+Math.sin(t*3)*3)+'deg';
-    trail.setAttribute('d',run?`M0 100Q${x*.6} 100 ${x} ${y}`:'')}
+    trail.setAttribute('d',run?`M0 100Q${x*.6} 100 ${x} ${y}`:'');
+    if(run&&!calm&&Date.now()-lastSnow>115){lastSnow=Date.now();const flake=document.createElement('i');flake.className='crash-snow';flake.textContent='❄';flake.style.left=(x-3-Math.random()*5)+'%';flake.style.top=(y+Math.random()*5-2)+'%';flake.style.setProperty('--drift',(Math.random()*46-23)+'px');screen.append(flake);setTimeout(()=>flake.remove(),1500)}}
   function draw(){requestAnimationFrame(draw);if(!st)return;const r=st.round,m=st.mine,now=Date.now()/1000+offset,run=r&&now>=r.started_at;
     const wait=!!r&&!run;screen.classList.toggle('counting',wait);
     mult.textContent=wait?Math.max(0,r.started_at-now).toFixed(1):(run?Math.exp((now-r.started_at)*.16):!r&&st.last?st.last.crash_at:1).toFixed(2)+'x';

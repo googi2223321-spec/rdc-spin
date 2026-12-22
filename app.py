@@ -480,7 +480,7 @@ def crash_round_state(c):
 @login_required
 def crash():
     return page(render_template_string("""
-<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 64 40"><path fill="#ff5a67" d="M6 20L3 4h8l11 16zM29 19L23 8h7l10 11z"/><path fill="#fff" d="M4 22q2-5 11-5h33q13 0 15 6-3 5-14 4H14z"/><path fill="#ff5a67" d="M28 23L17 39h9l18-16z"/><path fill="#3b2a8c" d="M49 19h6l4 3H49zM22 20h4v3h-4zm8 0h4v3h-4zm8 0h4v3h-4z"/></svg>{% endset %}<div id="c-recent" aria-label="Прошлые коэффициенты"></div><div class="screen" id="c-screen"><canvas id="c-chart"></canvas><div id="plane"><i class="flame"></i>{{jet}}{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
+<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 100 60"><path fill="#77d9ff" d="M8 30 1 12l8-2 24 18zM49 28 38 7l10-1 24 22z"/><path fill="#f7fbff" d="M5 33q8-10 26-10h48q16 0 19 8-8 9-25 8H23q-12 0-18-6z"/><path fill="#3e73d8" d="M40 36 24 56h12l27-19z"/><path fill="#ff647f" d="m8 31-7-8 3 13z"/><path fill="#16376c" d="M66 26h7v5h-7zm-13 0h7v5h-7zm-13 0h7v5h-7z"/><path fill="#ffc95c" d="m83 29 13 2-13 3z"/></svg>{% endset %}<div id="c-recent" aria-label="Прошлые коэффициенты"></div><div class="screen" id="c-screen"><canvas id="c-chart"></canvas><div id="plane"><i class="flame"></i>{{jet}}{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
 <form id="c-form" class="row"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form></section>
 <aside class="panel"><h3>Ставки раунда <span id="c-count"></span></h3><div id="c-bets"></div></aside></div><section class="panel"><h3>История</h3><div id="c-history"></div></section>"""),"Crash")
 
@@ -564,7 +564,7 @@ def wheel():
         prizes=c.execute("SELECT * FROM prizes WHERE active=1 AND weight>0 ORDER BY id").fetchall()
     colors=["#d7263d","#118a4e","#1d5fd1","#d98e0b","#8e2fbf","#0d8b96"]
     n=max(1,len(prizes))
-    bg=f"repeating-conic-gradient(#ffe29a 0 .9deg,transparent .9deg {360/n:.3f}deg),"+"conic-gradient("+",".join(f"{colors[i%6]} {i*360/n:.3f}deg {(i+1)*360/n:.3f}deg" for i in range(n))+")"
+    bg=f"repeating-conic-gradient(#080611 0 2.4deg,transparent 2.4deg {360/n:.3f}deg),"+"conic-gradient("+",".join(f"{colors[i%6]} {i*360/n:.3f}deg {(i+1)*360/n:.3f}deg" for i in range(n))+")"
     return page(render_template_string("""
 <section class="panel stage"><div class="wheel-box"><div class="pointer"></div><div class="bulbs">{% for i in range(16) %}<u style="transform:rotate({{i*22.5}}deg)"></u>{% endfor %}</div><div class="hub">★</div><div id="wheel" data-n="{{prizes|length}}" data-ids="{{prizes|map(attribute='id')|join(',')}}" style="background:{{bg}}">{% for p in prizes %}<span style="transform:rotate({{(loop.index0+0.5)*360/prizes|length}}deg)"><b>{{p['label']}}</b></span>{% endfor %}</div></div><div class="side">
 <p class="result" id="result" aria-live="polite">Выбери ставку и крути</p>
