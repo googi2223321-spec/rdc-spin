@@ -453,9 +453,9 @@ def crash_round_state(c):
 @login_required
 def crash():
     return page(render_template_string("""
-<section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 64 40"><path fill="#ff5a67" d="M6 20L3 4h8l11 16zM29 19L23 8h7l10 11z"/><path fill="#fff" d="M4 22q2-5 11-5h33q13 0 15 6-3 5-14 4H14z"/><path fill="#ff5a67" d="M28 23L17 39h9l18-16z"/><path fill="#3b2a8c" d="M49 19h6l4 3H49zM22 20h4v3h-4zm8 0h4v3h-4zm8 0h4v3h-4z"/></svg>{% endset %}<div class="screen" id="c-screen"><svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="c-trail"/></svg><div id="plane"><i class="flame"></i>{{jet}}{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
+<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 64 40"><path fill="#ff5a67" d="M6 20L3 4h8l11 16zM29 19L23 8h7l10 11z"/><path fill="#fff" d="M4 22q2-5 11-5h33q13 0 15 6-3 5-14 4H14z"/><path fill="#ff5a67" d="M28 23L17 39h9l18-16z"/><path fill="#3b2a8c" d="M49 19h6l4 3H49zM22 20h4v3h-4zm8 0h4v3h-4zm8 0h4v3h-4z"/></svg>{% endset %}<div class="screen" id="c-screen"><svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="c-trail"/></svg><div id="plane"><i class="flame"></i>{{jet}}{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
 <form id="c-form" class="row"><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form></section>
-<section class="cols"><div class="panel"><h3>Ставки раунда</h3><div id="c-bets"></div></div><div class="panel"><h3>История</h3><div id="c-history"></div></div></section>"""),"Crash")
+<aside class="panel"><h3>Ставки раунда <span id="c-count"></span></h3><div id="c-bets"></div></aside></div><section class="panel"><h3>История</h3><div id="c-history"></div></section>"""),"Crash")
 
 @app.route("/crash/state")
 @login_required
@@ -463,11 +463,12 @@ def crash_state():
     uid=current_user()["id"]
     with db() as c:
         rnd=crash_round_state(c)
-        bets=c.execute("SELECT b.user_id,b.stake,b.status,b.payout,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",(rnd["id"],)).fetchall() if rnd else []
+        shown=rnd or c.execute("SELECT id FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1").fetchone()
+        bets=c.execute("SELECT b.user_id,b.stake,b.status,b.payout,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",((rnd or shown)["id"],)).fetchall() if (rnd or shown) else []
         history=c.execute("SELECT b.stake,b.status,b.payout,u.username,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 20").fetchall()
         last=c.execute("SELECT id,crash_at FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1").fetchone()
         balance=c.execute("SELECT balance FROM users WHERE id=?",(uid,)).fetchone()["balance"]
-    mine=next((b for b in bets if b["user_id"]==uid),None)
+    mine=next((b for b in bets if rnd and b["user_id"]==uid),None)
     # crash_at активного раунда клиенту НЕ отправляется
     return jsonify(now=time.time(),round={k:rnd[k] for k in ("id","status","started_at")} if rnd else None,last=last,balance=balance,
         mine={k:mine[k] for k in ("stake","status","payout")} if mine else None,

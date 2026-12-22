@@ -61,27 +61,29 @@ if(form){let angle=0;const fast=$('#fast');
 // crash
 if($('#crash')){
   const btn=$('#c-btn'),mult=$('#c-mult'),status=$('#c-status'),cf=$('#c-form');let st,offset=0,busy=false,pending=false,note='';
-  const row=b=>`<div class="line ${b.status}"><span>${esc(b.username)}${b.round_id?`<small>Раунд ${b.round_id}</small>`:''}</span><b>${b.status==='won'?'+'+num(b.payout):num(b.stake)} ₽</b></div>`;
+  const row=b=>`<div class="line ${b.status}"><span>${esc(b.username)}${b.round_id?`<small>Раунд ${b.round_id}</small>`:''}</span><b>${b.status==='won'?'+'+num(b.payout):(b.status==='lost'?'−':'')+num(b.stake)} ₽</b></div>`;
+  const shown={};
+  function paint(sel,items){const h=items.map(row).join('')||'<p class="muted">Пока пусто</p>';if(shown[sel]!==h){shown[sel]=h;$(sel).innerHTML=h}}
   async function load(){if(busy||document.hidden)return;busy=true;
     try{st=await api('/crash/state');offset=st.now-Date.now()/1000;setBal(st.balance);
-      $('#c-bets').innerHTML=st.bets.map(row).join('')||'<p class="muted">Пока пусто</p>';
-      $('#c-history').innerHTML=st.history.map(row).join('')||'<p class="muted">Пока пусто</p>';}catch(x){status.textContent=x.message}busy=false}
+      paint('#c-bets',st.bets);paint('#c-history',st.history);$('#c-count').textContent=st.bets.length||'';}catch(x){status.textContent=x.message}busy=false}
   const screen=$('#c-screen'),plane=$('#plane'),trail=$('#c-trail');let flying=null;
   function boom(){plane.classList.add('broken');if(calm)return;
     const f=document.createElement('div');f.id='flash';f.innerHTML='<b>КРАШ!</b>';document.body.append(f);setTimeout(()=>f.remove(),1400);
     screen.animate([0,-14,12,-9,7,-4,0].map(x=>({transform:`translateX(${x}px)`})),500);burst(plane);navigator.vibrate?.(200)}
   function fly(r,run){
     if(flying&&(!r||r.id!==flying)){flying=null;boom()}
-    if(r){if(run)flying=r.id;plane.classList.remove('broken')}
+    if(r){flying=r.id;plane.classList.remove('broken')}
     screen.classList.toggle('flying',!!run);
     if(!r)return;
     const t=run?Date.now()/1000+offset-r.started_at:0,p=1-Math.exp(-t/6),x=12+p*66,y=84-p*40+(run?Math.sin(t*4)*1.5:0);
     plane.style.left=x+'%';plane.style.top=y+'%';plane.style.rotate=(-4-p*14+Math.sin(t*3)*3)+'deg';
     trail.setAttribute('d',run?`M0 100Q${x*.6} 100 ${x} ${y}`:'')}
   function draw(){requestAnimationFrame(draw);if(!st)return;const r=st.round,m=st.mine,now=Date.now()/1000+offset,run=r&&now>=r.started_at;
-    mult.textContent=(run?Math.exp((now-r.started_at)*.16):!r&&st.last?st.last.crash_at:1).toFixed(2)+'x';
+    const wait=!!r&&!run;screen.classList.toggle('counting',wait);
+    mult.textContent=wait?Math.max(0,r.started_at-now).toFixed(1):(run?Math.exp((now-r.started_at)*.16):!r&&st.last?st.last.crash_at:1).toFixed(2)+'x';
     $('#c-screen').classList.toggle('crashed',!r&&!!st.last);
-    status.textContent=note||(!r?(st.last?'Краш! Сделай ставку на новый раунд':'Сделай первую ставку'):run?'Раунд идёт':'Старт через '+Math.max(0,r.started_at-now).toFixed(1)+' с');
+    status.textContent=note||(!r?(st.last?'Краш! Сделай ставку на новый раунд':'Сделай первую ставку'):run?'Раунд идёт':'До старта, секунд');
     fly(r,run);
     const cash=run&&m&&m.status==='playing';
     const label=cash?'Забрать '+num(Math.floor(m.stake*Math.exp((now-r.started_at)*.16)))+' ₽':run?'Ждём следующий раунд':m?'Ставка принята':'Поставить';
@@ -90,6 +92,6 @@ if($('#crash')){
   cf.onsubmit=async e=>{e.preventDefault();if(pending)return;pending=true;const cash=st?.round&&st.mine?.status==='playing'&&Date.now()/1000+offset>=st.round.started_at;
     try{note=(await api(cash?'/crash/cashout':'/crash/bet',cash?{}:{stake:cf.stake.value})).message;if(cash)burst(btn)}catch(x){note=x.message}
     while(busy)await new Promise(r=>setTimeout(r,50));await load();pending=false;setTimeout(()=>note='',2500)};
-  load();setInterval(load,600);draw();
+  load();setInterval(load,400);draw();
 }
 })();

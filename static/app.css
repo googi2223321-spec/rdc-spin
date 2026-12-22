@@ -95,3 +95,12 @@ button,.btn{position:relative;overflow:hidden}
 @keyframes flash{35%{opacity:.85}to{opacity:0}}
 @media(max-width:760px){.nav{backdrop-filter:none;background:#140f2b}.in .nav nav a,.in .nav nav button{flex:1 1 auto;font-size:10px}.nav em{right:18%}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+
+.crash-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.crash-grid .stage{max-width:none;width:100%;margin:0 0 16px}
+#c-bets{max-height:460px;overflow:auto}#c-history{max-height:320px;overflow:auto}
+#c-bets .line,#c-history .line{padding:10px;margin-bottom:6px;border:0;border-radius:12px;background:#ffffff0d;animation:none}
+#c-bets .line.lost,#c-history .line.lost{background:#e0203a;color:#fff;box-shadow:0 0 16px #ff2d4a99}#c-bets .line.lost{animation:hit .7s}
+.line.lost b,.line.lost small{color:#fff}@keyframes hit{40%{box-shadow:0 0 34px #ff2d4a;filter:brightness(1.6)}}
+.screen.counting .big{font-size:96px;color:var(--gold);margin:auto}
+@media(max-width:760px){.crash-grid{grid-template-columns:minmax(0,1fr);gap:0}}
+.screen.crashed #plane:not(.broken){display:none}
