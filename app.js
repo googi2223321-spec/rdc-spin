@@ -50,6 +50,9 @@ if(form){let angle=0;const fast=$('#fast');
   try{if(fast){fast.checked=localStorage.fast==='1';fast.onchange=()=>localStorage.fast=fast.checked?'1':'0'}}catch{}
   form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('.wide'),out=$('#result'),data=new FormData(form);btn.disabled=true;out.textContent='…';
     try{const d=await api(form.dataset.game,data),coin=$('#coin'),wheel=$('#wheel');
+      // Keep the server-issued play sequence current after every successful spin.
+      const seqInput=form.querySelector('input[name="seq"]');
+      if(seqInput && d.seq!==undefined) seqInput.value=String(d.seq);
       let ms=900;
       if(wheel){const ids=wheel.dataset.ids.split(',');if(ids[d.index]!==String(d.id)){setBal(d.balance);alert(d.message+'. Колесо изменилось, обновляю.');location.reload();return}
         ms=fast.checked?1200:3500;const to=360-(d.index+.5)*360/wheel.dataset.n;const next=angle-angle%360+360*5+to;
