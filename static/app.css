@@ -176,3 +176,20 @@ select{min-height:44px;padding:0 10px;border-radius:12px;background:var(--bg);co
 @media(max-width:760px){.games-nav a{flex:1;text-align:center;padding:10px 4px}.stage{padding:14px}.wheel-box{width:min(100%,330px)}}
 body{min-height:100vh;background-attachment:fixed}
 @media(max-width:760px){#coin.huge{width:136px;height:136px;margin:6px auto 12px}#coin i{font-size:56px}.result{margin:8px 0}.chips{gap:6px}}
+
+/* crash */
+#c-chart{position:absolute;inset:0;width:100%;height:100%}
+.screen{min-height:400px;border:1px solid #ffffff26}
+#c-recent{display:flex;gap:6px;overflow:hidden;margin-bottom:10px;min-height:28px}
+#c-recent b{flex:none;padding:3px 10px;border-radius:20px;font-size:13px;background:#ffffff14;color:#a9bbd9}#c-recent .mid{background:#6d4ad655;color:#d9ccff}#c-recent .high{background:#ffd166;color:#231500}
+@media(max-width:760px){.screen{min-height:290px}.screen .big{font-size:48px}.screen.counting .big{font-size:72px}}
+
+/* теги, админка, crash */
+.tag{display:inline-block;padding:1px 8px;border-radius:7px;font:800 11px/1.6 system-ui;vertical-align:middle;background:#d7263d;color:#fff}.tag.moderator{background:#ffd166;color:#2b1d00}.tag.banned{background:#555}
+.users{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start}.users .user{margin:0;animation:none}
+.user header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.user header b{margin-left:auto;color:var(--gold)}.user header .link{font-size:18px;overflow-wrap:anywhere}
+.user summary{cursor:pointer;padding:12px 0 4px;font-weight:800}
+.user .act{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}.user .act.two{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.adm .act input,.adm .act select,.adm-inline-form input{margin:0;width:100%}.act button{margin:0;padding:0 12px;font-size:14px}
+.adm .tabs{flex-wrap:wrap;position:static}.adm-sector{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.adm-inline-form{display:grid;grid-template-columns:auto minmax(0,1fr) auto}.adm-promo-row form{margin:0}

@@ -5,6 +5,7 @@ from psycopg.rows import dict_row
 from psycopg import IntegrityError
 from psycopg_pool import ConnectionPool
 from functools import wraps
+from markupsafe import Markup
 from datetime import datetime
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask import g, Flask, request, session, redirect, url_for, render_template_string, flash, abort, jsonify
@@ -162,6 +163,8 @@ def init_db():
 
 ROLES={"user":"Игрок","moderator":"Модератор","admin":"Админ","owner":"Владелец"}
 RANK={k:i for i,k in enumerate(ROLES)}
+def tag(role): return Markup(f'<span class="tag {role}">{ROLES[role]}</span>') if RANK.get(role) else ""
+app.jinja_env.globals["tag"]=tag
 MOD_SECTIONS=("overview","users","history","chat")
 
 def csrf_token():
@@ -298,7 +301,7 @@ def player_profile_view(user_id):
     """Public read-only player profile; does not change the viewer's login identity."""
     with db() as c:
         player = c.execute(
-            "SELECT id,username,balance,created_at FROM users WHERE id=? AND is_banned=0",
+            "SELECT id,username,balance,created_at,role FROM users WHERE id=? AND is_banned=0",
             (user_id,)
         ).fetchone()
         if not player:
@@ -329,7 +332,7 @@ def player_profile_view(user_id):
       <section class="panel" style="max-width:760px;margin:auto">
         <p><a href="/leaderboard">← К таблице лидеров</a></p>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <h1>Профиль игрока: {{ player['username'] }}</h1>
+          <h1>Профиль игрока: {{ player['username'] }} {{tag(player['role'])}}</h1>
           <button type="button" data-player="{{player['username']}}">{{"Выйти / детали" if player["id"]==g.user["id"] else "Подарить деньги"}}</button>
         </div>
         <div class="adm-card" style="margin:16px 0;padding:18px">
@@ -354,7 +357,7 @@ def player_profile_view(user_id):
 @login_required
 def player_profile(username):
     with db() as c:
-        player=c.execute("SELECT id,username,balance,created_at FROM users WHERE lower(username)=lower(?) AND is_banned=0",(username,)).fetchone()
+        player=c.execute("SELECT id,username,balance,created_at,role FROM users WHERE lower(username)=lower(?) AND is_banned=0",(username,)).fetchone()
         if not player:return jsonify(error="Игрок не найден."),404
         games=[]
         for row in c.execute("SELECT prize_label,amount-stake AS amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
@@ -366,15 +369,15 @@ def player_profile(username):
         games.sort(key=lambda x:x["ts"],reverse=True)
         for g in games:
             g["date"]=time.strftime("%d.%m.%Y %H:%M",time.localtime(g["ts"]))
-        return jsonify(username=player["username"],balance=player["balance"],joined=time.strftime("%d.%m.%Y",time.localtime(player["created_at"])),games=games[:20])
+        return jsonify(role=player["role"],username=player["username"],balance=player["balance"],joined=time.strftime("%d.%m.%Y",time.localtime(player["created_at"])),games=games[:20])
 
 @app.route("/chat/messages")
 @login_required
 def chat_messages():
     after=max(0,request.args.get("after",0,type=int))
     with db() as c:
-        rows=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.is_admin FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
-    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"],is_admin=bool(x["is_admin"])) for x in reversed(rows)])
+        rows=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.is_admin,u.role FROM chat_messages m JOIN users u ON u.id=m.user_id WHERE m.id>? ORDER BY m.id DESC LIMIT 60",(after,)).fetchall()
+    return jsonify(messages=[dict(id=x["id"],message=x["message"],created_at=x["created_at"],username=x["username"],role=x["role"],is_admin=bool(x["is_admin"])) for x in reversed(rows)])
 
 def transfer(sender,name,raw):
     try: amount=int(raw)
@@ -409,7 +412,7 @@ def chat_send():
     now=int(time.time())
     with db() as c:
         new_id=c.execute("INSERT INTO chat_messages(user_id,message,created_at) VALUES(?,?,?) RETURNING id",(u["id"],message,now)).fetchone()["id"]
-    return jsonify(ok=True,message=dict(id=new_id,message=message,created_at=now,username=u["username"],is_admin=bool(u["is_admin"])))
+    return jsonify(ok=True,message=dict(id=new_id,message=message,created_at=now,username=u["username"],role=u["role"],is_admin=bool(u["is_admin"])))
 
 @app.route("/online-ping")
 @login_required
@@ -477,7 +480,7 @@ def crash_round_state(c):
 @login_required
 def crash():
     return page(render_template_string("""
-<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 64 40"><path fill="#ff5a67" d="M6 20L3 4h8l11 16zM29 19L23 8h7l10 11z"/><path fill="#fff" d="M4 22q2-5 11-5h33q13 0 15 6-3 5-14 4H14z"/><path fill="#ff5a67" d="M28 23L17 39h9l18-16z"/><path fill="#3b2a8c" d="M49 19h6l4 3H49zM22 20h4v3h-4zm8 0h4v3h-4zm8 0h4v3h-4z"/></svg>{% endset %}<div class="screen" id="c-screen"><svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="c-trail"/></svg><div id="plane"><i class="flame"></i>{{jet}}{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
+<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 64 40"><path fill="#ff5a67" d="M6 20L3 4h8l11 16zM29 19L23 8h7l10 11z"/><path fill="#fff" d="M4 22q2-5 11-5h33q13 0 15 6-3 5-14 4H14z"/><path fill="#ff5a67" d="M28 23L17 39h9l18-16z"/><path fill="#3b2a8c" d="M49 19h6l4 3H49zM22 20h4v3h-4zm8 0h4v3h-4zm8 0h4v3h-4z"/></svg>{% endset %}<div id="c-recent" aria-label="Прошлые коэффициенты"></div><div class="screen" id="c-screen"><canvas id="c-chart"></canvas><div id="plane"><i class="flame"></i>{{jet}}{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
 <form id="c-form" class="row"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form></section>
 <aside class="panel"><h3>Ставки раунда <span id="c-count"></span></h3><div id="c-bets"></div></aside></div><section class="panel"><h3>История</h3><div id="c-history"></div></section>"""),"Crash")
 
@@ -488,15 +491,16 @@ def crash_state():
     with db() as c:
         rnd=crash_round_state(c)
         shown=rnd or c.execute("SELECT id FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1").fetchone()
-        bets=c.execute("SELECT b.user_id,b.stake,b.status,b.payout,u.username FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",((rnd or shown)["id"],)).fetchall() if (rnd or shown) else []
-        history=c.execute("SELECT b.stake,b.status,b.payout,u.username,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 20").fetchall()
+        bets=c.execute("SELECT b.user_id,b.stake,b.status,b.payout,u.username,u.role FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",((rnd or shown)["id"],)).fetchall() if (rnd or shown) else []
+        history=c.execute("SELECT b.stake,b.status,b.payout,u.username,u.role,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 20").fetchall()
         last=c.execute("SELECT id,crash_at FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1").fetchone()
         balance=c.execute("SELECT balance FROM users WHERE id=?",(uid,)).fetchone()["balance"]
+        recent=[x["crash_at"] for x in c.execute("SELECT crash_at FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 12").fetchall()]
     mine=next((b for b in bets if rnd and b["user_id"]==uid),None)
     # crash_at активного раунда клиенту НЕ отправляется
-    return jsonify(now=time.time(),round={k:rnd[k] for k in ("id","status","started_at")} if rnd else None,last=last,balance=balance,
+    return jsonify(now=time.time(),round={k:rnd[k] for k in ("id","status","started_at")} if rnd else None,last=last,recent=recent,balance=balance,
         mine={k:mine[k] for k in ("stake","status","payout")} if mine else None,
-        bets=[{k:b[k] for k in ("username","stake","status","payout")} for b in bets],history=history)
+        bets=[{k:b[k] for k in ("username","role","stake","status","payout")} for b in bets],history=history)
 
 _waiters=set(); _wait_lock=threading.Lock()
 # оставляем потоки для обычных запросов: лимит ожидающих зависит от --threads
@@ -666,13 +670,23 @@ def admin():
         action=request.form.get("action")
         me=current_user()
         if me["role"]=="moderator" and action not in ("ban","unban","chat_del"): abort(403)
-        if action=="role" and me["role"]!="owner": abort(403)
+        if action in ("role","wipe","delete_user") and me["role"]!="owner": abort(403)
         with db() as c:
             if action=="role":
                 role=request.form.get("role"); uid=request.form.get("uid",0,type=int)
                 if role in ("user","moderator","admin") and uid!=me["id"] and c.execute("UPDATE users SET role=?,is_admin=? WHERE id=? AND role<>'owner'",(role,int(role=="admin"),uid)).rowcount:
                     flash("Роль назначена: "+ROLES[role]+".")
                 else: flash("Эту роль изменить нельзя.")
+            elif action in ("wipe","delete_user"):
+                t=c.execute("SELECT id,username FROM users WHERE id=? AND role<>'owner' FOR UPDATE",(request.form.get("uid",0,type=int),)).fetchone()
+                if t:
+                    for q in ("spins","coinflips","crash_bets","chat_messages","notifications"): c.execute(f"DELETE FROM {q} WHERE user_id=?",(t["id"],))
+                    c.execute("DELETE FROM gift_transfers WHERE sender_id=? OR recipient_id=?",(t["id"],t["id"]))
+                    if action=="wipe": c.execute("UPDATE users SET balance=0 WHERE id=?",(t["id"],))
+                    else:
+                        c.execute("DELETE FROM promo_uses WHERE user_id=?",(t["id"],)); c.execute("DELETE FROM users WHERE id=?",(t["id"],))
+                    flash(("Данные очищены: " if action=="wipe" else "Аккаунт удалён: ")+t["username"])
+                else: flash("Этот аккаунт удалить нельзя.")
             elif action=="chat_del":
                 c.execute("DELETE FROM chat_messages WHERE id=?",(request.form.get("mid",0,type=int),)); flash("Сообщение удалено.")
             elif action=="chat_clear":
@@ -769,7 +783,7 @@ def admin():
         # redirect после POST: обновление страницы не повторит начисление
         return redirect(request.full_path)
     with db() as c:
-        chat=c.execute("SELECT m.id,m.message,m.created_at,u.username FROM chat_messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 50").fetchall()
+        chat=c.execute("SELECT m.id,m.message,m.created_at,u.username,u.role FROM chat_messages m JOIN users u ON u.id=m.user_id ORDER BY m.id DESC LIMIT 50").fetchall()
         total=c.execute("SELECT COALESCE(SUM(balance),0) AS v FROM users").fetchone()["v"]
         fresh=c.execute("SELECT COUNT(*) AS v FROM users WHERE created_at>?",(int(time.time())-86400,)).fetchone()["v"]
         prizes=c.execute("SELECT * FROM prizes ORDER BY id").fetchall()
@@ -817,10 +831,10 @@ def admin():
     if role=="moderator" and section not in MOD_SECTIONS: section="overview"
     rtp=100*sum(p["weight"]*p["multiplier"] for p in prizes if p["active"])/(chance_total or 1)
     return page(render_template_string("""
-    <div class="adm"><nav class="tabs">{% for k,n in [('overview','Обзор'),('users','Игроки'),('balance','Баланс'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка'),('chat','Чат')] if user_role!='moderator' or k in mod %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>
+    <div class="adm"><nav class="tabs">{% for k,n in [('overview','Обзор'),('users','Игроки'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка'),('chat','Чат')] if user_role!='moderator' or k in mod %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>
         {% if section in ('users','balance') %}<form class="row" method="get"><input type="hidden" name="section" value="{{section}}"><input type="search" name="q" value="{{request.args.get('q','')}}" placeholder="Найти игрока по логину"><button>Найти</button></form>{% endif %}
         {% if section=='notify' %}<form method="post" class="adm-card"><h2>Отправить уведомление</h2><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="send_notification"><input name="notif_user" maxlength="40" placeholder="Ник (пусто — всем)"><input name="notif_title" maxlength="80" placeholder="Заголовок" required><textarea name="notif_message" maxlength="500" rows="4" placeholder="Текст" required></textarea><button>Отправить</button></form>{% endif %}
-        {% if section=='chat' %}<div class="adm-card"><h2>Модерация чата</h2>{% for m in chat %}<div class="adm-promo-row"><div><b>{{m['username']}}</b> {{m['message']}}<small>{{m['created_at']|datefmt}}</small></div><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="mid" value="{{m['id']}}"><button class="adm-btn-danger" name="action" value="chat_del">Удалить</button></form></div>{% else %}<p class="muted">Сообщений нет.</p>{% endfor %}{% if user_role!='moderator' %}<form method="post" data-confirm="Удалить все сообщения?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="adm-btn-danger" name="action" value="chat_clear">Очистить чат</button></form>{% endif %}</div>{% endif %}
+        {% if section=='chat' %}<div class="adm-card"><h2>Модерация чата</h2>{% for m in chat %}<div class="adm-promo-row"><div><b>{{m['username']}}</b> {{tag(m['role'])}} {{m['message']}}<small>{{m['created_at']|datefmt}}</small></div><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="mid" value="{{m['id']}}"><button class="adm-btn-danger" name="action" value="chat_del">Удалить</button></form></div>{% else %}<p class="muted">Сообщений нет.</p>{% endfor %}{% if user_role!='moderator' %}<form method="post" data-confirm="Удалить все сообщения?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="adm-btn-danger" name="action" value="chat_clear">Очистить чат</button></form>{% endif %}</div>{% endif %}
         {% if section=='overview' and user_role!='moderator' %}<div class="adm-metrics"><article class="adm-metric"><b>{{online}}</b><small>Сейчас онлайн</small></article><article class="adm-metric"><b>{{fresh}}</b><small>Новых за сутки</small></article><article class="adm-metric"><b>{{total|money}}</b><small>₽ у всех игроков</small></article></div>
         <form method="post" class="adm-card" data-confirm="Начислить всем игрокам?"><h2>🎁 Подарок всем</h2><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="gift_all"><input type="number" name="amount" min="1" max="100000" placeholder="Сумма, ₽" required><button>Раздать</button></form>{% endif %}
         {% if section=='overview' %}
@@ -861,12 +875,15 @@ def admin():
           <div class="adm-card"><div class="adm-card-head"><div><h2>Все промокоды</h2><p>Созданные коды и число использований.</p></div><span class="adm-count">{{promos|length}} кодов</span></div>
             {% for p in promos %}<div class="adm-promo-row"><div><b>{{p['code']}}</b><small>{{p['amount']}} виртуальных ₽ · {{p['uses']}} из {{p['max_uses']}}</small></div><span class="adm-status">{{'Активен' if p['active'] else 'Выключен'}}</span><div class="adm-actions"><form method="post"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="pid" value="{{p['id']}}"><button class="adm-btn adm-btn-soft" name="action" value="promo_toggle">{{'Выключить' if p['active'] else 'Включить'}}</button></form><form method="post" data-confirm="Удалить промокод?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="pid" value="{{p['id']}}"><button class="adm-btn adm-btn-danger" name="action" value="promo_delete">Удалить</button></form></div></div>{% else %}<p class="adm-empty">Промокодов пока нет.</p>{% endfor %}
           </div>
-        {% elif section=='users' %}
-          <div class="adm-card"><div class="adm-card-head"><div><h2>Пользователи</h2><p>Список аккаунтов и игровая активность. Управление балансом — в отдельном разделе.</p></div><span class="adm-count">{{users|length}} аккаунтов</span></div>
-            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ID</th><th>Пользователь</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Статус / управление</th></tr></thead><tbody>
-            {% for u in users %}<tr><td>{{u['id']}}</td><td><button type="button" class="leaderboard-player-link" data-player="{{u['username']}}">{{u['username']}}</button><small>{{roles[u['role']]}}</small></td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}">{% if u['is_banned'] %}<span class="adm-status">Заблокирован</span><button class="adm-btn adm-btn-soft" name="action" value="unban">Разбанить</button>{% elif ranks[u['role']]<ranks[user_role] %}<span class="adm-status">Активен</span><button class="adm-btn adm-btn-danger" name="action" value="ban" data-confirm="Заблокировать {{u['username']}}?">Бан</button>{% else %}<span class="adm-status">{{roles[u['role']]}}</span>{% endif %}</form>{% if user_role!='moderator' and ranks[u['role']]<ranks[user_role] %}<form method="post" data-confirm="Сбросить пароль {{u['username']}}?"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}"><button class="adm-btn-soft" name="action" value="reset_pw">Сбросить пароль</button></form>{% endif %}{% if user_role=='owner' and u['role']!='owner' %}<form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="role"><input type="hidden" name="uid" value="{{u['id']}}"><select name="role" aria-label="Роль">{% for k in ('user','moderator','admin') %}<option value="{{k}}" {% if u['role']==k %}selected{% endif %}>{{roles[k]}}</option>{% endfor %}</select><button class="adm-btn adm-btn-soft">Назначить</button></form>{% endif %}</td></tr>{% endfor %}
-            </tbody></table></div>
-          </div>
+        {% elif section in ('users','balance') %}<div class="users">{% for u in users %}<article class="adm-card user">
+<header><button type="button" class="link" data-player="{{u['username']}}">{{u['username']}}</button> {{tag(u['role'])}}{% if u['is_banned'] %} <span class="tag banned">Бан</span>{% endif %}<b>{{u['balance']|money}} ₽</b></header>
+<small>ID {{u['id']}}, колесо: {{u['wheel_games']}}, монетка: {{u['coinflip_games']}}{% if u['last_game_at'] %}, был {{u['last_game_at']|datefmt}}{% endif %}</small>
+<details><summary>Управление</summary>
+{% if user_role!='moderator' %}<form method="post" class="act"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}"><input type="number" name="amount" placeholder="+500 / -100" required><button name="action" value="balance">Изменить баланс</button></form>{% endif %}
+{% if user_role=='owner' and u['role']!='owner' %}<form method="post" class="act"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}"><select name="role" aria-label="Роль">{% for k in ('user','moderator','admin') %}<option value="{{k}}" {% if u['role']==k %}selected{% endif %}>{{roles[k]}}</option>{% endfor %}</select><button class="adm-btn-soft" name="action" value="role">Назначить роль</button></form>{% endif %}
+{% if ranks[u['role']]<ranks[user_role] %}<form method="post" class="act two"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}">{% if u['is_banned'] %}<button class="adm-btn-soft" name="action" value="unban">Разбанить</button>{% else %}<button class="adm-btn-danger" name="action" value="ban" data-confirm="Заблокировать {{u['username']}}?">Забанить</button>{% endif %}{% if user_role!='moderator' %}<button class="adm-btn-soft" name="action" value="reset_pw" data-confirm="Сбросить пароль {{u['username']}}?">Сбросить пароль</button>{% endif %}</form>{% endif %}
+{% if user_role=='owner' and u['role']!='owner' %}<form method="post" class="act two"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}"><button class="adm-btn-danger" name="action" value="wipe" data-confirm="Обнулить баланс и стереть историю, чат и уведомления {{u['username']}}?">Очистить данные</button><button class="adm-btn-danger" name="action" value="delete_user" data-confirm="Навсегда удалить аккаунт {{u['username']}}? Вернуть нельзя.">Удалить аккаунт</button></form>{% endif %}
+</details></article>{% else %}<p class="muted">Игроки не найдены.</p>{% endfor %}</div>
         {% elif section=='history' %}
           <div class="adm-card">
             <div class="adm-card-head"><div><h2>История всех игр</h2><p>Последние 200 раундов всех пользователей, от новых к старым.</p></div><span class="adm-count">{{game_history|length}} записей</span></div>
@@ -874,12 +891,6 @@ def admin():
             {% for g in game_history %}
               <tr><td>{{g['created_at']|datefmt}}</td><td><b>{{g['username']}}</b></td><td>{{g['game']}}</td><td>{{g['outcome']}}</td><td>{{g['stake']}} ₽</td><td>{{g['payout']}} ₽</td><td><span class="adm-status">{{g['status']}}</span></td></tr>
             {% else %}<tr><td colspan="7">Пока нет сыгранных раундов.</td></tr>{% endfor %}
-            </tbody></table></div>
-          </div>
-        {% elif section=='balance' %}
-          <div class="adm-card"><h2>Изменение баланса</h2><p>Выбери пользователя и укажи сумму. Положительное число пополняет баланс, отрицательное — уменьшает. Баланс не станет отрицательным.</p>
-            <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Пользователь</th><th>Текущий баланс</th><th>Пополнение / списание</th></tr></thead><tbody>
-            {% for u in users %}<tr><td><b>{{u['username']}}</b><small>ID: {{u['id']}}</small></td><td>{{u['balance']}} ₽</td><td><form method="post" class="adm-balance-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="balance"><input type="hidden" name="uid" value="{{u['id']}}"><input class="field" type="number" name="amount" placeholder="+500 или -100" required><button class="adm-btn adm-btn-primary">Применить</button></form></td></tr>{% endfor %}
             </tbody></table></div>
           </div>
         {% endif %}
@@ -914,9 +925,9 @@ def notifications_page():
 @login_required
 def leaderboard():
     with db() as c:
-        money=c.execute("SELECT id,username,balance FROM users WHERE is_banned=0 ORDER BY balance DESC,id ASC LIMIT 50").fetchall()
+        money=c.execute("SELECT id,username,balance,role FROM users WHERE is_banned=0 ORDER BY balance DESC,id ASC LIMIT 50").fetchall()
         wins=c.execute("""
-          SELECT u.id,u.username,
+          SELECT u.id,u.username,u.role,
             COALESCE(s.total,0)+COALESCE(f.total,0)+COALESCE(b.total,0) AS total_winnings
           FROM users u
           LEFT JOIN (SELECT user_id,SUM(amount) AS total FROM spins WHERE amount>stake GROUP BY user_id) s ON s.user_id=u.id
@@ -930,10 +941,10 @@ def leaderboard():
       <p class="muted">Рейтинг игроков по виртуальному балансу и общей сумме выплат за выигранные раунды.</p>
       <div class="leaderboard-grid">
         <section class="adm-card"><h2>💰 Богатейшие игроки</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Баланс</th></tr></thead><tbody>
-        {% for x in money %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a></td><td>{{'{:,}'.format(x['balance']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
+        {% for x in money %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a> {{tag(x['role'])}}</td><td>{{'{:,}'.format(x['balance']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
         </tbody></table></div></section>
         <section class="adm-card"><h2>🎯 По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
-        {% for x in wins %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a></td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
+        {% for x in wins %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a> {{tag(x['role'])}}</td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
         </tbody></table></div></section></div></section>
     """,money=money,wins=wins),"Таблица лидеров")
 
