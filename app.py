@@ -510,9 +510,28 @@ def crash_round_state(c):
 @login_required
 def crash():
     return page(render_template_string("""
-<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 100 60"><path fill="#77d9ff" d="M8 30 1 12l8-2 24 18zM49 28 38 7l10-1 24 22z"/><path fill="#f7fbff" d="M5 33q8-10 26-10h48q16 0 19 8-8 9-25 8H23q-12 0-18-6z"/><path fill="#3e73d8" d="M40 36 24 56h12l27-19z"/><path fill="#ff647f" d="m8 31-7-8 3 13z"/><path fill="#16376c" d="M66 26h7v5h-7zm-13 0h7v5h-7zm-13 0h7v5h-7z"/><path fill="#ffc95c" d="m83 29 13 2-13 3z"/></svg>{% endset %}<div id="c-recent" aria-label="Прошлые коэффициенты"></div><div class="screen" id="c-screen"><canvas id="c-chart"></canvas><div id="plane"><i class="flame"></i>{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div><section class="crash-history"><h3>Последняя игра</h3><div id="c-history"></div></section>
-<form id="c-form" class="row"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form></section>
-<aside class="panel"><h3>Активные игроки <span id="c-count"></span></h3><div id="c-bets"></div></aside></div>"""),"Crash")
+<div class="crash-shell" id="crash">
+  <header class="crash-heading">
+    <div><span class="crash-eyebrow">ЗИМНИЙ РЕЖИМ</span><h2>Снежный взлёт</h2><p>Успей забрать выигрыш до остановки раунда</p></div>
+    <div class="crash-live"><i></i> LIVE ROUND</div>
+  </header>
+  <div class="crash-grid">
+    <aside class="panel crash-players"><h3>Активные игроки <span id="c-count"></span></h3><div id="c-bets"></div></aside>
+    <section class="panel stage crash-main">
+      <div class="crash-topline"><span class="crash-chip">✦ Зимний Crash</span><div id="c-recent" aria-label="Последние коэффициенты"></div></div>
+      <div class="screen" id="c-screen">
+        <canvas id="c-chart"></canvas>
+        <div class="crash-orb" id="crash-orb"><span>✦</span></div>
+        <div class="crash-snow crash-snow-a"></div><div class="crash-snow crash-snow-b"></div>
+        <p id="c-status">Подключаемся к раунду…</p>
+        <div class="big" id="c-mult">1.00x</div>
+        <div class="crash-caption">КОЭФФИЦИЕНТ РАУНДА</div>
+      </div>
+      <section class="crash-history"><div class="crash-history-title"><h3>Последняя игра</h3><span>только предыдущий раунд</span></div><div id="c-history"></div></section>
+      <form id="c-form" class="row crash-controls"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form>
+    </section>
+  </div>
+</div>"""),"Crash")
 
 @app.route("/crash/state")
 @login_required
