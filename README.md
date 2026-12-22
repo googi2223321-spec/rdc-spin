@@ -120,8 +120,6 @@ gunicorn app:app
 | `APP_SECRET` | ✅ | Секрет для подписи сессий Flask. Случайная строка **≥ 32 символов** |
 | `ADMIN_USERNAME` | ✅ | Логин администратора (минимум 3 символа) |
 | `ADMIN_PASSWORD` | ✅ | Пароль администратора (минимум 14 символов) |
-| `SECRET_ADMIN_LOGIN` | ❌ | Логин тайного администратора (по умолчанию `Skobka`) |
-| `SECRET_ADMIN_PASSWORD` | ❌ | Необязательно. Если пуст — пароль аккаунта не меняется |
 | `COOKIE_SECURE` | ⚠️ | `1` в проде (HTTPS), `0` — локально |
 | `FLASK_ENV` | ❌ | `production` / `development` |
 | `PORT` | ❌ | Порт для Gunicorn (Render задаёт автоматически) |
