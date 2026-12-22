@@ -2,6 +2,7 @@ import os, secrets, time, hmac, hashlib
 import psycopg
 from psycopg.rows import dict_row
 from psycopg import IntegrityError
+from psycopg_pool import ConnectionPool
 from functools import wraps
 from datetime import datetime
 from flask import Flask, request, session, redirect, url_for, render_template_string, flash, abort, jsonify
@@ -31,15 +32,32 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=60*60*12,
 )
 
+# Reuse a small pool of PostgreSQL connections instead of opening a new
+# network connection for every page/API request. This reduces latency on Neon.
+_db_pool = ConnectionPool(
+    conninfo=DATABASE_URL,
+    min_size=1,
+    max_size=5,
+    timeout=8,
+    kwargs={"row_factory": dict_row, "connect_timeout": 8},
+    open=True,
+)
+
 class PgConnection:
-    """Small compatibility wrapper for the app's former sqlite connection API."""
+    """SQLite-compatible facade backed by a pooled PostgreSQL connection."""
     def __init__(self):
-        self.conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15)
+        self.conn = _db_pool.getconn()
     def __enter__(self):
-        self.conn.__enter__()
         return self
     def __exit__(self, exc_type, exc, tb):
-        return self.conn.__exit__(exc_type, exc, tb)
+        try:
+            if exc_type is None:
+                self.conn.commit()
+            else:
+                self.conn.rollback()
+        finally:
+            _db_pool.putconn(self.conn)
+        return False
     def execute(self, sql, params=()):
         return self.conn.execute(sql.replace("?", "%s"), params)
     def executemany(self, sql, seq):
@@ -97,6 +115,8 @@ def init_db():
         "CREATE INDEX IF NOT EXISTS idx_coinflips_user_id ON coinflips(user_id, id DESC)",
         "CREATE INDEX IF NOT EXISTS idx_chat_messages_id ON chat_messages(id)",
         "CREATE INDEX IF NOT EXISTS idx_crash_bets_round_id ON crash_bets(round_id, id DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_users_balance ON users(is_banned, balance DESC, id)",
+        "CREATE INDEX IF NOT EXISTS idx_crash_bets_user_id ON crash_bets(user_id, id DESC)",
     ]
     with db() as c:
         for statement in statements:
@@ -1637,10 +1657,12 @@ def leaderboard():
         money=c.execute("SELECT id,username,balance FROM users WHERE is_banned=0 ORDER BY balance DESC,id ASC LIMIT 50").fetchall()
         wins=c.execute("""
           SELECT u.id,u.username,
-            COALESCE((SELECT SUM(s.amount) FROM spins s WHERE s.user_id=u.id AND s.amount>s.stake),0)
-            + COALESCE((SELECT SUM(f.stake*2) FROM coinflips f WHERE f.user_id=u.id AND f.won=1),0)
-            + COALESCE((SELECT SUM(b.payout) FROM crash_bets b WHERE b.user_id=u.id AND b.status='won'),0) AS total_winnings
-          FROM users u WHERE u.is_banned=0
+            COALESCE(s.total,0)+COALESCE(f.total,0)+COALESCE(b.total,0) AS total_winnings
+          FROM users u
+          LEFT JOIN (SELECT user_id,SUM(amount) AS total FROM spins WHERE amount>stake GROUP BY user_id) s ON s.user_id=u.id
+          LEFT JOIN (SELECT user_id,SUM(stake*2) AS total FROM coinflips WHERE won=1 GROUP BY user_id) f ON f.user_id=u.id
+          LEFT JOIN (SELECT user_id,SUM(payout) AS total FROM crash_bets WHERE status='won' GROUP BY user_id) b ON b.user_id=u.id
+          WHERE u.is_banned=0
           ORDER BY total_winnings DESC,u.id ASC LIMIT 50
         """).fetchall()
     return page(render_template_string("""
@@ -1653,7 +1675,18 @@ def leaderboard():
         <section class="adm-card"><h2>🎯 По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
         {% for x in wins %}<tr><td>#{{loop.index}}</td><td><a class="leaderboard-player-link" href="/profile-view/{{x['id']}}">{{x['username']}}</a></td><td>{{'{:,}'.format(x['total_winnings']).replace(',',' ')}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
         </tbody></table></div></section></div></section>
-    <style>.leaderboard-player-link{border:0;background:transparent;color:#79e3d1;font:inherit;font-weight:850;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.leaderboard-player-link:hover{color:#fff}.leaderboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.leaderboard-grid .adm-card{min-width:0}@media(max-width:760px){.leaderboard-grid{grid-template-columns:1fr}}</style>
+    <style>
+    .leaderboard-player-link{display:inline-block;max-width:100%;border:0;background:transparent;color:#79e3d1;font:inherit;font-weight:850;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+    .leaderboard-player-link:hover{color:#fff}
+    .leaderboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+    .leaderboard-grid .adm-card{min-width:0}
+    .leaderboard-grid .adm-table-wrap{max-width:100%;overflow-x:hidden}
+    .leaderboard-grid .adm-table{width:100%;table-layout:fixed}
+    .leaderboard-grid .adm-table th:first-child,.leaderboard-grid .adm-table td:first-child{width:48px;white-space:nowrap}
+    .leaderboard-grid .adm-table th:last-child,.leaderboard-grid .adm-table td:last-child{width:38%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .leaderboard-grid .adm-table td:nth-child(2){overflow-wrap:anywhere;word-break:break-word}
+    @media(max-width:760px){.leaderboard-grid{grid-template-columns:1fr}.leaderboard-grid .adm-card{padding:12px}.leaderboard-grid .adm-table th,.leaderboard-grid .adm-table td{padding:9px 6px;font-size:13px}.leaderboard-grid .adm-table th:first-child,.leaderboard-grid .adm-table td:first-child{width:42px}.leaderboard-grid .adm-table th:last-child,.leaderboard-grid .adm-table td:last-child{width:40%;font-size:12px}}
+    </style>
     """,money=money,wins=wins),"Таблица лидеров")
 
 @app.route("/health")
