@@ -174,3 +174,29 @@ button,.btn{background:linear-gradient(135deg,#ffe6a0,#f3b53f);color:#281b05;box
 .crash-snow{position:absolute;z-index:2;pointer-events:none;color:#e8f7ff;font-size:13px;line-height:1;text-shadow:0 0 8px #a9eaff;animation:snow-wake 1.5s ease-out forwards}
 @keyframes snow-wake{0%{opacity:.95;transform:translate(0,0) rotate(0) scale(.8)}100%{opacity:0;transform:translate(var(--drift),30px) rotate(180deg) scale(1.35)}}
 @media(prefers-reduced-motion:reduce){.crash-snow{display:none}}
+
+
+/* Visible holiday garlands: fixed to both viewport edges, above page content. */
+.edge-garland{position:fixed;z-index:60;top:0;bottom:0;width:30px;pointer-events:none;
+ background:radial-gradient(circle,#fff7c8 0 2px,#ffd15a 3px 5px,rgba(255,176,43,.22) 6px,transparent 9px) 50% 17px/24px 58px repeat-y;
+ filter:drop-shadow(0 0 5px rgba(255,197,75,.65))}
+.edge-garland::before{content:"";position:absolute;inset:0 12px;background:repeating-linear-gradient(172deg,transparent 0 12px,#25865b 13px 15px,transparent 16px 29px)}
+.edge-garland::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 17px,#fff8c9 0 2px,#ffcf58 3px 5px,transparent 7px),radial-gradient(circle at 50% 46px,#d8f6ff 0 2px,#6fdcff 3px 5px,transparent 7px);background-size:24px 58px;animation:garland-glow 1.8s ease-in-out infinite alternate}
+.edge-left{left:0}.edge-right{right:0;transform:scaleX(-1)}
+@keyframes garland-glow{from{opacity:.55}to{opacity:1;filter:drop-shadow(0 0 7px #ffd36b)}}
+
+/* Crash arcade flight chart and cool-toned arena */
+#c-screen{position:relative;isolation:isolate;overflow:hidden}
+#c-chart{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#c-screen #c-status,#c-screen #c-mult{position:relative;z-index:3}
+#plane{z-index:4;width:48px;height:30px;transform-origin:50% 50%}
+#plane svg{width:100%;height:100%;overflow:visible}
+#c-screen.crashed{background:radial-gradient(ellipse at 50% 100%,#263c82,#0a1435 70%)!important}
+#c-screen.crashed::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 70% 30%,#7dbbff18,transparent 60%)}
+#c-recent{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:thin}
+#c-recent:empty{display:none}
+#c-recent span{flex:0 0 auto;padding:6px 11px;border:1px solid #ffffff20;border-radius:999px;background:#111b3b;color:#9be7ff;font-size:12px;font-weight:800}
+.crash-grid>aside{min-width:0}
+.crash-grid #c-bets .line{border-radius:10px;padding:10px;margin:5px 0}
+@media(max-width:600px){.edge-garland{width:16px}.edge-garland::before{inset:0 6px}#plane{width:40px;height:25px}}
+@media(prefers-reduced-motion:reduce){.edge-garland::after{animation:none}}
