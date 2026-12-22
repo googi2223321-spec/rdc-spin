@@ -1,0 +1,12 @@
+RADMAIL SPIN — winter UI and Crash fix
+
+Replace the existing static/app.css and static/app.js with the files in this archive.
+No database migrations or user-data changes are required.
+
+Changes:
+- Winter/New Year visual refresh: snowy night palette, festive glow, refined panels and buttons.
+- Crash plane is smaller on desktop and mobile.
+- Crash animation is triggered directly by the long-poll crash response, rather than waiting for the next state poll.
+- A round guard prevents the crash flash/animation from being triggered twice.
+
+The Flask backend (app.py) does not need to be changed for this update.
