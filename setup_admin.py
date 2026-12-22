@@ -12,4 +12,5 @@ with db() as c:
         c.execute("UPDATE users SET is_admin=1,password_hash=? WHERE id=?", (generate_password_hash(password),row["id"]))
     else:
         c.execute("INSERT INTO users(username,password_hash,is_admin,created_at) VALUES(?,?,1,?)", (username,generate_password_hash(password),int(time.time())))
+    c.execute("UPDATE users SET role='owner',is_admin=1 WHERE username=?", (username,))
 print("Admin account is ready.")

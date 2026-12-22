@@ -1,3 +1,4 @@
+import threading, sys
 import os, re, secrets, time, hmac, hashlib, gzip, math, random
 import psycopg
 from psycopg.rows import dict_row
@@ -132,10 +133,18 @@ def init_db():
         # шансы вроде 0.5 раньше округлялись, потому что колонка была целой
         if c.execute("SELECT data_type FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='prizes' AND column_name='weight'").fetchone()["data_type"]=="bigint":
             c.execute("ALTER TABLE prizes ALTER COLUMN weight TYPE DOUBLE PRECISION")
+        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'")
+        c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS next_play DOUBLE PRECISION NOT NULL DEFAULT 0")
+        c.execute("UPDATE users SET role='admin' WHERE is_admin=1 AND role='user'")
+        # старые шансы по умолчанию возвращали 150% ставки; меняем, только если их не трогали
+        old=[(0,20),(1,25),(1.5,20),(2,20),(3,10),(5,5)]
+        now_p=[(p["multiplier"],p["weight"]) for p in c.execute("SELECT multiplier,weight FROM prizes WHERE active=1 ORDER BY id").fetchall()]
+        if now_p==old:
+            for (m,_),w in zip(old,(40,30,12,12,4,2)): c.execute("UPDATE prizes SET weight=? WHERE multiplier=? AND active=1",(w,m))
         if c.execute("SELECT COUNT(*) AS count FROM prizes").fetchone()["count"] == 0:
             c.executemany("INSERT INTO prizes(label,amount,multiplier,weight) VALUES(?,?,?,?)",
-                [("x0",0,0,20),("x1",0,1,25),("x1.5",0,1.5,20),
-                 ("x2",0,2,20),("x3",0,3,10),("x5",0,5,5)])
+                [("x0",0,0,40),("x1",0,1,30),("x1.5",0,1.5,12),
+                 ("x2",0,2,12),("x3",0,3,4),("x5",0,5,2)])
         admin_name=os.environ.get("ADMIN_USERNAME","").strip()
         admin_password=os.environ.get("ADMIN_PASSWORD","")
         if len(admin_name)>=3 and len(admin_password)>=14:
@@ -146,6 +155,13 @@ def init_db():
             else:
                 c.execute("INSERT INTO users(username,password_hash,balance,is_admin,created_at) VALUES(?,?,0,1,?)",
                           (admin_name,generate_password_hash(admin_password),int(time.time())))
+            c.execute("UPDATE users SET role='owner',is_banned=0 WHERE username=?",(admin_name,))
+        if not c.execute("SELECT 1 FROM users WHERE role='owner'").fetchone():
+            c.execute("UPDATE users SET role='owner' WHERE id=(SELECT MIN(id) FROM users WHERE is_admin=1)")
+
+ROLES={"user":"Игрок","moderator":"Модератор","admin":"Админ","owner":"Владелец"}
+RANK={k:i for i,k in enumerate(ROLES)}
+MOD_SECTIONS=("overview","users","history")
 
 def csrf_token():
     if "csrf" not in session: session["csrf"]=secrets.token_urlsafe(32)
@@ -228,14 +244,14 @@ def admin_required(fn):
     def w(*a,**k):
         u=current_user()
         if not u: return redirect(url_for("login"))
-        if not u["is_admin"]: abort(403)
+        if RANK[u["role"]]<1: abort(403)
         return fn(*a,**k)
     return w
 
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#140f2b"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}>
 <header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a>{% if user %}<nav>
 {% set p=request.path %}{% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль')] %}<a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="{{icon}}"/></svg>{{name}}{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>{% endfor %}
-<button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['is_admin'] %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
+<button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['role']!='user' %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
 <div class="me"><b data-balance>{{user['balance']|money}}</b> ₽<small><span id="online-count">{{online}}</span> онлайн</small></div>{% else %}<nav class="guest"><a href="/login">Войти</a><a href="/register">Регистрация</a></nav>{% endif %}</header>
 <main class="wrap">{% for m in get_flashed_messages() %}<div class="flash" role="status">{{m}}</div>{% endfor %}{{body|safe}}<p class="footer">Виртуальные ₽, без депозитов и вывода денег.</p></main>
 {% if user %}<aside id="chat" hidden><div class="head"><b>Общий чат</b><button type="button" id="chat-close" aria-label="Закрыть">✕</button></div><div id="chat-list"></div><form id="chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Сообщение" required><button>➤</button></form></aside>
@@ -288,7 +304,7 @@ def player_profile_view(user_id):
             abort(404)
         games = []
         for row in c.execute(
-            "SELECT prize_label,amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",
+            "SELECT prize_label,amount-stake AS amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",
             (user_id,)
         ).fetchall():
             games.append((row["created_at"], "Колесо", row["prize_label"],
@@ -297,7 +313,7 @@ def player_profile_view(user_id):
             "SELECT stake,won,created_at FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 12",
             (user_id,)
         ).fetchall():
-            result = "+" + str(row["stake"] * 2) + " ₽" if row["won"] else "−" + str(row["stake"]) + " ₽"
+            result = "+" + str(row["stake"]) + " ₽" if row["won"] else "−" + str(row["stake"]) + " ₽"
             games.append((row["created_at"], "Монетка", "Ставка " + str(row["stake"]) + " ₽", result))
         for row in c.execute(
             """SELECT b.stake,b.status,b.payout,b.created_at,r.id AS round_id
@@ -337,13 +353,13 @@ def player_profile_view(user_id):
 @login_required
 def player_profile(username):
     with db() as c:
-        player=c.execute("SELECT id,username,balance,created_at FROM users WHERE lower(username)=lower(?)",(username,)).fetchone()
+        player=c.execute("SELECT id,username,balance,created_at FROM users WHERE lower(username)=lower(?) AND is_banned=0",(username,)).fetchone()
         if not player:return jsonify(error="Игрок не найден."),404
         games=[]
-        for row in c.execute("SELECT prize_label,amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
+        for row in c.execute("SELECT prize_label,amount-stake AS amount,created_at FROM spins WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
             games.append(dict(ts=row["created_at"],title="Колесо",detail=row["prize_label"],result=(("+" if row["amount"]>=0 else "")+str(row["amount"])+" ₽"),positive=row["amount"]>=0))
         for row in c.execute("SELECT stake,won,side,chosen_side,created_at FROM coinflips WHERE user_id=? ORDER BY id DESC LIMIT 12",(player["id"],)).fetchall():
-            games.append(dict(ts=row["created_at"],title="Монетка",detail="Ставка "+str(row["stake"])+" ₽",result=("+"+str(row["stake"]*2)+" ₽" if row["won"] else "−"+str(row["stake"])+" ₽"),positive=bool(row["won"])))
+            games.append(dict(ts=row["created_at"],title="Монетка",detail="Ставка "+str(row["stake"])+" ₽",result=("+"+str(row["stake"])+" ₽" if row["won"] else "−"+str(row["stake"])+" ₽"),positive=bool(row["won"])))
         for row in c.execute("SELECT b.stake,b.status,b.payout,b.cashout_multiplier,b.created_at,r.id AS round_id FROM crash_bets b JOIN crash_rounds r ON r.id=b.round_id WHERE b.user_id=? ORDER BY b.id DESC LIMIT 12",(player["id"],)).fetchall():
             games.append(dict(ts=row["created_at"],title="Crash",detail="Раунд #"+str(row["round_id"])+" · ставка "+str(row["stake"])+" ₽",result=("+"+str(row["payout"])+" ₽" if row["status"]=="won" else "Проигрыш −"+str(row["stake"])+" ₽"),positive=row["status"]=="won"))
         games.sort(key=lambda x:x["ts"],reverse=True)
@@ -394,6 +410,7 @@ def chat_send():
     return jsonify(ok=True,message=dict(id=new_id,message=message,created_at=now,username=u["username"],is_admin=bool(u["is_admin"])))
 
 @app.route("/online-ping")
+@login_required
 def online_ping():
     touch_online()
     return {"online": online_count()}
@@ -474,6 +491,30 @@ def crash_state():
         mine={k:mine[k] for k in ("stake","status","payout")} if mine else None,
         bets=[{k:b[k] for k in ("username","stake","status","payout")} for b in bets],history=history)
 
+_waiters=set(); _wait_lock=threading.Lock()
+# оставляем потоки для обычных запросов: лимит ожидающих зависит от --threads
+_argv=" ".join(sys.argv)+" "+os.environ.get("GUNICORN_CMD_ARGS","")
+_m=re.search(r"--threads[= ](\d+)",_argv)
+MAX_WAITERS=max(2,int(_m.group(1))-4) if _m else 4
+@app.route("/crash/wait/<int:round_id>")
+@login_required
+def crash_wait(round_id):
+    """Держит запрос до момента краша; заранее crash_at никому не сообщается."""
+    uid=current_user()["id"]
+    with _wait_lock:
+        if uid in _waiters or len(_waiters)>=MAX_WAITERS: return jsonify(crashed=False,busy=True)
+        _waiters.add(uid)
+    try:
+        with db() as c: rnd=c.execute("SELECT * FROM crash_rounds WHERE id=?",(round_id,)).fetchone()
+        if not rnd: abort(404)
+        left=rnd["started_at"]+math.log(rnd["crash_at"])/.16-time.time()
+        if left>25: time.sleep(20); return jsonify(crashed=False)
+        time.sleep(max(0,left)+.005)
+        with db() as c: crash_round_state(c)
+        return jsonify(crashed=True,id=round_id,crash_at=rnd["crash_at"])
+    finally:
+        with _wait_lock: _waiters.discard(uid)
+
 @app.route("/crash/bet",methods=["POST"])
 @login_required
 def crash_bet():
@@ -531,8 +572,8 @@ def spin():
         payout=int(round(stake*float(ps[i]["multiplier"])))
         label="x%g"%float(ps[i]["multiplier"])
         # списание и выплата одной операцией: повторить начисление нельзя
-        row=c.execute("UPDATE users SET balance=balance-?+? WHERE id=? AND balance>=? RETURNING balance",(stake,payout,u["id"],stake)).fetchone()
-        if not row: return fail("Недостаточно средств.")
+        row=c.execute("UPDATE users SET balance=balance-?+?,next_play=? WHERE id=? AND balance>=? AND next_play<=? RETURNING balance",(stake,payout,time.time()+1,u["id"],stake,time.time())).fetchone()
+        if not row: return fail("Недостаточно средств или предыдущая игра ещё идёт.")
         c.execute("INSERT INTO spins(user_id,prize_label,amount,stake,created_at) VALUES(?,?,?,?,?)",(u["id"],label,payout,stake,int(time.time())))
     return jsonify(ok=True,index=i,id=ps[i]["id"],balance=row["balance"],message=f"{label}: выплата {money_fmt(payout)} ₽")
 
@@ -545,8 +586,8 @@ def coinflip():
         if not stake or chosen not in ("red","green"): return fail("Проверь ставку и цвет.")
         side=secrets.choice(("red","green")); won=side==chosen
         with db() as c:
-            row=c.execute("UPDATE users SET balance=balance+? WHERE id=? AND balance>=? RETURNING balance",(stake if won else -stake,u["id"],stake)).fetchone()
-            if not row: return fail("Недостаточно средств.")
+            row=c.execute("UPDATE users SET balance=balance+?,next_play=? WHERE id=? AND balance>=? AND next_play<=? RETURNING balance",(stake if won else -stake,time.time()+.8,u["id"],stake,time.time())).fetchone()
+            if not row: return fail("Недостаточно средств или предыдущая игра ещё идёт.")
             c.execute("INSERT INTO coinflips(user_id,stake,won,side,chosen_side,created_at) VALUES(?,?,?,?,?,?)",(u["id"],stake,int(won),side,chosen,int(time.time())))
         return jsonify(ok=True,side=side,balance=row["balance"],message=("Победа! +" if won else "Мимо. −")+money_fmt(stake)+" ₽")
     return page(render_template_string("""
@@ -616,8 +657,16 @@ def logout(): session.clear(); return redirect("/")
 def admin():
     if request.method=="POST":
         action=request.form.get("action")
+        me=current_user()
+        if me["role"]=="moderator" and action not in ("ban","unban"): abort(403)
+        if action=="role" and me["role"]!="owner": abort(403)
         with db() as c:
-            if action=="send_notification":
+            if action=="role":
+                role=request.form.get("role"); uid=request.form.get("uid",0,type=int)
+                if role in ("user","moderator","admin") and uid!=me["id"] and c.execute("UPDATE users SET role=?,is_admin=? WHERE id=? AND role<>'owner'",(role,int(role=="admin"),uid)).rowcount:
+                    flash("Роль назначена: "+ROLES[role]+".")
+                else: flash("Эту роль изменить нельзя.")
+            elif action=="send_notification":
                 nt=" ".join(request.form.get("notif_title","").split()).strip()[:80]
                 nm=" ".join(request.form.get("notif_message","").split()).strip()[:500]
                 who=request.form.get("notif_user","").strip()
@@ -648,9 +697,9 @@ def admin():
                     c.execute("UPDATE prizes SET weight=? WHERE id=?",(chance,prize_id)); flash("Шанс сектора обновлён.")
                 else: flash("Шанс должен быть от 0,01 до 100.")
             elif action=="toggle":
-                c.execute("UPDATE prizes SET active=1-active WHERE id=?",(request.form.get("id"),))
+                c.execute("UPDATE prizes SET active=1-active WHERE id=?",(request.form.get("id",0,type=int),))
             elif action=="delete":
-                c.execute("DELETE FROM prizes WHERE id=?",(request.form.get("id"),))
+                c.execute("DELETE FROM prizes WHERE id=?",(request.form.get("id",0,type=int),))
             elif action=="promo":
                 code=request.form.get("code","").strip().upper()
                 try: amount=int(request.form.get("amount","")); limit=int(request.form.get("limit",""))
@@ -683,11 +732,11 @@ def admin():
             elif action in ("ban","unban"):
                 try: uid=int(request.form.get("uid",""))
                 except: uid=0
-                target=c.execute("SELECT id,username,is_admin FROM users WHERE id=?",(uid,)).fetchone()
+                target=c.execute("SELECT id,username,role FROM users WHERE id=?",(uid,)).fetchone()
                 if not target:
                     flash("Пользователь не найден.")
-                elif target["is_admin"] or uid==current_user()["id"]:
-                    flash("Нельзя заблокировать администратора.")
+                elif RANK[target["role"]]>=RANK[me["role"]] or uid==me["id"]:
+                    flash("Нельзя заблокировать игрока с такой же или старшей ролью.")
                 else:
                     c.execute("UPDATE users SET is_banned=? WHERE id=?",(1 if action=="ban" else 0,uid))
                     flash("Пользователь заблокирован." if action=="ban" else "Блокировка снята.")
@@ -703,7 +752,7 @@ def admin():
         }
         chance_total=sum(float(p["weight"]) for p in prizes if p["active"] and float(p["weight"])>0)
         users=c.execute("""
-            SELECT u.id,u.username,u.balance,u.is_admin,u.is_banned,
+            SELECT u.id,u.username,u.balance,u.role,u.is_admin,u.is_banned,
               (SELECT COUNT(*) FROM spins s WHERE s.user_id=u.id) AS wheel_games,
               (SELECT COUNT(*) FROM coinflips f WHERE f.user_id=u.id) AS coinflip_games,
               (SELECT MAX(game_time) FROM (
@@ -733,8 +782,11 @@ def admin():
     section=request.args.get("section","overview")
     if section not in ("overview","wheel","promos","users","balance","history","notify"):
         section="overview"
+    role=current_user()["role"]
+    if role=="moderator" and section not in MOD_SECTIONS: section="overview"
+    rtp=100*sum(p["weight"]*p["multiplier"] for p in prizes if p["active"])/(chance_total or 1)
     return page(render_template_string("""
-    <div class="adm"><nav class="tabs">{% for k,n in [('overview','Обзор'),('users','Игроки'),('balance','Баланс'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка')] %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>
+    <div class="adm"><nav class="tabs">{% for k,n in [('overview','Обзор'),('users','Игроки'),('balance','Баланс'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка')] if user_role!='moderator' or k in mod %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>
         {% if section in ('users','balance') %}<form class="row" method="get"><input type="hidden" name="section" value="{{section}}"><input type="search" name="q" value="{{request.args.get('q','')}}" placeholder="Найти игрока по логину"><button>Найти</button></form>{% endif %}
         {% if section=='notify' %}<form method="post" class="adm-card"><h2>Отправить уведомление</h2><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="send_notification"><input name="notif_user" maxlength="40" placeholder="Ник (пусто — всем)"><input name="notif_title" maxlength="80" placeholder="Заголовок" required><textarea name="notif_message" maxlength="500" rows="4" placeholder="Текст" required></textarea><button>Отправить</button></form>{% endif %}
         {% if section=='overview' %}
@@ -745,14 +797,7 @@ def admin():
             <article class="adm-metric"><span>Промокоды</span><b>{{stats.promos}}</b><small>Создано кодов</small><i>◇</i></article>
             <article class="adm-metric"><span>Запуски игр</span><b>{{stats.spins + stats.coinflips}}</b><small>Всего раундов</small><i>✧</i></article>
           </div>
-          <h3 class="adm-section-heading">Быстрый доступ</h3>
-          <div class="adm-quick-grid">
-            <a href="/admin?section=wheel" class="adm-quick"><span>◉</span><b>Настроить колесо</b><small>Множители, сектора и шансы</small><em>→</em></a>
-            <a href="/admin?section=promos" class="adm-quick"><span>◇</span><b>Управление промокодами</b><small>Создавать и проверять коды</small><em>→</em></a>
-            <a href="/admin?section=users" class="adm-quick"><span>♙</span><b>Список пользователей</b><small>Аккаунты и игровая активность</small><em>→</em></a>
-            <a href="/admin?section=history" class="adm-quick"><span>▤</span><b>История игр</b><small>Последние 200 раундов на сайте</small><em>→</em></a>
-            <a href="/admin?section=balance" class="adm-quick"><span>＋</span><b>Пополнить баланс</b><small>Изменить виртуальный баланс игрока</small><em>→</em></a>
-          </div>
+          {% if user_role!='moderator' %}<p>Колесо возвращает игрокам в среднем <b>{{'%.0f'|format(rtp)}}%</b> ставки.{% if rtp>=100 %} Это выше 100%: баланс можно накручивать бесконечно, уменьши шансы.{% endif %}</p>{% endif %}
         {% elif section=='wheel' %}
           <div class="adm-card">
             <div class="adm-card-head"><div><h2>Сектора колеса</h2><p>Настраивай множители и их относительные шансы.</p></div><span class="adm-count">{{stats.active_sectors}} активны</span></div>
@@ -785,7 +830,7 @@ def admin():
         {% elif section=='users' %}
           <div class="adm-card"><div class="adm-card-head"><div><h2>Пользователи</h2><p>Список аккаунтов и игровая активность. Управление балансом — в отдельном разделе.</p></div><span class="adm-count">{{users|length}} аккаунтов</span></div>
             <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ID</th><th>Пользователь</th><th>Баланс</th><th>Колесо</th><th>Монетка</th><th>Последняя игра</th><th>Статус / управление</th></tr></thead><tbody>
-            {% for u in users %}<tr><td>{{u['id']}}</td><td><button type="button" class="leaderboard-player-link" data-player="{{u['username']}}">{{u['username']}}</button>{% if u['is_admin'] %}<small>Администратор</small>{% endif %}</td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}">{% if u['is_banned'] %}<span class="adm-status">Заблокирован</span><button class="adm-btn adm-btn-soft" name="action" value="unban">Разбанить</button>{% elif not u['is_admin'] %}<span class="adm-status">Активен</span><button class="adm-btn adm-btn-danger" name="action" value="ban" data-confirm="Заблокировать {{u['username']}}?">Бан</button>{% else %}<span class="adm-status">Администратор</span>{% endif %}</form></td></tr>{% endfor %}
+            {% for u in users %}<tr><td>{{u['id']}}</td><td><button type="button" class="leaderboard-player-link" data-player="{{u['username']}}">{{u['username']}}</button><small>{{roles[u['role']]}}</small></td><td>{{u['balance']}} ₽</td><td>{{u['wheel_games']}}</td><td>{{u['coinflip_games']}}</td><td>{% if u['last_game_at'] %}{{u['last_game_at']|datefmt}}{% else %}—{% endif %}</td><td><form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="uid" value="{{u['id']}}">{% if u['is_banned'] %}<span class="adm-status">Заблокирован</span><button class="adm-btn adm-btn-soft" name="action" value="unban">Разбанить</button>{% elif ranks[u['role']]<ranks[user_role] %}<span class="adm-status">Активен</span><button class="adm-btn adm-btn-danger" name="action" value="ban" data-confirm="Заблокировать {{u['username']}}?">Бан</button>{% else %}<span class="adm-status">{{roles[u['role']]}}</span>{% endif %}</form>{% if user_role=='owner' and u['role']!='owner' %}<form method="post" class="adm-inline-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="action" value="role"><input type="hidden" name="uid" value="{{u['id']}}"><select name="role" aria-label="Роль">{% for k in ('user','moderator','admin') %}<option value="{{k}}" {% if u['role']==k %}selected{% endif %}>{{roles[k]}}</option>{% endfor %}</select><button class="adm-btn adm-btn-soft">Назначить</button></form>{% endif %}</td></tr>{% endfor %}
             </tbody></table></div>
           </div>
         {% elif section=='history' %}
@@ -805,7 +850,7 @@ def admin():
           </div>
         {% endif %}
     </div>
-    """,section=section,prizes=prizes,promos=promos,users=users,game_history=game_history,stats=stats,chance_total=chance_total),"Админ-панель")
+    """,section=section,prizes=prizes,promos=promos,users=users,game_history=game_history,stats=stats,chance_total=chance_total,user_role=role,roles=ROLES,ranks=RANK,mod=MOD_SECTIONS,rtp=rtp),"Админ-панель")
 
 @app.route("/notifications")
 @login_required

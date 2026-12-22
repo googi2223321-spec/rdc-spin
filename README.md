@@ -4,7 +4,7 @@
 1. Upload this project to a GitHub repository.
 2. In Render create a **Web Service** from that repository.
 3. Build command: `pip install -r requirements.txt`
-4. Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --threads 8`
+4. Start command: `gunicorn app:app --bind 0.0.0.0:$PORT --threads 64`
 5. In Render → Environment add the variables below.
 
 Required environment variables:
