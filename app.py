@@ -248,7 +248,7 @@ def admin_required(fn):
         return fn(*a,**k)
     return w
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#140f2b"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}>
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#090b12"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}>
 <header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a>{% if user %}<nav>
 {% set p=request.path %}{% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль')] %}<a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="{{icon}}"/></svg>{{name}}{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>{% endfor %}
 <button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['role']!='user' %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
@@ -432,6 +432,7 @@ def home():
                           WHERE g.sender_id=? OR g.recipient_id=?
                           ORDER BY g.id DESC LIMIT 6""",(u["id"],u["id"])).fetchall()
     return page(render_template_string("""
+<section class="hero"><h1>Привет, {{user['username']}}</h1><p>Выбери игру и сделай ставку.</p></section>
 <section class="games">
 <a class="game g-wheel" href="/wheel"><img src="{{asset('spin-icon.png')}}" alt="" width="220" height="220"><h2>Колесо удачи</h2><span class="btn">Крутить</span></a>
 <a class="game g-coin" href="/coinflip"><div class="coin">R</div><h2>Красная или зелёная</h2><span class="btn">Бросить</span></a>
