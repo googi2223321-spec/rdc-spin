@@ -1,65 +1,31 @@
-# RADMAIL SPIN
+# RADMAIL SPIN — Render Free + Neon PostgreSQL
 
-Публичный демо-проект с тёмным фиолетовым неоновым оформлением, регистрацией, виртуальным балансом в ₽, выбором игры, колесом фортуны, игрой 50 на 50 и админ-панелью.
+## Deploy
+1. Upload this project to a GitHub repository.
+2. In Render create a **Web Service** from that repository.
+3. Build command: `pip install -r requirements.txt`
+4. Start command: `gunicorn app:app --bind 0.0.0.0:$PORT`
+5. In Render → Environment add the variables below.
 
-## Игры
-- **Колесо фортуны** — приз выбирается на сервере по относительным весам, которыми управляет администратор.
-- **50 на 50** — серверная случайность с шансом 50/50. Игрок задаёт виртуальную ставку. При победе баланс увеличивается на размер ставки (то есть возвращается 2× ставки с учётом уже списанной ставки); при проигрыше ставка теряется.
+Required environment variables:
+- `DATABASE_URL` — Neon PostgreSQL connection string. In Neon Console open the project → **Connect** → choose branch `production`, database `neondb`, and copy the connection string. Prefer the pooled connection string if Neon offers a pooled option.
+- `APP_SECRET` — a random secret of at least 32 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
-## Локальный запуск
-```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-```
-Задайте `APP_SECRET` (не менее 32 символов), `ADMIN_USERNAME` и `ADMIN_PASSWORD` (не менее 14 символов), затем.
-Для локального запуска по обычному HTTP добавьте `COOKIE_SECURE=0`; на Render оставьте настройку по умолчанию (`1`).
-```bash
-python app.py
-```
-Откройте http://127.0.0.1:5000
+Recommended admin bootstrap variables:
+- `ADMIN_USERNAME` — admin login (at least 3 characters).
+- `ADMIN_PASSWORD` — admin password (at least 14 characters). The configured account is made administrator at startup. Use a unique password.
 
-## Render
-- Build: `pip install -r requirements.txt`
-- Start: `gunicorn app:app --bind 0.0.0.0:$PORT`
-- Environment: `APP_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`
+Optional:
+- `COOKIE_SECURE=1` (default; keep enabled on Render HTTPS).
 
-## Важно
-Баланс полностью виртуальный. Нет депозитов, платежей, вывода средств или обмена на реальные деньги. Бесплатная файловая система Render может быть эфемерной: данные SQLite могут потеряться при перезапуске/деплое. Перед запуском с постоянными аккаунтами подключите постоянную БД и переведите приложение на неё. Бесплатный Render может засыпать после простоя.
+## Database behavior
+The application creates its PostgreSQL tables automatically on startup. It does not use a local SQLite file, so Render Free restarts do not erase account and game data. Neon remains the persistent database. The first launch creates the default wheel sectors.
 
-## Сохранение пользователей и баланса при обновлениях
-- По умолчанию база создаётся отдельно от кода: `data/lucky_spin.sqlite3`. В ней находятся аккаунты, хеши паролей, балансы, история игр и промокоды.
-- При первом запуске новая версия автоматически копирует старый `lucky_spin.sqlite3` из корня проекта в `data/lucky_spin.sqlite3`, если новая база ещё не существует.
-- При обновлении заменяйте файлы приложения, но сохраняйте папку `data` целиком. Не удаляйте и не перезаписывайте `data/lucky_spin.sqlite3`. Перед обновлением сделайте резервную копию этой папки.
-- На Render локальная файловая система сервиса может очищаться при новом деплое. Чтобы аккаунты, пароли, балансы, история игр и промокоды сохранялись, откройте Settings → Disks, подключите Persistent Disk с Mount Path `/var/data` (размер выберите по необходимости) и в Environment задайте `DATABASE_PATH=/var/data/lucky_spin.sqlite3`. После этого сделайте первый деплой. Не удаляйте диск и не меняйте Mount Path. Без Persistent Disk обновление/перезапуск Render не гарантирует сохранность SQLite-файла.
-- `APP_SECRET` тоже должен оставаться неизменным между обновлениями, иначе пользователей может разлогинить (сами аккаунты и пароли в БД при этом не удаляются).
+This package starts with a **new empty game database**. Existing users, balances, promo codes, and game history are not included. Do not share `DATABASE_URL`, passwords, or `APP_SECRET` publicly or commit them to GitHub.
+
+## Health check
+After deployment, open `/health`; it should return `{"status":"ok"}`.
 
 
-### Проверка перед обновлением
-1. Скачайте резервную копию `data/lucky_spin.sqlite3` (или старого `lucky_spin.sqlite3`, если переносите прежнюю версию) со старого хостинга/сервера.
-2. Убедитесь, что `APP_SECRET` сохранён прежним значением.
-3. На Render проверьте, что Persistent Disk подключён к `/var/data`, а `DATABASE_PATH` равен `/var/data/lucky_spin.sqlite3`.
-4. Обновляйте файлы приложения, не удаляя Persistent Disk и файл базы данных.
-
-
-### Как обновлять сайт на обычном хостинге/компьютере
-1. Остановите приложение.
-2. Скачайте резервную копию папки `data` (в ней лежит `lucky_spin.sqlite3`).
-3. Замените код приложения новыми файлами.
-4. Верните папку `data` на прежнее место рядом с `app.py`.
-5. Запустите сайт. Не создавайте пустую базу поверх существующей.
-
-На Render папка `data` внутри проекта не является постоянным хранилищем. Используйте Persistent Disk и `DATABASE_PATH=/var/data/lucky_spin.sqlite3`, как описано выше.
-
-
-## Обновление интерфейса
-- Колесо стало компактнее (около 330 px на широком экране), чтобы больше пространства оставалось для панели.
-- В админке появился раздел «История игр»: последние 200 раундов колеса и монетки с игроком, ставкой, результатом и выплатой.
-- Монетка получила более детальный металлический вид с объёмной окантовкой и подсветкой.
-- Счётчик онлайна перенесён в левый верхний угол и обновляется автоматически.
-- На главной добавлены более заметные состояния карточек и улучшена визуальная иерархия.
-
-
-### Подарки между игроками
-На главной странице доступна форма перевода виртуального баланса другому пользователю по логину. Переводы сохраняются в таблице `gift_transfers`; таблица создаётся автоматически при запуске. Метка администратора в чате отображается красным цветом.
+## Обновлённая мобильная навигация
+На телефонах используется нижняя панель: Главная, Топ, Чат и Профиль. Чат закрыт при загрузке страницы и открывается только по нажатию. В профиле доступен баланс, история игр и выход из аккаунта.
