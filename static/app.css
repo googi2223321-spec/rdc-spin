@@ -134,3 +134,45 @@ input:focus,textarea:focus{outline:0;border-color:var(--vio);box-shadow:0 0 0 4p
 @media(max-width:760px){.nav{background:#090b12}.in .nav nav{background:#0d101a}
 .games{grid-template-columns:1fr 1fr;grid-auto-rows:auto;gap:10px}.g-wheel{grid-row:auto}
 .game{padding:16px;min-height:200px}.game h2{font-size:17px}.game .coin,.game .big{margin:auto}.game .big{font-size:40px}.g-wheel img{width:190px}}
+
+/* новогодняя тема */
+:root{--bg:#07142b;--card:#0f2142;--line:#ffffff1f;--muted:#a9bbd9;--gold:#ffd166;--vio:#c92a3f}
+body{background:radial-gradient(900px 500px at 10% 0,#c92a3f40,transparent),radial-gradient(900px 600px at 100% 10%,#14804a45,transparent),var(--bg)}
+body::before{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;opacity:.55;background-image:radial-gradient(3px 3px at 30px 40px,#fff,transparent),radial-gradient(2px 2px at 130px 110px,#fff,transparent),radial-gradient(1.5px 1.5px at 80px 180px,#fff,transparent);background-size:220px 220px;animation:snow 12s linear infinite}
+@keyframes snow{to{background-position:40px 220px,-40px 220px,20px 220px}}
+.nav,.in .nav nav{background:#081833;backdrop-filter:none}.nav{position:sticky;top:0;z-index:20}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:10px;background:radial-gradient(circle,#ff4d5e 4px,transparent 5px) 0 0/72px 10px,radial-gradient(circle,#ffd166 4px,transparent 5px) 24px 0/72px 10px,radial-gradient(circle,#37d67a 4px,transparent 5px) 48px 0/72px 10px;animation:blink 1.6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes blink{to{filter:brightness(.5)}}
+.panel,.adm-card,.adm-metric{background:var(--card);border-top:3px solid #ffffffb0}
+.hero h1{font-size:clamp(28px,6vw,48px)}
+.g-wheel{background:radial-gradient(circle at 70% 25%,#c92a3f99,transparent 65%),var(--card)}
+.g-coin{background:radial-gradient(circle at 90% 10%,#14804a99,transparent 65%),var(--card)}
+.g-crash{background:radial-gradient(circle at 90% 10%,#2f7de099,transparent 65%),var(--card)}
+#chat,dialog{background:#0b1b38}
+select{min-height:44px;padding:0 10px;border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
+.adm .tabs{overflow-x:auto}.adm .tabs a{flex:none}.adm .tabs [aria-current]{background:var(--vio);color:#fff}
+.adm-promo-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+@media(min-width:1100px){.cols{grid-template-columns:1fr 1.4fr}}
+@media(max-width:760px){.wrap{padding:16px 12px}.nav{gap:8px}#chat{width:100%;padding-top:env(safe-area-inset-top)}.in .nav nav a,.in .nav nav button{min-width:0;font-size:10px}}
+@media(max-width:360px){.games{grid-template-columns:1fr}.brand{font-size:13px}}
+@media(prefers-reduced-motion:reduce){body::before,.nav::after{animation:none}}
+
+/* игры: колесо, монетка, удобство */
+.games-nav{justify-content:center}.games-nav a{color:var(--text)}
+.stage{perspective:900px}.side{min-width:0}
+.wheel-box{width:min(100%,400px);margin:10px auto 14px}
+#wheel{border:12px solid #b8820f;box-shadow:0 0 0 4px #ffe29a,0 18px 45px #0009,inset 0 0 30px #0007}
+#wheel span{font-size:clamp(18px,5vw,26px);color:#fff;text-shadow:0 2px 4px #000a;padding-top:8%}
+.bulbs{position:absolute;inset:0;z-index:1;pointer-events:none}.bulbs u{position:absolute;inset:0}
+.bulbs u::before{content:"";position:absolute;top:2px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:#fff6c9;box-shadow:0 0 9px 3px #ffd166;animation:blink .8s infinite alternate}.bulbs u:nth-child(even)::before{animation-delay:-.8s}
+.hub{position:absolute;z-index:1;top:50%;left:50%;translate:-50% -50%;width:21%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:32px;color:#7a4b00;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc53d 55%,#a86d00);box-shadow:0 4px 14px #000a}
+.pointer{top:-12px;filter:drop-shadow(0 4px 4px #000a);border-top-color:#ffe29a;border-top-width:36px}
+#coin{position:relative;background:none;border:0;transform-style:preserve-3d;margin:24px auto}
+#coin i{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:900 72px system-ui;color:#fff;border:11px solid var(--gold);box-shadow:inset 0 0 0 4px #0003,inset 0 0 30px #0006;background:radial-gradient(circle at 35% 30%,#ff6b73,#b3122a);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#coin i+i{background:radial-gradient(circle at 35% 30%,#4fd58a,#0b6b3a);transform:rotateY(180deg)}
+.chips button{min-height:44px}.play .wide,#c-btn{min-height:58px;font-size:19px}.sides span{text-align:center;padding:16px}
+#c-form .chips{width:100%;margin:0}
+@media(min-width:860px){.stage:has(.play){max-width:920px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}}
+@media(max-width:760px){.games-nav a{flex:1;text-align:center;padding:10px 4px}.stage{padding:14px}.wheel-box{width:min(100%,330px)}}
+body{min-height:100vh;background-attachment:fixed}
+@media(max-width:760px){#coin.huge{width:136px;height:136px;margin:6px auto 12px}#coin i{font-size:56px}.result{margin:8px 0}.chips{gap:6px}}

@@ -14,7 +14,7 @@ async function api(url,data){
   if(data){data=new URLSearchParams(data);data.set('_csrf',csrf);o.method='POST';o.body=data}
   const r=await fetch(url,o);let d;
   try{d=await r.json()}catch{throw Error('Обнови страницу и попробуй снова')}
-  if(!r.ok)throw Error(d.message||d.error||'Ошибка');return d;
+  if(!r.ok)throw Object.assign(Error(d.message||d.error||'Ошибка'),{seq:d.seq});return d;
 }
 document.addEventListener('submit',e=>{const q=e.submitter?.dataset.confirm||e.target.dataset.confirm;if(q&&!confirm(q))e.preventDefault()});
 document.querySelectorAll('.adm table').forEach(t=>{const h=[...t.querySelectorAll('th')].map(x=>x.textContent);t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.label=h[i]))});
@@ -33,7 +33,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-close]')||e.target===dlg)dlg.close();
 });
 gift.onsubmit=async e=>{e.preventDefault();const b=gift.querySelector('button');b.disabled=true;
-  try{const d=await api('/chat/gift',{recipient:target,amount:gift.amount.value});$('#p-note').textContent=d.message;gift.reset()}catch(x){$('#p-note').textContent=x.message}b.disabled=false};
+  try{const d=await api('/chat/gift',{recipient:target,amount:gift.amount.value});$('#p-note').textContent=d.message;setBal(d.balance);gift.reset()}catch(x){$('#p-note').textContent=x.message}b.disabled=false};
 // чат
 const chat=$('#chat'),list=$('#chat-list');let last=0,loading=false;
 const add=m=>{if(m.id<=last)return;last=m.id;list.insertAdjacentHTML('beforeend',`<div class="msg"><button class="link" data-player="${esc(m.username)}">${esc(m.username)}</button>${m.is_admin?' · админ':''}<div>${esc(m.message)}</div></div>`);while(list.children.length>100)list.firstChild.remove();list.scrollTop=list.scrollHeight};
@@ -45,18 +45,22 @@ setInterval(poll,4000);
 setInterval(async()=>{if(!document.hidden)try{$('#online-count').textContent=(await api('/online-ping')).online}catch{}},60000);
 // колесо и монетка
 const form=$('form[data-game]');
-document.querySelectorAll('.chips').forEach(box=>[10,100,500,1000].forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=v;b.onclick=()=>form.stake.value=v;box.append(b)}));
+document.querySelectorAll('.chips').forEach(box=>{const inp=box.closest('form').stake;
+  [['10',()=>10],['100',()=>100],['500',()=>500],['1000',()=>1000],['Мин',()=>1],['½',v=>v/2],['×2',v=>v*2],['Всё',()=>+$('[data-balance]').textContent.replace(/\D/g,'')]].forEach(([name,f])=>{
+    const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>inp.value=Math.max(1,Math.min(+inp.max,Math.floor(f(+inp.value||0))));box.append(b)})});
 if(form){let angle=0;const fast=$('#fast');
   try{if(fast){fast.checked=localStorage.fast==='1';fast.onchange=()=>localStorage.fast=fast.checked?'1':'0'}}catch{}
   form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('.wide'),out=$('#result'),data=new FormData(form);btn.disabled=true;out.textContent='…';
     try{const d=await api(form.dataset.game,data),coin=$('#coin'),wheel=$('#wheel');
-      let ms=900;
+      form.seq.value=d.seq;
+      let ms=1500;
       if(wheel){const ids=wheel.dataset.ids.split(',');if(ids[d.index]!==String(d.id)){setBal(d.balance);alert(d.message+'. Колесо изменилось, обновляю.');location.reload();return}
         ms=fast.checked?1200:3500;const to=360-(d.index+.5)*360/wheel.dataset.n;const next=angle-angle%360+360*5+to;
         wheel.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${next}deg)`}],{duration:ms,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'});angle=next}
-      else coin.classList.add('flip');
-      setTimeout(()=>{if(coin){coin.className='coin huge '+(d.side==='green'?'green':'')}out.textContent=d.message;setBal(d.balance);btn.disabled=false;pop(out);const win=coin?d.message.startsWith('Победа'):parseFloat(d.message.slice(1))>1;out.classList.toggle('good',win);if(win)burst(out)},ms);
-    }catch(x){out.textContent=x.message;btn.disabled=false}};
+      else{const end=Math.ceil(angle/360)*360+1800+(d.side==='green'?180:0);
+        coin.animate([{transform:`rotateY(${angle}deg) scale(1)`},{transform:`rotateY(${(angle+end)/2}deg) scale(1.18)`},{transform:`rotateY(${end}deg) scale(1)`}],{duration:ms,easing:'cubic-bezier(.3,.5,.3,1)',fill:'forwards'});angle=end}
+      setTimeout(()=>{out.textContent=d.message;setBal(d.balance);btn.disabled=false;pop(out);const win=coin?d.message.startsWith('Победа'):parseFloat(d.message.slice(1))>1;out.classList.toggle('good',win);if(win)burst(out)},ms);
+    }catch(x){if(x.seq!=null)form.seq.value=x.seq;out.textContent=x.message;btn.disabled=false}};
 }
 // crash
 if($('#crash')){
@@ -65,8 +69,13 @@ if($('#crash')){
   const shown={};
   function paint(sel,items){const h=items.map(row).join('')||'<p class="muted">Пока пусто</p>';if(shown[sel]!==h){shown[sel]=h;$(sel).innerHTML=h}}
   async function load(){if(busy||document.hidden)return;busy=true;
-    try{st=await api('/crash/state');offset=st.now-Date.now()/1000;setBal(st.balance);
+    try{const t0=Date.now(),d=await api('/crash/state');offset=d.now-(t0+Date.now())/2000;
+      if(d.round&&d.round.id<=dead){busy=false;return}st=d;if(st.round)wait(st.round.id);setBal(st.balance);
       paint('#c-bets',st.bets);paint('#c-history',st.history);$('#c-count').textContent=st.bets.length||'';}catch(x){status.textContent=x.message}busy=false}
+  let dead=0,waiting=false;
+  async function wait(id){if(waiting||document.hidden)return;waiting=true;
+    try{const d=await api('/crash/wait/'+id);if(d.crashed){dead=id;st.round=st.mine=null;st.last={id,crash_at:d.crash_at};load()}
+      else if(d.busy)await new Promise(r=>setTimeout(r,3000))}catch{await new Promise(r=>setTimeout(r,3000))}waiting=false}
   const screen=$('#c-screen'),plane=$('#plane'),trail=$('#c-trail');let flying=null;
   function boom(){plane.classList.add('broken');if(calm)return;
     const f=document.createElement('div');f.id='flash';f.innerHTML='<b>КРАШ!</b>';document.body.append(f);setTimeout(()=>f.remove(),1400);
@@ -88,7 +97,7 @@ if($('#crash')){
     const cash=run&&m&&m.status==='playing';
     const label=cash?'Забрать '+num(Math.floor(m.stake*Math.exp((now-r.started_at)*.16)))+' ₽':run?'Ждём следующий раунд':m?'Ставка принята':'Поставить';
     if(btn.textContent!==label)btn.textContent=label;
-    btn.disabled=pending||(!cash&&!!(run||m));cf.stake.hidden=!!(r&&(run||m));}
+    btn.disabled=pending||(!cash&&!!(run||m));cf.stake.hidden=cf.querySelector('.chips').hidden=!!(r&&(run||m));}
   cf.onsubmit=async e=>{e.preventDefault();if(pending)return;pending=true;const cash=st?.round&&st.mine?.status==='playing'&&Date.now()/1000+offset>=st.round.started_at;
     try{note=(await api(cash?'/crash/cashout':'/crash/bet',cash?{}:{stake:cf.stake.value})).message;if(cash)burst(btn)}catch(x){note=x.message}
     while(busy)await new Promise(r=>setTimeout(r,50));await load();pending=false;setTimeout(()=>note='',2500)};
