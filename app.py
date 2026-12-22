@@ -687,6 +687,8 @@ CSS += r"""
 """
 CSS += '\n/* Unified purple / black theme */\n:root{color-scheme:dark;--accent:#a855f7;--accent2:#7e22ce}\nhtml,body{background:#07050b!important;color:#f5efff!important}\nbody{background-image:radial-gradient(ellipse at 12% 0%,#35104f55,transparent 42%),radial-gradient(ellipse at 88% 18%,#24104444,transparent 38%)!important}\n.wrap{color:#f5efff}\n.panel,.card,.home-panel,.adm-card,.dash-hero,.site-chat,.player-profile,.crash-bets,.crash-history,.crash-screen,.game-card,.nav,.account-chip{background-color:#120d1b!important;border-color:#563477!important;color:#f5efff}\n.nav,.site-chat-head,.adm-topbar,.mobile-bottom-nav{background:#100b18!important;border-color:#563477!important}\na{color:#d8b4fe}\nbutton,.btn,.adm-btn,.crash-controls button,.crash-start-form button,.site-chat-form button,.player-profile-gift button{background:linear-gradient(135deg,#7e22ce,#4c1d95)!important;color:#fff!important;border:1px solid #a855f7!important;box-shadow:0 5px 18px #7e22ce33}\nbutton:hover,.btn:hover,.adm-btn:hover{filter:brightness(1.16)}\ninput,textarea,select,.field{background:#09070e!important;color:#f5efff!important;border:1px solid #68428b!important}\n.flash{background:#241333!important;border-color:#a855f7!important;color:#f5eaff!important}\n.mobile-nav-item{color:#e9d5ff!important}\n.online-dot{background:#a855f7!important;box-shadow:0 0 10px #a855f7!important}\n.crash-live,.crash-multiplier,.crash-state-playing,.crash-rocket{color:#d8b4fe!important}\n.crash-screen{background:linear-gradient(180deg,#160d22,#08060d)!important;border-color:#70439a!important}\n.crash-grid{background-image:linear-gradient(#75439a33 1px,transparent 1px),linear-gradient(90deg,#75439a33 1px,transparent 1px)!important}\n#crash-line{stroke:#c084fc!important;filter:drop-shadow(0 0 8px #a855f7)!important}\n#crash-area{fill:#a855f722!important}\n.crash-bet-row,.crash-history-row{background:#1b1028!important;border-color:#563477!important}\n.crash-state-won,.crash-state-lost,.recent-positive,.recent-negative{color:#d8b4fe!important}\n.player-profile-balance{background:#1b1028!important;border-color:#70439a!important}\n@media(max-width:720px){.mobile-bottom-nav{background:#100b18!important;border-top:1px solid #70439a!important}}\n'
 
+CSS += '\n/* Admin panel: purple-black control room */\n.admin-head,.admin-panel,.admin-section,.admin-card,.admin-stat,.admin-table-wrap{\n background:linear-gradient(145deg,#191024,#0b0811)!important;\n border:1px solid #633b86!important;color:#f5eaff!important;\n border-radius:18px!important;box-shadow:0 12px 32px #0007,0 0 22px #7026a522!important\n}\n.admin-head{padding:20px!important}\n.admin-mark{background:linear-gradient(145deg,#7e22ce,#3b0764)!important;box-shadow:0 0 24px #a855f755!important}\n.admin-panel h1,.admin-panel h2,.admin-head h1{color:#f3e8ff!important}\n.admin-panel input,.admin-panel select,.admin-panel textarea{background:#09060e!important;color:#f5eaff!important;border:1px solid #71449a!important;border-radius:10px!important}\n.admin-panel button,.admin-panel .btn,.admin-head .btn{background:linear-gradient(130deg,#7e22ce,#4c1d95)!important;color:white!important;border:1px solid #a855f7!important;border-radius:11px!important}\n.admin-panel table{width:100%;border-collapse:collapse}\n.admin-panel th{background:#28143a!important;color:#e9d5ff!important}\n.admin-panel td,.admin-panel th{border-bottom:1px solid #593675!important;padding:10px!important}\n.admin-panel tr:hover td{background:#21132e!important}\n'
+
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a><a href="/leaderboard">Топ игроков</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="/profile-view/{{user['id']}}">Профиль</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat is-collapsed"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}{% if user %}<div id="player-profile-backdrop" class="player-profile-backdrop" role="dialog" aria-modal="true" aria-label="Профиль игрока"><section class="player-profile"><div class="player-profile-head"><h2 id="player-profile-name">Профиль игрока</h2><button class="player-profile-close" id="player-profile-close" type="button">×</button></div><div id="player-profile-content"><p class="muted">Загрузка профиля…</p></div><form id="player-profile-gift" class="player-profile-gift"><input type="number" name="amount" min="1" max="1000000" step="1" placeholder="Сумма подарка, ₽" required><button type="submit">Подарить</button></form><p class="player-profile-note" id="player-profile-note">Подарок спишется с твоего баланса и поступит игроку.</p><form method="post" action="/logout" style="margin-top:16px"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button type="submit" class="adm-btn adm-btn-danger" style="width:100%">Выйти из аккаунта</button></form></section></div><script>
 (()=>{const modal=document.getElementById('player-profile-backdrop'),content=document.getElementById('player-profile-content'),title=document.getElementById('player-profile-name'),gift=document.getElementById('player-profile-gift'),note=document.getElementById('player-profile-note');let target='';
 window.openPlayerProfile=async username=>{target=username;modal.classList.add('open');title.textContent=username;content.innerHTML='<p class="muted">Загрузка профиля…</p>';gift.style.display=username==={{user['username']|tojson}}?'none':'flex';note.textContent='Подарок спишется с твоего баланса и поступит игроку.';try{const r=await fetch('/profile/'+encodeURIComponent(username),{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Профиль не найден');title.textContent=d.username;content.innerHTML='<div class="player-profile-balance"><small>БАЛАНС ИГРОКА</small><strong>'+Number(d.balance).toLocaleString('ru-RU')+' ₽</strong><small>В игре с '+d.joined+'</small></div><b>История игр</b><div class="player-profile-history">'+(d.games.length?d.games.map(g=>'<div class="player-profile-game"><div><b>'+g.title+'</b><small>'+g.detail+' · '+g.date+'</small></div><strong style="color:'+(g.positive?'#83baff':'#ff8296')+'">'+g.result+'</strong></div>').join(''):'<p class="muted">Пока нет сыгранных игр.</p>')+'</div>';}catch(e){content.textContent=e.message;gift.style.display='none';}};
@@ -775,7 +777,12 @@ def player_profile_view(user_id):
     return page(render_template_string("""
       <section class="panel" style="max-width:760px;margin:auto">
         <p><a href="/leaderboard">← К таблице лидеров</a></p>
-        <h1>Профиль игрока: {{ player['username'] }}</h1>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <h1>Профиль игрока: {{ player['username'] }}</h1>
+          {% if session.get('user_id') == player['id'] %}
+            <a class="btn" href="/logout" style="display:inline-flex;padding:10px 16px;border-radius:12px">Выйти из профиля</a>
+          {% endif %}
+        </div>
         <div class="adm-card" style="margin:16px 0;padding:18px">
           <small>БАЛАНС ИГРОКА</small>
           <h2>{{ '{:,}'.format(player['balance']).replace(',', ' ') }} ₽</h2>
@@ -1094,7 +1101,7 @@ function startSmoothCountdown(serverStartedAt,serverNow){
  countdownFrameId=requestAnimationFrame(tick);
 }
 if(roundStatus==='waiting'&&started!==null)startSmoothCountdown(Number(started),null);
-refreshShared();const pollId=setInterval(refreshShared,1000);
+refreshShared();const pollId=setInterval(refreshShared,500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(countdownStartedAt!==null)startSmoothCountdown(countdownStartedAt,Date.now()/1000+serverClockOffset);refreshShared();}});
 function draw(){if(ended)return;const elapsed=Math.max(0,Date.now()/1000-started),v=Math.min(crashAt,Math.exp(elapsed*.16)),x=Math.min(690,elapsed*28),y=245-Math.log(v)*38,d='M0 250 Q '+(x*.42)+' '+(245-Math.log(v)*8)+' '+x+' '+Math.max(12,y);mult.textContent=v.toFixed(2)+'x';line.setAttribute('d',d);area.setAttribute('d',d+' L '+x+' 260 L 0 260 Z');rocket.style.left=Math.min(94,x/7)+'%';rocket.style.bottom=Math.max(6,Math.min(83,(250-y)/2.6))+'%';if(v>=crashAt){ended=true;status.textContent='КРАШ!';status.classList.add('crashed');document.getElementById('crash-screen').classList.add('crash-hit');document.querySelector('.crash-panel').classList.add('crash-page-hit');mult.textContent='CRASH';if(cash)cash.disabled=true;setTimeout(()=>location.reload(),1800);return;}requestAnimationFrame(draw);}if(roundStatus==='running')draw();
 if(cash)cash.addEventListener('click',()=>{if(ended)return;ended=true;cash.disabled=true;document.getElementById('crash-cashout-form').submit();});
@@ -1157,7 +1164,7 @@ def wheel():
           {% endfor %}
         </div>
         <div class="wheel-result" id="wheel-result" aria-live="polite">{% if revealed_result %}Выпало {{revealed_result.label}} · выплата {{revealed_result.payout}} ₽{% elif spin_result %}Колесо вращается…{% else %}Выбери ставку и крути!{% endif %}</div>
-        <button type="button" class="secondary" id="speed-up" style="margin:0 auto 14px">⚡ Ускорить вращение</button>
+        <button type="button" class="secondary" id="speed-up" aria-pressed="false" style="margin:0 auto 14px">⚡ Ускорение выключено — нажми до запуска</button>
         <form method="post" action="/spin" id="wheel-form">
           <input type="hidden" name="_csrf" value="{{csrf_token()}}">
           <label for="stake">Твоя ставка, ₽</label>
@@ -1187,40 +1194,24 @@ def wheel():
       if (!wheel || !data || !data.label) return;
 
       let animation = null;
-      let accelerated = false;
+      let accelerated = sessionStorage.getItem('wheel_fast_mode') === '1';
       let finished = false;
+      if (speed) {
+        speed.setAttribute('aria-pressed', accelerated ? 'true' : 'false');
+        speed.textContent = accelerated ? '⚡ Ускорение включено ×2.8' : '⚡ Ускорение выключено — нажми до запуска';
+        speed.addEventListener('click', () => {
+          accelerated = !accelerated;
+          sessionStorage.setItem('wheel_fast_mode', accelerated ? '1' : '0');
+          speed.setAttribute('aria-pressed', accelerated ? 'true' : 'false');
+          speed.textContent = accelerated ? '⚡ Ускорение включено ×2.8' : '⚡ Ускорение выключено — нажми до запуска';
+        });
+      }
       const sectorCount = Math.max(1, {{ prizes|length }});
       const sectorSize = 360 / sectorCount;
       const selectedCenter = (Number(data.index) + 0.5) * sectorSize;
       const finalAngle = 360 * 9 + (360 - selectedCenter);
 
       result.textContent = 'Колесо вращается…';
-      if (speed) {
-        speed.disabled = false;
-        speed.textContent = '⚡ Ускорить ×2.8';
-        speed.addEventListener('click', () => {
-          if (finished || accelerated) return;
-          accelerated = true;
-          speed.disabled = true;
-          speed.textContent = '⚡ Ускоряем…';
-          if (animation) {
-            // playbackRate is widely supported; updatePlaybackRate is optional.
-            animation.playbackRate = 2.8;
-            if (typeof animation.updatePlaybackRate === 'function') {
-              try { animation.updatePlaybackRate(2.8); } catch (e) {}
-            }
-          } else {
-            const current = getComputedStyle(wheel).transform;
-            wheel.style.transition = 'none';
-            wheel.style.transform = current;
-            void wheel.offsetWidth;
-            wheel.style.transition = 'transform 1.8s cubic-bezier(.12,.72,.12,1)';
-            wheel.style.transform = 'rotate(' + finalAngle + 'deg)';
-          }
-          speed.textContent = '⚡ Ускорение включено';
-        }, { once: true });
-      }
-
       const finish = () => {
         if (finished) return;
         finished = true;
@@ -1233,7 +1224,7 @@ def wheel():
         try {
           animation = wheel.animate(
             [{ transform: 'rotate(0deg)' }, { transform: 'rotate(' + finalAngle + 'deg)' }],
-            { duration: 9000, easing: 'cubic-bezier(.10,.72,.12,1)', fill: 'forwards' }
+            { duration: accelerated ? 3200 : 6500, easing: 'cubic-bezier(.10,.72,.12,1)', fill: 'forwards' }
           );
           animation.onfinish = finish;
         } catch (e) {
