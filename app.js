@@ -36,7 +36,7 @@ gift.onsubmit=async e=>{e.preventDefault();const b=gift.querySelector('button');
   try{const d=await api('/chat/gift',{recipient:target,amount:gift.amount.value});$('#p-note').textContent=d.message;gift.reset()}catch(x){$('#p-note').textContent=x.message}b.disabled=false};
 // чат
 const chat=$('#chat'),list=$('#chat-list');let last=0,loading=false;
-const add=m=>{if(m.id<=last)return;last=m.id;list.insertAdjacentHTML('beforeend',`<div class="msg"><button class="link" data-player="${esc(m.username)}">${esc(m.username)}</button>${m.is_admin?' · админ':''}<div>${esc(m.message)}</div></div>`);while(list.children.length>100)list.firstChild.remove();list.scrollTop=list.scrollHeight};
+const add=m=>{if(m.id<=last)return;last=m.id;const roleMark=m.role==='moderator'?' <span class="tag moderator">Модератор</span>':(m.is_admin?' <span class="tag admin">Админ</span>':'');list.insertAdjacentHTML('beforeend',`<div class="msg"><button class="link" data-player="${esc(m.username)}">${esc(m.username)}</button>${roleMark}<div>${esc(m.message)}</div></div>`);while(list.children.length>100)list.firstChild.remove();list.scrollTop=list.scrollHeight};
 async function poll(){if(chat.hidden||loading||document.hidden)return;loading=true;try{(await api('/chat/messages?after='+last)).messages.forEach(add)}catch{}loading=false}
 $('#chat-open').onclick=()=>{chat.hidden=!chat.hidden;poll()};$('#chat-close').onclick=()=>chat.hidden=true;
 $('#chat-form').onsubmit=async e=>{e.preventDefault();const i=e.target.message,v=i.value.trim();if(!v)return;i.value='';

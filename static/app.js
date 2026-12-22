@@ -36,7 +36,7 @@ gift.onsubmit=async e=>{e.preventDefault();const b=gift.querySelector('button');
   try{const d=await api('/chat/gift',{recipient:target,amount:gift.amount.value});$('#p-note').textContent=d.message;gift.reset()}catch(x){$('#p-note').textContent=x.message}b.disabled=false};
 // чат
 const chat=$('#chat'),list=$('#chat-list');let last=0,loading=false;
-const add=m=>{if(m.id<=last)return;last=m.id;list.insertAdjacentHTML('beforeend',`<div class="msg"><button class="link" data-player="${esc(m.username)}">${esc(m.username)}</button>${m.is_admin?' · админ':''}<div>${esc(m.message)}</div></div>`);while(list.children.length>100)list.firstChild.remove();list.scrollTop=list.scrollHeight};
+const add=m=>{if(m.id<=last)return;last=m.id;const roleMark=m.role==='moderator'?' <span class="tag moderator">Модератор</span>':(m.is_admin?' <span class="tag admin">Админ</span>':'');list.insertAdjacentHTML('beforeend',`<div class="msg"><button class="link" data-player="${esc(m.username)}">${esc(m.username)}</button>${roleMark}<div>${esc(m.message)}</div></div>`);while(list.children.length>100)list.firstChild.remove();list.scrollTop=list.scrollHeight};
 async function poll(){if(chat.hidden||loading||document.hidden)return;loading=true;try{(await api('/chat/messages?after='+last)).messages.forEach(add)}catch{}loading=false}
 $('#chat-open').onclick=()=>{chat.hidden=!chat.hidden;poll()};$('#chat-close').onclick=()=>chat.hidden=true;
 $('#chat-form').onsubmit=async e=>{e.preventDefault();const i=e.target.message,v=i.value.trim();if(!v)return;i.value='';
@@ -50,6 +50,9 @@ if(form){let angle=0;const fast=$('#fast');
   try{if(fast){fast.checked=localStorage.fast==='1';fast.onchange=()=>localStorage.fast=fast.checked?'1':'0'}}catch{}
   form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('.wide'),out=$('#result'),data=new FormData(form);btn.disabled=true;out.textContent='…';
     try{const d=await api(form.dataset.game,data),coin=$('#coin'),wheel=$('#wheel');
+      // Keep the server-issued play sequence current after every successful spin.
+      const seqInput=form.querySelector('input[name="seq"]');
+      if(seqInput && d.seq!==undefined) seqInput.value=String(d.seq);
       let ms=900;
       if(wheel){const ids=wheel.dataset.ids.split(',');if(ids[d.index]!==String(d.id)){setBal(d.balance);alert(d.message+'. Колесо изменилось, обновляю.');location.reload();return}
         ms=fast.checked?1200:3500;const to=360-(d.index+.5)*360/wheel.dataset.n;const next=angle-angle%360+360*5+to;
@@ -70,22 +73,23 @@ if($('#crash')){
       paint('#c-bets',st.bets);paint('#c-history',st.history);$('#c-count').textContent=st.bets.length||'';}catch(x){status.textContent=x.message}busy=false}
   let dead=0,waiting=false;
   async function wait(id){if(waiting||document.hidden)return;waiting=true;
-    try{const d=await api('/crash/wait/'+id);if(d.crashed){dead=id;if(st){st.round=null;st.mine=null;st.last={id,crash_at:d.crash_at};}boom();load()}
+    try{const d=await api('/crash/wait/'+id);if(d.crashed){dead=id;st.round=st.mine=null;st.last={id,crash_at:d.crash_at};load()}
       else if(d.busy)await new Promise(r=>setTimeout(r,3000))}catch{await new Promise(r=>setTimeout(r,3000))}waiting=false}
-  const screen=$('#c-screen'),plane=$('#crash-orb');let flying=null;
-  function boom(){if(plane)plane.classList.add('burst');if(calm)return;
+  const screen=$('#c-screen'),plane=$('#plane'),trail=$('#c-trail');let flying=null;
+  function boom(){plane.classList.add('broken');if(calm)return;
     const f=document.createElement('div');f.id='flash';f.innerHTML='<b>КРАШ!</b>';document.body.append(f);setTimeout(()=>f.remove(),1400);
     screen.animate([0,-14,12,-9,7,-4,0].map(x=>({transform:`translateX(${x}px)`})),500);burst(plane);navigator.vibrate?.(200)}
   function fly(r,run){
     if(flying&&(!r||r.id!==flying)){flying=null;boom()}
-    if(r){flying=r.id;plane?.classList.remove('burst')}
+    if(r){flying=r.id;plane.classList.remove('broken')}
     screen.classList.toggle('flying',!!run);
     if(!r)return;
     const t=run?Date.now()/1000+offset-r.started_at:0,p=1-Math.exp(-t/6),x=12+p*66,y=84-p*40+(run?Math.sin(t*4)*1.5:0);
-    if(plane){plane.style.left=x+'%';plane.style.top=y+'%';plane.style.setProperty('--tilt',(-4-p*14+Math.sin(t*3)*3)+'deg')}}
+    plane.style.left=x+'%';plane.style.top=y+'%';plane.style.rotate=(-4-p*14+Math.sin(t*3)*3)+'deg';
+    trail.setAttribute('d',run?`M0 100Q${x*.6} 100 ${x} ${y}`:'')}
   function draw(){requestAnimationFrame(draw);if(!st)return;const r=st.round,m=st.mine,now=Date.now()/1000+offset,run=r&&now>=r.started_at;
     const wait=!!r&&!run;screen.classList.toggle('counting',wait);
-    mult.textContent=wait?Math.max(0,r.started_at-now).toFixed(1)+'s':(!r&&st.last?Number(st.last.crash_at).toFixed(2):run?Math.exp((now-r.started_at)*.16):1).toFixed(2)+'x';
+    mult.textContent=wait?Math.max(0,r.started_at-now).toFixed(1):(run?Math.exp((now-r.started_at)*.16):!r&&st.last?st.last.crash_at:1).toFixed(2)+'x';
     $('#c-screen').classList.toggle('crashed',!r&&!!st.last);
     status.textContent=note||(!r?(st.last?'Краш! Сделай ставку на новый раунд':'Сделай первую ставку'):run?'Раунд идёт':'До старта, секунд');
     fly(r,run);
@@ -96,6 +100,6 @@ if($('#crash')){
   cf.onsubmit=async e=>{e.preventDefault();if(pending)return;pending=true;const cash=st?.round&&st.mine?.status==='playing'&&Date.now()/1000+offset>=st.round.started_at;
     try{note=(await api(cash?'/crash/cashout':'/crash/bet',cash?{}:{stake:cf.stake.value})).message;if(cash)burst(btn)}catch(x){note=x.message}
     while(busy)await new Promise(r=>setTimeout(r,50));await load();pending=false;setTimeout(()=>note='',2500)};
-  load();setInterval(load,100);draw();
+  load();setInterval(load,400);draw();
 }
 })();

@@ -119,62 +119,44 @@ select{min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius
 @media(max-width:700px){.nav{position:static}.adm .tabs{top:0}}
 
 
-/* ── Crash: зимний редизайн ───────────────────────────────────────────── */
-.top-garland,.garland,.side-garland,.garland-left,.garland-right{display:none!important}
-.crash-shell{max-width:1280px;margin:18px auto 34px;color:#f5f7ff}
-.crash-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;padding:4px 2px}
-.crash-heading h2{margin:4px 0;font-size:clamp(24px,3vw,34px);letter-spacing:-.7px;color:#fff}
-.crash-heading p{margin:0;color:#aab8d4;font-size:13px}
-.crash-eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;color:#9be7f3}
-.crash-live{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #ffffff20;border-radius:30px;background:#102d3a;color:#c9f8ef;font-size:10px;font-weight:900;letter-spacing:1px}
-.crash-live i{width:7px;height:7px;border-radius:50%;background:#57e6b0;box-shadow:0 0 12px #57e6b0;animation:crash-live-pulse 1.5s infinite}
-@keyframes crash-live-pulse{50%{opacity:.35;box-shadow:0 0 3px #57e6b0}}
-.crash-grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
-.crash-grid .stage,.crash-players{width:100%;max-width:none;margin:0;min-width:0;padding:16px;border:1px solid #ffffff18;border-radius:20px;background:linear-gradient(155deg,#172b43f5,#111b31f5);box-shadow:0 18px 48px #02081766}
-.crash-players{grid-column:1;grid-row:1;position:sticky;top:88px}
-.crash-players h3,.crash-history h3{margin:0;color:#f3f7ff;font-size:15px}
-#c-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:20px;background:#25465b;color:#a9f5e5;font-size:11px}
-#c-bets{max-height:520px;overflow:auto;margin-top:12px}
-#c-bets .line,#c-history .line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 11px;margin:0 0 7px;border:1px solid #ffffff0d;border-radius:12px;background:#ffffff08;color:#e8f0ff;font-size:12px}
-#c-bets .line small,#c-history .line small{display:block;margin-top:3px;color:#9eafc9;font-size:10px}
-#c-bets .line.won,#c-history .line.won{background:#0d493b66;border-color:#3bd69a66;color:#9bf5cb;box-shadow:inset 3px 0 #42dca0}
-#c-bets .line.lost,#c-history .line.lost{background:#54263866;border-color:#f06b8266;color:#ffb0bd;box-shadow:inset 3px 0 #f06b82;animation:none}
-#c-bets .line.playing{background:#243d5c66;border-color:#6ab8e944}
-.crash-main{grid-column:2;grid-row:1}
-.crash-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.crash-chip{display:inline-flex;padding:7px 11px;border:1px solid #79d8ec30;border-radius:20px;background:#183c50;color:#b5eff6;font-size:11px;font-weight:800}
-#c-recent{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-#c-recent:empty{display:none}
-#c-recent span{padding:5px 8px;border-radius:9px;background:#ffffff0b;color:#c9d8ec;font-size:10px}
-.screen#c-screen{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:390px;padding:34px 18px 24px;overflow:hidden;border:1px solid #91dff22b;border-radius:18px;background:radial-gradient(ellipse at 50% 105%,#24618a99,transparent 58%),linear-gradient(145deg,#102b47,#101d36 58%,#1c3150);transition:background .25s}
-.screen#c-screen:before{content:"";position:absolute;inset:0;z-index:0;background-image:radial-gradient(2px 2px at 14% 20%,#fff9,transparent),radial-gradient(2px 2px at 74% 25%,#d7faff,transparent),radial-gradient(1px 1px at 48% 75%,#fff,transparent),radial-gradient(2px 2px at 88% 80%,#fff8,transparent);background-size:190px 160px;animation:crash-sky-drift 14s linear infinite}
-@keyframes crash-sky-drift{to{background-position:190px -160px}}
-#c-chart{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.45}
-#c-screen p,#c-screen .big,.crash-caption{position:relative;z-index:3;text-shadow:0 2px 18px #061426}
-#c-screen p{margin:0 0 9px;color:#b8d5e8;font-size:13px}
-#c-screen .big{margin:0;font-size:clamp(54px,8vw,82px);font-weight:950;letter-spacing:-2px;color:#f4fbff;text-shadow:0 0 26px #8ce8ff55}
-#c-screen.counting .big{color:#bcecff}
-#c-screen.crashed{background:radial-gradient(ellipse at 50% 105%,#56384f99,transparent 60%),linear-gradient(145deg,#202a42,#1a2338 60%,#302b42)}
-#c-screen.crashed .big{color:#ffd4dc;text-shadow:0 0 24px #fa829055}
-.crash-caption{margin-top:5px;color:#90a9c5;font-size:9px;font-weight:900;letter-spacing:2px}
-.crash-orb{position:absolute;z-index:2;left:12%;top:78%;width:48px;height:48px;display:grid;place-items:center;border:1px solid #b5f4ff99;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#a4f3ff 16%,#3aa6d5 44%,#174b86 75%);box-shadow:0 0 18px #77e7ffbb,0 0 50px #48a9ff66;transform:translate(-50%,-50%) rotate(var(--tilt,0deg))}
-.crash-orb:before{content:"";position:absolute;inset:-9px;border:1px solid #a6edff77;border-radius:50%;box-shadow:0 0 14px #76dfff55}
-.crash-orb span{color:#fff;font-size:22px;text-shadow:0 0 12px #fff}
-.crash-orb.burst{animation:crash-orb-burst .45s ease-out forwards}
-@keyframes crash-orb-burst{to{transform:translate(-50%,-50%) scale(2.2);opacity:0;filter:blur(8px)}}
-.crash-snow{position:absolute;inset:-100% 0 0;z-index:2;pointer-events:none;opacity:.45;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 90px 120px,#dff8ff,transparent),radial-gradient(1px 1px at 150px 70px,#fff,transparent);background-size:180px 160px;animation:crash-snowfall 12s linear infinite}
-.crash-snow-b{opacity:.25;background-size:240px 210px;animation-duration:19s;animation-direction:reverse}
-@keyframes crash-snowfall{to{transform:translateY(70%)}}
-.crash-history{margin-top:14px;padding:13px;border:1px solid #ffffff12;border-radius:15px;background:#0b172a88}
-.crash-history-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.crash-history-title span{color:#8da5c0;font-size:10px}
-#c-history{max-height:170px;overflow:auto}
-#c-history:empty:after{content:"Результаты появятся после завершения раунда";display:block;color:#8da5c0;font-size:12px;padding:8px 2px}
-.crash-controls{display:flex;gap:10px;align-items:center;margin-top:14px;padding:12px;border:1px solid #ffffff14;border-radius:15px;background:#0d1a2e}
-.crash-controls input{max-width:180px;min-height:46px;border:1px solid #ffffff20;border-radius:11px;background:#142841;color:#fff;padding:0 12px}
-.crash-controls button{min-height:46px;border-radius:11px;background:linear-gradient(120deg,#1d9e91,#2c76a9);box-shadow:0 7px 20px #1a9c9b30;color:white;font-weight:850}
-#flash{background:#14263acc!important;backdrop-filter:blur(5px)}
-#flash b{color:#d9f9ff!important;text-shadow:0 0 35px #6ddfff}
-@media(min-width:761px){.crash-shell{max-width:1180px}.screen#c-screen{min-height:370px}}
-@media(max-width:760px){.crash-shell{margin:10px auto 24px}.crash-heading{padding:0 4px}.crash-grid{grid-template-columns:minmax(0,1fr);gap:12px}.crash-players{grid-column:1;grid-row:2;position:static}.crash-main{grid-column:1;grid-row:1}.screen#c-screen{min-height:300px}.crash-orb{width:40px;height:40px}.crash-controls input{max-width:125px;min-width:0;flex:1}.crash-history-title span{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.crash-snow,.crash-snow-b,#c-screen:before,.crash-live i{animation:none!important}}
+/* Crash compact layout and restored aircraft */
+.crash-shell{max-width:980px;margin:0 auto}
+.crash-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.crash-heading h2{font-size:clamp(20px,3vw,27px);margin:2px 0}
+.crash-heading p{margin:0;color:var(--muted);font-size:13px}
+.crash-eyebrow,.crash-chip{font-size:11px;font-weight:900;letter-spacing:.12em;color:#c4b5fd}
+.crash-live{font-size:11px;font-weight:800;white-space:nowrap;color:#86efac}
+.crash-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px;box-shadow:0 0 10px #4ade80}
+.crash-grid{grid-template-columns:minmax(0,1fr) 230px;gap:12px}
+.crash-grid .stage{padding:12px;max-width:100%;margin:0}
+.crash-players{padding:12px}
+.crash-main .screen{min-height:210px;height:210px;margin:8px 0 10px;padding:8px 12px}
+.crash-main .screen .big{font-size:clamp(38px,6vw,58px);margin:0}
+.crash-main .screen.counting .big{font-size:clamp(46px,7vw,68px)}
+.crash-topline,.crash-history-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.crash-history-title h3{font-size:14px;margin:0}
+.crash-history-title span,.crash-caption{font-size:10px;color:var(--muted)}
+.crash-controls{margin-top:10px}
+.crash-controls input{max-width:150px;min-height:44px}
+.crash-controls button{min-height:44px}
+.crash-plane{position:absolute;left:15%;top:67%;width:58px;height:36px;z-index:3;transform:translate(-50%,-50%) rotate(-12deg);filter:drop-shadow(0 4px 8px #0009);pointer-events:none}
+.crash-plane svg{width:100%;height:100%;display:block}
+.crash-plane .flame{right:90%;width:17px;height:6px}
+.screen.flying .crash-plane{animation:plane-flight 2.4s ease-in-out infinite alternate}
+@keyframes plane-flight{to{left:78%;top:22%;transform:translate(-50%,-50%) rotate(-18deg)}}
+.crash-plane.broken{animation:plane-fall .8s ease-in forwards!important}
+@keyframes plane-fall{to{transform:translate(100px,160px) rotate(130deg);opacity:0}}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900;vertical-align:middle;background:#334155;color:#e2e8f0}
+.tag.moderator{background:#5b21b6;color:#fff;border:1px solid #c4b5fd}
+.tag.moderator::before{content:"🛡️"}
+.tag.admin{background:#92400e;color:#fff}.tag.owner{background:#9f1239;color:#fff}
+@media(max-width:760px){
+ .crash-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .crash-players{order:2}.crash-main{order:1}
+ .crash-main .screen{height:185px;min-height:185px}
+ .crash-plane{width:48px;height:30px}
+ .crash-controls input{max-width:none;flex:1}
+}
+
+@media(min-width:761px){#plane.crash-plane{width:58px;height:36px}}
+@media(max-width:760px){#plane.crash-plane{width:48px;height:30px}}

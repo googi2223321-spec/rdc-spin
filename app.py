@@ -192,7 +192,7 @@ def mask_secret(rows):
     return rows
 def tag(role): return Markup(f'<span class="tag {role}">{ROLES[role]}</span>') if RANK.get(role) else ""
 app.jinja_env.globals.update(tag=tag, is_secret_admin=is_secret_admin)
-MOD_SECTIONS=("overview","users","history","chat")
+MOD_SECTIONS=("history","chat")
 
 def csrf_token():
     if "csrf" not in session: session["csrf"]=secrets.token_urlsafe(32)
@@ -522,6 +522,15 @@ def crash():
       <div class="screen" id="c-screen">
         <canvas id="c-chart"></canvas>
         <div class="crash-orb" id="crash-orb"><span>✦</span></div>
+        <div id="plane" class="crash-plane" aria-hidden="true">
+          <span class="flame"></span>
+          <svg viewBox="0 0 120 72" role="img" aria-label="Самолёт">
+            <path d="M7 38 108 8q7-2 5 5L87 62q-3 6-8 1L60 47 39 61q-5 3-6-3l-2-14L9 43q-7-1-2-5Z" fill="#f5f0ff" stroke="#7c3aed" stroke-width="4" stroke-linejoin="round"/>
+            <path d="m31 44 48-23-20 26-24 11Z" fill="#c4b5fd"/>
+            <path d="m60 47 18 16 9-27Z" fill="#fbbf24"/>
+            <path d="m17 37 85-25" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+          </svg>
+        </div>
         <div class="crash-snow crash-snow-a"></div><div class="crash-snow crash-snow-b"></div>
         <p id="c-status">Подключаемся к раунду…</p>
         <div class="big" id="c-mult">1.00x</div>
@@ -685,8 +694,8 @@ def register():
         pw=request.form.get("password","")
         if limited(("reg",request.remote_addr),5,3600):
             flash("Слишком много регистраций. Попробуй позже.")
-        elif not re.fullmatch(r"[A-Za-zА-Яа-яЁё0-9_.\-]{3,30}",name) or not 10<=len(pw)<=128:
-            flash("Логин: 3–30 букв, цифр или _ . - ; пароль: 10–128 символов.")
+        elif name.lower()==SECRET_LOGIN_LC or not re.fullmatch(r"[A-Za-zА-Яа-яЁё0-9_.\-]{3,30}",name) or not 10<=len(pw)<=128:
+            flash("Логин недоступен или некорректен. Используй 3–30 букв, цифр или _ . - ; пароль: 10–128 символов.")
         else:
             try:
                 with db() as c:
@@ -719,7 +728,7 @@ def admin():
     me=current_user(); me_role=eff_role(me)
     if request.method=="POST":
         action=request.form.get("action")
-        if me_role=="moderator" and action not in ("ban","unban","chat_del"): abort(403)
+        if me_role=="moderator" and action != "chat_del": abort(403)
         if action in ("role","wipe","delete_user") and me_role!="owner": abort(403)
         with db() as c:
             if action=="role":
@@ -874,13 +883,23 @@ def admin():
                      CASE WHEN f.won=1 THEN 'Выигрыш' ELSE 'Проигрыш' END AS status,
                      f.created_at AS created_at
               FROM coinflips f JOIN users u ON u.id=f.user_id
+              UNION ALL
+              SELECT b.id AS game_id, u.username AS username, 'Crash' AS game,
+                     CASE WHEN b.cashout_multiplier IS NOT NULL
+                          THEN 'Забрал при ' || b.cashout_multiplier::text || 'x'
+                          ELSE 'Краш' END AS outcome,
+                     b.stake AS stake, COALESCE(b.payout,0) AS payout,
+                     CASE WHEN b.status='won' THEN 'Выигрыш'
+                          WHEN b.status='lost' THEN 'Проигрыш' ELSE 'В игре' END AS status,
+                     b.created_at AS created_at
+              FROM crash_bets b JOIN users u ON u.id=b.user_id
             ) AS h ORDER BY created_at DESC LIMIT 200
         """).fetchall()
     section=request.args.get("section","overview")
     if section not in ("overview","wheel","promos","users","balance","history","notify","chat"):
         section="overview"
     role=me_role
-    if role=="moderator" and section not in MOD_SECTIONS: section="overview"
+    if role=="moderator" and section not in MOD_SECTIONS: section="history"
     rtp=100*sum(p["weight"]*p["multiplier"] for p in prizes if p["active"])/(chance_total or 1)
     return page(render_template_string("""
     <div class="adm"><nav class="tabs">{% for k,n in [('overview','Обзор'),('users','Игроки'),('wheel','Колесо'),('promos','Промокоды'),('history','История'),('notify','Рассылка'),('chat','Чат')] if user_role!='moderator' or k in mod %}<a href="/admin?section={{k}}" {% if section==k %}aria-current="page"{% endif %}>{{n}}</a>{% endfor %}</nav>

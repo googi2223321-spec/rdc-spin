@@ -117,3 +117,46 @@ select{min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius
 .adm .tabs a{flex:none;padding:10px 16px;border-radius:10px}.adm .tabs [aria-current]{background:var(--gold);color:#231500}
 .adm-table tbody tr:hover{background:#ffffff08}
 @media(max-width:700px){.nav{position:static}.adm .tabs{top:0}}
+
+
+/* Crash compact layout and restored aircraft */
+.crash-shell{max-width:980px;margin:0 auto}
+.crash-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.crash-heading h2{font-size:clamp(20px,3vw,27px);margin:2px 0}
+.crash-heading p{margin:0;color:var(--muted);font-size:13px}
+.crash-eyebrow,.crash-chip{font-size:11px;font-weight:900;letter-spacing:.12em;color:#c4b5fd}
+.crash-live{font-size:11px;font-weight:800;white-space:nowrap;color:#86efac}
+.crash-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:6px;box-shadow:0 0 10px #4ade80}
+.crash-grid{grid-template-columns:minmax(0,1fr) 230px;gap:12px}
+.crash-grid .stage{padding:12px;max-width:100%;margin:0}
+.crash-players{padding:12px}
+.crash-main .screen{min-height:210px;height:210px;margin:8px 0 10px;padding:8px 12px}
+.crash-main .screen .big{font-size:clamp(38px,6vw,58px);margin:0}
+.crash-main .screen.counting .big{font-size:clamp(46px,7vw,68px)}
+.crash-topline,.crash-history-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.crash-history-title h3{font-size:14px;margin:0}
+.crash-history-title span,.crash-caption{font-size:10px;color:var(--muted)}
+.crash-controls{margin-top:10px}
+.crash-controls input{max-width:150px;min-height:44px}
+.crash-controls button{min-height:44px}
+.crash-plane{position:absolute;left:15%;top:67%;width:58px;height:36px;z-index:3;transform:translate(-50%,-50%) rotate(-12deg);filter:drop-shadow(0 4px 8px #0009);pointer-events:none}
+.crash-plane svg{width:100%;height:100%;display:block}
+.crash-plane .flame{right:90%;width:17px;height:6px}
+.screen.flying .crash-plane{animation:plane-flight 2.4s ease-in-out infinite alternate}
+@keyframes plane-flight{to{left:78%;top:22%;transform:translate(-50%,-50%) rotate(-18deg)}}
+.crash-plane.broken{animation:plane-fall .8s ease-in forwards!important}
+@keyframes plane-fall{to{transform:translate(100px,160px) rotate(130deg);opacity:0}}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:900;vertical-align:middle;background:#334155;color:#e2e8f0}
+.tag.moderator{background:#5b21b6;color:#fff;border:1px solid #c4b5fd}
+.tag.moderator::before{content:"🛡️"}
+.tag.admin{background:#92400e;color:#fff}.tag.owner{background:#9f1239;color:#fff}
+@media(max-width:760px){
+ .crash-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .crash-players{order:2}.crash-main{order:1}
+ .crash-main .screen{height:185px;min-height:185px}
+ .crash-plane{width:48px;height:30px}
+ .crash-controls input{max-width:none;flex:1}
+}
+
+@media(min-width:761px){#plane.crash-plane{width:58px;height:36px}}
+@media(max-width:760px){#plane.crash-plane{width:48px;height:30px}}
