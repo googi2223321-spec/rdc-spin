@@ -252,7 +252,7 @@ def admin_required(fn):
         return fn(*a,**k)
     return w
 
-BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#07142b"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}><div class="edge-garland edge-left" aria-hidden="true"></div><div class="edge-garland edge-right" aria-hidden="true"></div>
+BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="csrf" content="{{csrf_token()}}"><meta name="theme-color" content="#07142b"><title>{{title}}</title><link rel="icon" href="{{asset('favicon.png')}}"><link rel="stylesheet" href="{{asset('app.css')}}"><script src="{{asset('app.js')}}" defer></script></head><body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}><div class="top-garland" aria-hidden="true"></div>
 <header class="nav"><a class="brand" href="/">🎄 RADMAIL <b>SPIN</b></a>{% if user %}<nav>
 {% set p=request.path %}{% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль')] %}<a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="{{icon}}"/></svg>{{name}}{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>{% endfor %}
 <button type="button" id="chat-open"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4z"/></svg>Чат</button>{% if user['role']!='user' %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Админ</a>{% endif %}</nav>
@@ -480,9 +480,9 @@ def crash_round_state(c):
 @login_required
 def crash():
     return page(render_template_string("""
-<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 100 60"><path fill="#77d9ff" d="M8 30 1 12l8-2 24 18zM49 28 38 7l10-1 24 22z"/><path fill="#f7fbff" d="M5 33q8-10 26-10h48q16 0 19 8-8 9-25 8H23q-12 0-18-6z"/><path fill="#3e73d8" d="M40 36 24 56h12l27-19z"/><path fill="#ff647f" d="m8 31-7-8 3 13z"/><path fill="#16376c" d="M66 26h7v5h-7zm-13 0h7v5h-7zm-13 0h7v5h-7z"/><path fill="#ffc95c" d="m83 29 13 2-13 3z"/></svg>{% endset %}<div id="c-recent" aria-label="Прошлые коэффициенты"></div><div class="screen" id="c-screen"><canvas id="c-chart"></canvas><div id="plane"><i class="flame"></i>{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div>
+<div class="crash-grid"><section class="panel stage" id="crash">{% set jet %}<svg viewBox="0 0 100 60"><path fill="#77d9ff" d="M8 30 1 12l8-2 24 18zM49 28 38 7l10-1 24 22z"/><path fill="#f7fbff" d="M5 33q8-10 26-10h48q16 0 19 8-8 9-25 8H23q-12 0-18-6z"/><path fill="#3e73d8" d="M40 36 24 56h12l27-19z"/><path fill="#ff647f" d="m8 31-7-8 3 13z"/><path fill="#16376c" d="M66 26h7v5h-7zm-13 0h7v5h-7zm-13 0h7v5h-7z"/><path fill="#ffc95c" d="m83 29 13 2-13 3z"/></svg>{% endset %}<div id="c-recent" aria-label="Прошлые коэффициенты"></div><div class="screen" id="c-screen"><canvas id="c-chart"></canvas><div id="plane"><i class="flame"></i>{{jet}}</div><p id="c-status">Загрузка…</p><div class="big" id="c-mult">1.00x</div></div><section class="crash-history"><h3>Последняя игра</h3><div id="c-history"></div></section>
 <form id="c-form" class="row"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form></section>
-<aside class="panel"><h3>Ставки раунда <span id="c-count"></span></h3><div id="c-bets"></div></aside></div><section class="panel"><h3>История</h3><div id="c-history"></div></section>"""),"Crash")
+<aside class="panel"><h3>Активные игроки <span id="c-count"></span></h3><div id="c-bets"></div></aside></div>"""),"Crash")
 
 @app.route("/crash/state")
 @login_required
@@ -492,10 +492,10 @@ def crash_state():
         rnd=crash_round_state(c)
         shown=rnd or c.execute("SELECT id FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1").fetchone()
         bets=c.execute("SELECT b.user_id,b.stake,b.status,b.payout,u.username,u.role FROM crash_bets b JOIN users u ON u.id=b.user_id WHERE b.round_id=? ORDER BY b.id DESC",((rnd or shown)["id"],)).fetchall() if (rnd or shown) else []
-        history=c.execute("SELECT b.stake,b.status,b.payout,u.username,u.role,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.status='crashed' ORDER BY r.id DESC,b.id DESC LIMIT 20").fetchall()
+        history=c.execute("SELECT b.stake,b.status,b.payout,b.cashout_multiplier,u.username,u.role,r.id AS round_id FROM crash_bets b JOIN users u ON u.id=b.user_id JOIN crash_rounds r ON r.id=b.round_id WHERE r.id=(SELECT id FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1) ORDER BY b.id DESC").fetchall()
         last=c.execute("SELECT id,crash_at FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 1").fetchone()
         balance=c.execute("SELECT balance FROM users WHERE id=?",(uid,)).fetchone()["balance"]
-        recent=[x["crash_at"] for x in c.execute("SELECT crash_at FROM crash_rounds WHERE status='crashed' ORDER BY id DESC LIMIT 12").fetchall()]
+        recent=[x["crash_at"] for x in c.execute("SELECT crash_at FROM crash_rounds WHERE status='crashed' AND COALESCE(started_at,0) + ln(crash_at)/0.16 >= ? ORDER BY id DESC LIMIT 10",(time.time()-10,)).fetchall()]
     mine=next((b for b in bets if rnd and b["user_id"]==uid),None)
     # crash_at активного раунда клиенту НЕ отправляется
     return jsonify(now=time.time(),round={k:rnd[k] for k in ("id","status","started_at")} if rnd else None,last=last,recent=recent,balance=balance,

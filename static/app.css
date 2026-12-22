@@ -176,15 +176,26 @@ button,.btn{background:linear-gradient(135deg,#ffe6a0,#f3b53f);color:#281b05;box
 @media(prefers-reduced-motion:reduce){.crash-snow{display:none}}
 
 
-/* Visible holiday garlands: fixed to both viewport edges, above page content. */
-.edge-garland{position:fixed;z-index:60;top:0;bottom:0;width:30px;pointer-events:none;
- background:radial-gradient(circle,#fff7c8 0 2px,#ffd15a 3px 5px,rgba(255,176,43,.22) 6px,transparent 9px) 50% 17px/24px 58px repeat-y;
- filter:drop-shadow(0 0 5px rgba(255,197,75,.65))}
-.edge-garland::before{content:"";position:absolute;inset:0 12px;background:repeating-linear-gradient(172deg,transparent 0 12px,#25865b 13px 15px,transparent 16px 29px)}
-.edge-garland::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 17px,#fff8c9 0 2px,#ffcf58 3px 5px,transparent 7px),radial-gradient(circle at 50% 46px,#d8f6ff 0 2px,#6fdcff 3px 5px,transparent 7px);background-size:24px 58px;animation:garland-glow 1.8s ease-in-out infinite alternate}
-.edge-left{left:0}.edge-right{right:0;transform:scaleX(-1)}
-@keyframes garland-glow{from{opacity:.55}to{opacity:1;filter:drop-shadow(0 0 7px #ffd36b)}}
+/* Horizontal garland at the top and above each window */
+.top-garland{position:fixed;z-index:100;top:0;left:0;right:0;height:34px;pointer-events:none;
+ background:radial-gradient(circle,#fff8cf 0 2px,#ffd15a 3px 5px,transparent 8px) 12px 17px/48px 28px repeat-x;
+ filter:drop-shadow(0 0 6px #ffc54b99)}
+.top-garland::before{content:"";position:absolute;left:0;right:0;top:2px;height:24px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'%3E%3Cpath d='M0 3 Q30 28 60 3 T120 3' fill='none' stroke='%232b925e' stroke-width='3'/%3E%3C/svg%3E") repeat-x}
+.top-garland::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12px 17px,#fff8c9 0 2px,#ffcf58 3px 5px,transparent 7px),radial-gradient(circle at 36px 17px,#e1faff 0 2px,#6fdcff 3px 5px,transparent 7px);background-size:48px 28px;animation:garland-glow 1.8s ease-in-out infinite alternate}
+@keyframes garland-glow{from{opacity:.55}to{opacity:1;filter:drop-shadow(0 0 8px #ffd36b)}}
+.panel,.game,.adm-card,.adm-metric,.adm-quick{position:relative}
+.panel::before,.game::before,.adm-card::before,.adm-metric::before,.adm-quick::before{content:"";position:absolute;z-index:5;pointer-events:none;left:14px;right:14px;top:-9px;height:17px;border-top:2px solid #27875a;border-radius:50% 50% 0 0 / 0 0 100% 100%;background:radial-gradient(circle,#fff4bf 0 2px,#ffc64f 3px 4px,transparent 6px) 0 5px/34px 14px repeat-x;filter:drop-shadow(0 0 5px #ffcf65aa);animation:window-lights 2s ease-in-out infinite alternate}
+@keyframes window-lights{from{opacity:.62}to{opacity:1}}
+@media(max-width:600px){.top-garland{height:27px;background-size:40px 24px}.panel::before,.game::before,.adm-card::before,.adm-metric::before,.adm-quick::before{left:8px;right:8px}}
+@media(prefers-reduced-motion:reduce){.top-garland::after,.panel::before,.game::before,.adm-card::before,.adm-metric::before,.adm-quick::before{animation:none}}
 
+/* Desktop Crash layout: players/bets on the left, flight arena on the right. */
+@media(min-width:761px){
+ .crash-grid{grid-template-columns:320px minmax(0,1fr)}
+ .crash-grid>aside{grid-column:1;grid-row:1}
+ .crash-grid>.stage{grid-column:2;grid-row:1}
+}
 /* Crash arcade flight chart and cool-toned arena */
 #c-screen{position:relative;isolation:isolate;overflow:hidden}
 #c-chart{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
@@ -200,3 +211,28 @@ button,.btn{background:linear-gradient(135deg,#ffe6a0,#f3b53f);color:#281b05;box
 .crash-grid #c-bets .line{border-radius:10px;padding:10px;margin:5px 0}
 @media(max-width:600px){.edge-garland{width:16px}.edge-garland::before{inset:0 6px}#plane{width:40px;height:25px}}
 @media(prefers-reduced-motion:reduce){.edge-garland::after{animation:none}}
+
+/* Crash desktop: wider, taller play arena; compact history is limited to the last 10 seconds. */
+@media(min-width:761px){
+ .crash-grid{grid-template-columns:300px minmax(0,1fr);gap:20px}
+ .crash-grid>.stage{min-width:0;padding:24px}
+ .crash-grid .screen{min-height:clamp(480px,58vh,680px)}
+ .crash-grid>aside{max-height:680px;overflow:auto}
+}
+#c-recent{margin-bottom:12px;min-height:0}
+#c-recent span{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.crash-grid .screen{min-height:270px}}
+
+/* Crash player list and previous-round results */
+.crash-grid>aside h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#c-bets .line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;margin:6px 0;border-radius:11px;background:#ffffff0b;border:1px solid #ffffff12}
+#c-bets .line.won,#c-history .line.won{background:#087d4933;border:1px solid #20d88988;color:#b8ffdc;box-shadow:0 0 12px #16c78422}
+#c-bets .line.lost,#c-history .line.lost{background:#a7193238;border:1px solid #ff536a88;color:#ffd0d6;box-shadow:0 0 12px #ff355522}
+#c-bets .line.playing{background:#ffffff0b;color:var(--text)}
+#c-bets .line b,#c-history .line b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.crash-history{margin:16px 0 18px;padding:14px;border:1px solid #ffffff1c;border-radius:14px;background:#090f25a8}
+.crash-history h3{margin:0 0 10px;font-size:16px}
+#c-history{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;max-height:210px;overflow:auto}
+#c-history .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;margin:0;border-radius:10px}
+#c-history:empty::after{content:'Нет завершённых ставок в последней игре';color:var(--muted);font-size:13px}
+@media(min-width:761px){.crash-grid{grid-template-columns:300px minmax(0,1fr)}.crash-grid>aside{grid-column:1;grid-row:1}.crash-grid>.stage{grid-column:2;grid-row:1}.crash-grid>aside{max-height:680px;overflow:auto}}

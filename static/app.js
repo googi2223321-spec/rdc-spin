@@ -61,16 +61,16 @@ if(form){let angle=0;const fast=$('#fast');
 // crash
 if($('#crash')){
   const btn=$('#c-btn'),mult=$('#c-mult'),status=$('#c-status'),cf=$('#c-form');let st,offset=0,busy=false,pending=false,note='';
-  const row=b=>`<div class="line ${b.status}"><span>${esc(b.username)}${b.round_id?`<small>Раунд ${b.round_id}</small>`:''}</span><b>${b.status==='won'?'+'+num(b.payout):(b.status==='lost'?'−':'')+num(b.stake)} ₽</b></div>`;
+  const row=b=>`<div class="line ${b.status}"><span>${esc(b.username)}</span><b>${b.status==='won'?'+'+num(b.payout)+' ₽ · '+Number(b.cashout_multiplier||0).toFixed(2)+'x':(b.status==='lost'?'−':'')+num(b.stake)+' ₽'}</b></div>`;
   const shown={};
   function paint(sel,items){const h=items.map(row).join('')||'<p class="muted">Пока пусто</p>';if(shown[sel]!==h){shown[sel]=h;$(sel).innerHTML=h}}
   async function load(){if(busy||document.hidden)return;busy=true;
     try{const t0=Date.now(),d=await api('/crash/state');offset=d.now-(t0+Date.now())/2000;
       if(d.round&&d.round.id<=dead){busy=false;return}st=d;if(st.round)wait(st.round.id);setBal(st.balance);
-      paint('#c-bets',st.bets);paint('#c-history',st.history);$('#c-count').textContent=st.bets.length||'';}catch(x){status.textContent=x.message}busy=false}
+      paint('#c-bets',st.bets);$('#c-count').textContent=st.bets.length||'';paint('#c-history',st.history||[]);const recent=(st.recent||[]).map(v=>`<span>${Number(v).toFixed(2)}x</span>`).join('');if($('#c-recent').innerHTML!==recent)$('#c-recent').innerHTML=recent;}catch(x){status.textContent=x.message}busy=false}
   let dead=0,waiting=false;
   async function wait(id){if(waiting||document.hidden)return;waiting=true;
-    try{const d=await api('/crash/wait/'+id);if(d.crashed){dead=id;st.round=st.mine=null;st.last={id,crash_at:d.crash_at};if(flying===id){flying=null;boom(id)}await load()}
+    try{const d=await api('/crash/wait/'+id);if(d.crashed){dead=id;st.round=null;st.mine=null;st.last={id,crash_at:Number(d.crash_at)};mult.textContent=Number(d.crash_at).toFixed(2)+'x';status.textContent='Краш! Сделай ставку на новый раунд';if(flying===id){flying=null;boom(id)}await load()}
       else if(d.busy)await new Promise(r=>setTimeout(r,1200))}catch{await new Promise(r=>setTimeout(r,1200))}waiting=false}
   const screen=$('#c-screen'),plane=$('#plane'),canvas=$('#c-chart');let flying=null,lastSnow=0;
   const ctx=canvas?.getContext('2d');
@@ -104,7 +104,7 @@ if($('#crash')){
     if(run&&!calm&&Date.now()-lastSnow>115){lastSnow=Date.now();const flake=document.createElement('i');flake.className='crash-snow';flake.textContent='❄';flake.style.left=(x-3-Math.random()*5)+'%';flake.style.top=(y+Math.random()*5-2)+'%';flake.style.setProperty('--drift',(Math.random()*46-23)+'px');screen.append(flake);setTimeout(()=>flake.remove(),1500)}}
   function draw(){requestAnimationFrame(draw);if(!st)return;const r=st.round,m=st.mine,now=Date.now()/1000+offset,run=r&&now>=r.started_at;
     const wait=!!r&&!run;screen.classList.toggle('counting',wait);
-    mult.textContent=wait?Math.max(0,r.started_at-now).toFixed(1):(run?Math.exp((now-r.started_at)*.16):!r&&st.last?st.last.crash_at:1).toFixed(2)+'x';
+    mult.textContent=wait?Math.max(0,r.started_at-now).toFixed(1)+'':(run?Math.exp((now-r.started_at)*.16):!r&&st.last?Number(st.last.crash_at):1).toFixed(2)+'x';
     $('#c-screen').classList.toggle('crashed',!r&&!!st.last);
     status.textContent=note||(!r?(st.last?'Краш! Сделай ставку на новый раунд':'Сделай первую ставку'):run?'Раунд идёт':'До старта, секунд');
     fly(r,run);
