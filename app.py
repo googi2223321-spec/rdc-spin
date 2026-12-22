@@ -229,7 +229,7 @@ a{color:#e2c5ff;text-decoration:none;transition:color .18s ease,transform .18s e
 .wrap{position:relative;width:min(1160px,100%);margin:0 auto;padding:30px 24px 42px}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:30px;padding:14px 19px;border:1px solid #65428a80;background:linear-gradient(110deg,#171024ed,#100d1de8);backdrop-filter:blur(18px);border-radius:18px;box-shadow:0 15px 48px #0007,inset 0 1px #ffffff0d}
 .brand{font-weight:950;letter-spacing:2px;font-size:clamp(18px,2.4vw,24px);color:#fff;white-space:nowrap;text-shadow:0 0 25px #b85cff66}.brand b{color:#e08aff;text-shadow:0 0 18px #b34dffb0}
-.navlinks{display:flex;gap:17px;align-items:center;flex-wrap:wrap}.navlinks a{font-size:13px;font-weight:750;color:#d9c9eb}.navlinks a:hover{color:#fff;text-shadow:0 0 12px #d58cff}
+.navlinks{display:flex;gap:17px;align-items:center;flex-wrap:wrap}.navlinks a{font-size:13px;font-weight:750;color:#d9c9eb}.navlinks a:hover{color:#fff;text-shadow:0 0 12px #d58cff}.navlinks a[href="#profile"]{padding:9px 14px;border:1px solid #a855f7;border-radius:11px;background:linear-gradient(120deg,#6b21a8,#a21caf);color:#fff;box-shadow:0 5px 18px #9333ea44}
 .panel{min-width:0;position:relative;overflow:hidden;background:linear-gradient(145deg,#20162ff2,#110d1df5 70%);border:1px solid #54366d;border-radius:24px;padding:clamp(19px,3vw,29px);box-shadow:0 18px 58px #0007,inset 0 1px #ffffff0b}
 .panel:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#d88aff88,transparent)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px}
@@ -273,6 +273,15 @@ hr{border:0;border-top:1px solid #3b2b4d}
 @media(max-width:720px){.wrap{padding:14px 13px 28px}.nav{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px;padding:13px 15px}.navlinks{width:100%;gap:10px 15px}.navlinks a{font-size:13px}.grid{grid-template-columns:1fr;gap:14px}.panel{border-radius:19px;padding:18px}.wheel{width:min(285px,70vw);border-width:7px}.wheel:after{width:70px;height:70px;font-size:40px}.row form{max-width:100%}.row .field{flex:1 1 150px}.table{min-width:480px}}
 @media(max-width:420px){body{font-size:14px}.wrap{padding-left:10px;padding-right:10px}.navlinks{gap:8px 12px}.navlinks a{font-size:12px}.panel{padding:15px}.btn,button{width:100%;padding:12px 14px}.wheel{width:68vw}.balance{font-size:34px}.row{align-items:stretch}.row>button{width:auto}.table td,.table th{padding:9px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+/* RADMAIL SPIN purple desktop/mobile refinement */
+.dashboard-hero{border-color:#8b5cf6!important;box-shadow:0 20px 60px #7e22ce22!important}
+.dash-balance-card{border-color:#8b5cf6!important;background:linear-gradient(135deg,#25133d,#130d20)!important}
+.dash-widget,.dash-game{border-color:#553477!important}
+.dash-game:hover{border-color:#c084fc!important;box-shadow:0 20px 46px #9333ea33!important}
+.account-chip{border-color:#8b5cf6!important;background:#241238!important;color:#f5d0fe!important}
+@media(min-width:900px){.nav{position:sticky;top:12px;z-index:50;min-height:72px}.navlinks{gap:12px}.navlinks a{padding:9px 12px;border-radius:10px}.navlinks a:hover{background:#32164c}.dashboard-hero{padding:30px!important}}
+@media(max-width:720px){.dash-stats{align-items:stretch!important}.dash-profile-link{width:100%;margin-top:8px}.player-profile{max-height:88vh}.navlinks a[href="#profile"]{display:none}}
+
 /* Compact admin workspace with clear sub-sections */
 .admin-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:10px;border:1px solid #ffffff18;border-radius:16px;background:#100d1d}
 .admin-subnav a{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;background:#27203c;color:#eee2ff;text-decoration:none;font-weight:800;font-size:13px;border:1px solid #a77bdc35}
@@ -586,8 +595,8 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 .dash-balance-card strong{display:block;font-size:clamp(29px,4vw,39px);line-height:1.25;color:#8cf0d9;letter-spacing:-1px;margin:3px 0}
 .dash-balance-card strong small{font-size:17px}
 .dash-stat-note{font-size:11px;color:#8ca8ba}
-.dash-profile-link{font-size:12px;font-weight:850;color:#c5f9ee;border:1px solid #4e8d8a;border-radius:11px;padding:11px 14px;background:#0d3440}
-.dash-profile-link b{margin-left:10px;color:#71e6ce}
+.dash-profile-link{display:inline-flex;align-items:center;justify-content:center;gap:12px;font-size:13px;font-weight:900;color:#fff;border:1px solid #c084fc;border-radius:13px;padding:13px 18px;background:linear-gradient(120deg,#7e22ce,#c026d3);box-shadow:0 8px 28px #a855f755;min-height:48px}
+.dash-profile-link b{margin-left:4px;color:#f5d0fe}
 .dash-games-section{margin-top:32px}
 .dash-section-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:15px}
 .dash-section-title h2{margin:5px 0 0;font-size:25px}
@@ -598,9 +607,9 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 .dash-wheel{background:radial-gradient(ellipse at 50% 48%,#673bb02c,transparent 45%),linear-gradient(145deg,#1b2445,#111b31)}
 .dash-coin{background:radial-gradient(ellipse at 50% 48%,#24a98b26,transparent 45%),linear-gradient(145deg,#143b42,#101e30)}
 .dash-game-meta{display:flex;justify-content:space-between;align-items:center;color:#91aabd;font-size:10px;font-weight:950;letter-spacing:1.3px}
-.dash-game-meta b{font-size:20px;color:#75e8d0}
+.dash-game-meta b{font-size:20px;color:#e9a8ff}
 .dash-wheel-visual,.dash-coin-visual{height:190px;display:grid;place-items:center;position:relative;overflow:hidden}
-.dash-wheel-ring{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#67e7d0 0 45deg,#3277a0 45deg 90deg,#9d72ed 90deg 135deg,#234d77 135deg 180deg,#54d7bb 180deg 225deg,#58449b 225deg 270deg,#76a9ed 270deg 315deg,#1a6a72 315deg);border:7px solid #d4fff4;box-shadow:0 0 0 5px #254d67,0 0 42px #58d9c477;animation:dash-wheel-idle 18s linear infinite}
+.dash-wheel-ring{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#c084fc 0 45deg,#3277a0 45deg 90deg,#9d72ed 90deg 135deg,#234d77 135deg 180deg,#d946ef 180deg 225deg,#58449b 225deg 270deg,#76a9ed 270deg 315deg,#1a6a72 315deg);border:7px solid #d4fff4;box-shadow:0 0 0 5px #254d67,0 0 42px #a855f777;animation:dash-wheel-idle 18s linear infinite}
 .dash-wheel-ring:before{content:"";position:absolute;inset:10px;border:1px solid #ffffff99;border-radius:50%}
 .dash-wheel-core{width:53px;height:53px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#31616b,#102b3d);border:3px solid #e1fff7;color:#eafffa;font-size:28px;box-shadow:0 0 18px #fff7}
 .dash-orbit-dot{position:absolute;width:11px;height:11px;border-radius:50%;background:#a7fff0;box-shadow:0 0 20px #8affeb;transform:translate(78px,-62px)}
@@ -612,7 +621,7 @@ hr{border:0;border-top:1px solid #294158}table{color:#dce8f6}input[type=checkbox
 .dash-coin-spark.one{top:32px;left:25%}.dash-coin-spark.two{right:22%;bottom:32px}
 .dash-game-copy{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:auto}
 .dash-game-copy h3{margin:0 0 6px;font-size:19px}.dash-game-copy p{margin:0;color:#9fb4c8;font-size:12px;line-height:1.5;max-width:270px}
-.dash-enter{white-space:nowrap;color:#83ead4;font-size:10px;font-weight:950;letter-spacing:1px}.dash-enter b{font-size:17px;margin-left:4px}
+.dash-enter{white-space:nowrap;color:#e9a8ff;font-size:10px;font-weight:950;letter-spacing:1px}.dash-enter b{font-size:17px;margin-left:4px}
 .dash-bottom-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:17px;margin-top:18px}
 .dash-widget{min-width:0;border:1px solid #2b465e;border-radius:17px;padding:18px;background:linear-gradient(145deg,#142338,#0f1b2b)}
 .dash-widget-heading{display:flex;align-items:center;gap:12px}.dash-widget-heading h3{font-size:17px;margin:3px 0 0}
@@ -661,19 +670,19 @@ CSS += r"""
 .site-chat-head button{border:0;background:#234356;color:white;border-radius:8px;width:28px;height:26px;font-size:17px;cursor:pointer}
 .site-chat-messages{padding:12px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;min-height:0}
 .site-chat-msg{padding:8px 10px;background:#142b3b;border:1px solid #23475a;border-radius:10px;overflow-wrap:anywhere;font-size:12px}
-.site-chat-msg b{display:block;color:#78dfca;font-size:11px;margin-bottom:3px}.chat-nick-gift{border:0;padding:0;background:transparent;color:#78dfca;font:inherit;font-weight:900;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}.chat-nick-gift:hover{color:#fff}.site-chat-msg time{display:block;color:#7895a8;font-size:9px;margin-top:4px}
+.site-chat-msg b{display:block;color:#e9a8ff;font-size:11px;margin-bottom:3px}.chat-nick-gift{border:0;padding:0;background:transparent;color:#e9a8ff;font:inherit;font-weight:900;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}.chat-nick-gift:hover{color:#fff}.site-chat-msg time{display:block;color:#7895a8;font-size:9px;margin-top:4px}
 .site-chat-empty{color:#8daabd;font-size:12px;text-align:center;margin:auto}
 .site-chat-form{display:flex;gap:6px;padding:10px;border-top:1px solid #29485b;background:#102638}
 .site-chat-form input{min-width:0;flex:1;background:#091724;color:white;border:1px solid #31566a;border-radius:9px;padding:10px;font:inherit;font-size:12px}
 .chat-admin-tag{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:5px;background:#7f1d1d;color:#fecaca;font-size:9px;font-weight:900;letter-spacing:.5px;vertical-align:1px}.site-chat-form button{width:38px;border:0;border-radius:9px;background:#39bda8;color:#06231f;font-weight:900;cursor:pointer}
 .site-chat.is-collapsed{height:auto}.site-chat.is-collapsed .site-chat-messages,.site-chat.is-collapsed .site-chat-form{display:none}
 .player-profile-backdrop{position:fixed;inset:0;z-index:1000;background:#020914cc;display:none;align-items:center;justify-content:center;padding:16px}
-.player-profile-backdrop.open{display:flex}.player-profile{width:min(480px,100%);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#102b40,#081725);border:1px solid #3b657b;border-radius:20px;padding:20px;color:#effaff;box-shadow:0 24px 80px #000b}
+.player-profile-backdrop.open{display:flex}.player-profile{width:min(480px,100%);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#241238,#10091d);border:1px solid #9b5acb;border-radius:20px;padding:20px;color:#effaff;box-shadow:0 24px 80px #000b}
 .player-profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.player-profile-head h2{margin:0;font-size:21px}.player-profile-close{border:0;border-radius:9px;background:#25475b;color:white;padding:7px 11px;font-size:18px;cursor:pointer}
-.player-profile-balance{margin:14px 0;padding:14px;border-radius:13px;background:#0a1c2b;border:1px solid #24465b}.player-profile-balance small{display:block;color:#9bb5c7;font-size:10px;letter-spacing:1px}.player-profile-balance strong{font-size:25px;color:#78dfca}
-.player-profile-history{display:flex;flex-direction:column;gap:7px;max-height:250px;overflow:auto;margin-top:12px}.player-profile-game{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;background:#142b3b;font-size:12px}.player-profile-game small{display:block;color:#9bb5c7;margin-top:3px}.player-profile-gift{display:flex;gap:8px;margin-top:15px}.player-profile-gift input{min-width:0;flex:1;background:#071522;color:white;border:1px solid #31566a;border-radius:9px;padding:11px}.player-profile-gift button{border:0;border-radius:9px;padding:0 14px;background:#42c7b1;color:#06231f;font-weight:900;cursor:pointer}.player-profile-note{color:#9bb5c7;font-size:11px;margin:9px 0 0}
+.player-profile-balance{margin:14px 0;padding:14px;border-radius:13px;background:#170d25;border:1px solid #663a85}.player-profile-balance small{display:block;color:#9bb5c7;font-size:10px;letter-spacing:1px}.player-profile-balance strong{font-size:25px;color:#e9a8ff}
+.player-profile-history{display:flex;flex-direction:column;gap:7px;max-height:250px;overflow:auto;margin-top:12px}.player-profile-game{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;background:#211331;border:1px solid #593576;font-size:12px}.player-profile-game small{display:block;color:#9bb5c7;margin-top:3px}.player-profile-gift{display:flex;gap:8px;margin-top:15px}.player-profile-gift input{min-width:0;flex:1;background:#071522;color:white;border:1px solid #31566a;border-radius:9px;padding:11px}.player-profile-gift button{border:0;border-radius:9px;padding:0 14px;background:#42c7b1;color:#06231f;font-weight:900;cursor:pointer}.player-profile-note{color:#9bb5c7;font-size:11px;margin:9px 0 0}
 
-@media(min-width:761px){.wrap{width:calc(100% - 360px);max-width:1100px;margin-left:auto;margin-right:320px;padding-left:24px;padding-right:24px;box-sizing:border-box}.site-chat{width:280px;right:14px;left:auto}.crash-panel{margin-left:0;margin-right:auto}}
+@media(min-width:761px){.wrap{width:min(1320px,calc(100% - 48px));max-width:1320px;margin-left:auto;margin-right:auto;padding-left:24px;padding-right:24px;box-sizing:border-box}.site-chat{width:280px;right:14px;left:auto}.crash-panel{margin-left:0;margin-right:auto}}
 @media(max-width:760px){.site-chat{left:10px;right:10px;bottom:10px;top:auto;transform:none;width:auto;height:270px;max-height:42vh}.site-chat.is-collapsed{width:180px;right:10px;left:auto;bottom:10px}.wrap{margin:0 auto;width:100%}}
 """
 BASE = """<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title or 'RADMAIL SPIN' }}</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=2"><link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2"><style>""" + CSS + """</style></head><body><main class="wrap"><header class="nav"><a class="brand" href="/">RADMAIL <b>SPIN</b></a><div class="navlinks">{% if user %}<span class="account-chip" title="Вы вошли в этот аккаунт на данном устройстве">👤 {{user['username']}}</span><a href="/">Игра</a><a href="/leaderboard">Топ игроков</a>{% if user['is_admin'] %}<a href="/admin">Админ-панель</a>{% endif %}<a href="#profile" onclick="openPlayerProfile({{user['username']|tojson}});return false">Профиль</a>{% else %}<a href="/login">Войти</a><a href="/register">Регистрация</a>{% endif %}</div></header>{% with messages=get_flashed_messages() %}{% for m in messages %}<div class="flash">{{m}}</div>{% endfor %}{% endwith %}{{ body|safe }}<div class="footer">RADMAIL SPIN · виртуальные ₽, без депозитов и вывода денег.</div></main>{% if user %}<aside id="site-chat" class="site-chat is-collapsed"><div class="site-chat-head"><div><b>Общий чат</b><small>Сообщения всех игроков</small></div><button type="button" id="site-chat-toggle" aria-label="Свернуть чат">—</button></div><div id="site-chat-messages" class="site-chat-messages"><p class="site-chat-empty">Загружаем сообщения…</p></div><form id="site-chat-form" class="site-chat-form"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input name="message" maxlength="300" autocomplete="off" placeholder="Написать сообщение…" required><button type="submit">➤</button></form></aside>{% endif %}{% if user %}<div id="player-profile-backdrop" class="player-profile-backdrop" role="dialog" aria-modal="true" aria-label="Профиль игрока"><section class="player-profile"><div class="player-profile-head"><h2 id="player-profile-name">Профиль игрока</h2><button class="player-profile-close" id="player-profile-close" type="button">×</button></div><div id="player-profile-content"><p class="muted">Загрузка профиля…</p></div><form id="player-profile-gift" class="player-profile-gift"><input type="number" name="amount" min="1" max="1000000" step="1" placeholder="Сумма подарка, ₽" required><button type="submit">Подарить</button></form><p class="player-profile-note" id="player-profile-note">Подарок спишется с твоего баланса и поступит игроку.</p><form method="post" action="/logout" style="margin-top:16px"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button type="submit" class="adm-btn adm-btn-danger" style="width:100%">Выйти из аккаунта</button></form></section></div><script>
@@ -707,15 +716,25 @@ def touch_online():
                   (visitor_id,now))
         c.execute("DELETE FROM online_visitors WHERE last_seen<?",(now-180,))
 
+_online_count_cache = {"at": 0, "value": 0}
 def online_count():
-    now=int(time.time())
+    now = int(time.time())
+    if now - _online_count_cache["at"] < 15:
+        return _online_count_cache["value"]
     with db() as c:
-        return c.execute("SELECT COUNT(*) FROM online_visitors WHERE last_seen>=?",(now-70,)).fetchone()["count"]
+        value = c.execute("SELECT COUNT(*) FROM online_visitors WHERE last_seen>=?", (now-70,)).fetchone()["count"]
+    _online_count_cache.update(at=now, value=value)
+    return value
 
 @app.before_request
 def track_online_visitors():
+    # Neon Free may wake from idle; avoid a write on every single request.
     if request.endpoint != "static":
-        touch_online()
+        now = int(time.time())
+        last = int(session.get("online_last_touch", 0) or 0)
+        if now - last >= 30:
+            touch_online()
+            session["online_last_touch"] = now
 
 
 
@@ -871,7 +890,7 @@ def home():
           <strong>{{'{:,}'.format(user['balance']).replace(',',' ')}} <small>₽</small></strong>
           <span class="dash-stat-note">Виртуальные средства аккаунта</span>
         </div>
-        <a class="dash-profile-link" href="/wheel">Перейти к играм <b>↗</b></a>
+        <a class="dash-profile-link" href="#profile" onclick="openPlayerProfile({{user['username']|tojson}});return false">Мой профиль <b>↗</b></a>
       </div>
     </section>
 
@@ -993,7 +1012,7 @@ CRASH_TEMPLATE = r'''
 .crash-layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;align-items:start}
 .crash-bets{border:1px solid #2c5964;border-radius:16px;background:#0b1c2b;padding:15px;min-width:0}
 .crash-bets h3{margin:0 0 12px;font-size:15px}.crash-bet-list{display:flex;flex-direction:column;gap:9px;max-height:390px;overflow:auto}
-.crash-bet-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;background:#142b3b;font-size:12px}
+.crash-bet-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;background:#211331;border:1px solid #593576;font-size:12px}
 .crash-bet-row small{display:block;color:#8da9bb;margin-top:3px}.crash-bet-row strong{white-space:nowrap}
 .crash-state-playing{color:#7af0d2}.crash-state-lost{color:#ff8296}.crash-state-won{color:#83baff}.crash-row-lost{background:#4b1825!important;border:1px solid #d94d68}.crash-row-won{background:#142f55!important;border:1px solid #438bd8}.crash-countdown{position:absolute;z-index:2;top:48%;left:0;right:0;text-align:center;color:#fff;font-size:clamp(34px,7vw,54px);font-weight:950;text-shadow:0 0 20px #58d9c4}.crash-countdown:empty{display:none}
  .crash-history{margin-top:18px;border:1px solid #2c5964;border-radius:17px;background:linear-gradient(145deg,#10283a,#0a1928);padding:16px}
