@@ -63,3 +63,35 @@ dialog{width:min(460px,calc(100% - 24px));max-height:85vh;border:1px solid var(-
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:760px){.adm table,.adm tbody,.adm tr,.adm td{display:block;width:100%}.adm thead{display:none}.adm tr{padding:10px 0;border-bottom:2px solid var(--line)}.adm td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:5px 0;text-align:right}.adm td::before{content:attr(data-label);color:var(--muted);text-align:left}}
+
+/* modern layer */
+body{background:radial-gradient(900px 500px at 15% -5%,#3b2380aa,transparent),radial-gradient(800px 500px at 100% 20%,#0f4c6b77,transparent),var(--bg);background-attachment:fixed}
+.nav{position:sticky;top:0;z-index:20;background:#140f2bd9;backdrop-filter:blur(14px);border-color:#ffffff14}
+.nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}.nav nav :hover>svg{transform:translateY(-3px) scale(1.15)}
+.panel,.adm-card,.adm-metric,.adm-quick{background:linear-gradient(160deg,#2a2158e6,#1b1540e6);border:1px solid #ffffff17;box-shadow:0 16px 40px #0005}
+.panel,.adm-card,.adm-metric,.game{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}.game:nth-child(2){animation-delay:.08s}.game:nth-child(3){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.game{position:relative;overflow:hidden;border:1px solid #ffffff2b;transition:transform .25s,box-shadow .25s}.game:hover{transform:translateY(-6px);box-shadow:0 20px 44px #0008}
+.g-wheel{background:linear-gradient(150deg,#7c3aed,#2e1a78)}.g-coin{background:linear-gradient(150deg,#d9365e,#5b1438)}.g-crash{background:linear-gradient(150deg,#0e9f8a,#0b3550)}
+.game::after,button:not(.link,.ghost)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#fff5 50%,transparent 60%);transform:translateX(-120%);pointer-events:none}
+.game:hover::after,button:not(.link,.ghost):hover::after{transform:translateX(120%);transition:transform .7s}
+button,.btn{position:relative;overflow:hidden}
+.g-wheel img{animation:float 4s ease-in-out infinite}.game .coin{animation:float 3s ease-in-out infinite}@keyframes float{50%{translate:0 -10px;rotate:3deg}}
+.flash,.msg,.line{animation:slide .35s backwards}@keyframes slide{from{opacity:0;transform:translateX(24px)}}
+#chat:not([hidden]){animation:slide .3s}dialog[open]{animation:rise .3s}.good{color:#5ee3a1;text-shadow:0 0 18px #5ee3a188}
+.spark{position:fixed;z-index:60;width:8px;height:12px;border-radius:2px;pointer-events:none}
+.screen{position:relative;overflow:hidden;min-height:300px;justify-content:flex-start;padding-top:8px;background:linear-gradient(#0b1033,#2a1b66);transition:background .2s}
+.screen::before{content:"";position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20px 30px,#fff9,transparent),radial-gradient(1px 1px at 90px 120px,#fff,transparent),radial-gradient(2px 2px at 150px 70px,#fff6,transparent);background-size:180px 160px}
+.screen.flying::before{animation:stars 1.6s linear infinite}@keyframes stars{to{background-position:-180px 160px}}
+.screen p,.screen .big{position:relative;z-index:2;margin:4px 0;text-shadow:0 3px 14px #000}.screen .big{font-size:56px}
+.screen.crashed{background:linear-gradient(#c3122f,#4a0713)}
+.trail{position:absolute;inset:0;width:100%;height:100%}.trail path{fill:none;stroke:var(--gold);stroke-width:3;vector-effect:non-scaling-stroke}
+#plane{position:absolute;left:12%;top:84%;width:92px;height:58px;translate:-50% -50%;z-index:1;filter:drop-shadow(0 6px 10px #0008)}
+#plane svg{position:absolute;inset:0;width:100%;height:100%}#plane svg+svg{display:none}
+.flame{position:absolute;right:92%;top:50%;width:26px;height:8px;border-radius:9px;background:linear-gradient(90deg,transparent,#ffc53d);display:none}.flying .flame{display:block;animation:flame .12s infinite alternate}@keyframes flame{to{width:42px;opacity:.6}}
+#plane.broken svg{display:block;animation:back 1.3s ease-in forwards;clip-path:inset(0 50% 0 0)}#plane.broken svg+svg{animation-name:front;clip-path:inset(0 0 0 50%)}
+@keyframes back{to{transform:translate(-70px,190px) rotate(-220deg);opacity:0}}@keyframes front{to{transform:translate(80px,160px) rotate(170deg);opacity:0}}
+#flash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#e1112fcc;pointer-events:none;animation:flash 1.4s forwards}#flash b{font-size:clamp(56px,16vw,140px);color:#fff;animation:rise .25s}
+@keyframes flash{35%{opacity:.85}to{opacity:0}}
+@media(max-width:760px){.nav{backdrop-filter:none;background:#140f2b}.in .nav nav a,.in .nav nav button{flex:1 1 auto;font-size:10px}.nav em{right:18%}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}

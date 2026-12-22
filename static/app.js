@@ -1,7 +1,14 @@
 (()=>{
 const $=s=>document.querySelector(s),csrf=$('meta[name=csrf]').content,me=document.body.dataset.me;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>Number(v).toLocaleString('ru-RU');
-const setBal=v=>{$('[data-balance]').textContent=num(v)};
+let balRaf,balTo;
+const setBal=v=>{const el=$('[data-balance]');if(balTo===v)return;balTo=v;cancelAnimationFrame(balRaf);const from=+el.textContent.replace(/\D/g,''),t0=performance.now();
+  const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/600));el.textContent=num(Math.round(from+(v-from)*k));if(k<1)balRaf=requestAnimationFrame(step)};balRaf=requestAnimationFrame(step)};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function burst(el){if(calm)return;const r=el.getBoundingClientRect();
+  for(let i=0;i<36;i++){const s=document.createElement('i');s.className='spark';s.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:hsl(${i*37},95%,62%)`;document.body.append(s);
+    const a=Math.random()*6.28,d=60+Math.random()*150;s.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+90}px) rotate(${d*5}deg)`,opacity:0}],{duration:900+Math.random()*500,easing:'cubic-bezier(.15,.6,.4,1)'}).onfinish=()=>s.remove()}}
+const pop=el=>el.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1.12)',opacity:1},{transform:'none'}],350);
 async function api(url,data){
   const o={cache:'no-store'};
   if(data){data=new URLSearchParams(data);data.set('_csrf',csrf);o.method='POST';o.body=data}
@@ -48,7 +55,7 @@ if(form){let angle=0;const fast=$('#fast');
         ms=fast.checked?1200:3500;const to=360-(d.index+.5)*360/wheel.dataset.n;const next=angle-angle%360+360*5+to;
         wheel.animate([{transform:`rotate(${angle}deg)`},{transform:`rotate(${next}deg)`}],{duration:ms,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'});angle=next}
       else coin.classList.add('flip');
-      setTimeout(()=>{if(coin){coin.className='coin huge '+(d.side==='green'?'green':'')}out.textContent=d.message;setBal(d.balance);btn.disabled=false},ms);
+      setTimeout(()=>{if(coin){coin.className='coin huge '+(d.side==='green'?'green':'')}out.textContent=d.message;setBal(d.balance);btn.disabled=false;pop(out);const win=coin?d.message.startsWith('Победа'):parseFloat(d.message.slice(1))>1;out.classList.toggle('good',win);if(win)burst(out)},ms);
     }catch(x){out.textContent=x.message;btn.disabled=false}};
 }
 // crash
@@ -59,16 +66,29 @@ if($('#crash')){
     try{st=await api('/crash/state');offset=st.now-Date.now()/1000;setBal(st.balance);
       $('#c-bets').innerHTML=st.bets.map(row).join('')||'<p class="muted">Пока пусто</p>';
       $('#c-history').innerHTML=st.history.map(row).join('')||'<p class="muted">Пока пусто</p>';}catch(x){status.textContent=x.message}busy=false}
+  const screen=$('#c-screen'),plane=$('#plane'),trail=$('#c-trail');let flying=null;
+  function boom(){plane.classList.add('broken');if(calm)return;
+    const f=document.createElement('div');f.id='flash';f.innerHTML='<b>КРАШ!</b>';document.body.append(f);setTimeout(()=>f.remove(),1400);
+    screen.animate([0,-14,12,-9,7,-4,0].map(x=>({transform:`translateX(${x}px)`})),500);burst(plane);navigator.vibrate?.(200)}
+  function fly(r,run){
+    if(flying&&(!r||r.id!==flying)){flying=null;boom()}
+    if(r){if(run)flying=r.id;plane.classList.remove('broken')}
+    screen.classList.toggle('flying',!!run);
+    if(!r)return;
+    const t=run?Date.now()/1000+offset-r.started_at:0,p=1-Math.exp(-t/6),x=12+p*66,y=84-p*40+(run?Math.sin(t*4)*1.5:0);
+    plane.style.left=x+'%';plane.style.top=y+'%';plane.style.rotate=(-4-p*14+Math.sin(t*3)*3)+'deg';
+    trail.setAttribute('d',run?`M0 100Q${x*.6} 100 ${x} ${y}`:'')}
   function draw(){requestAnimationFrame(draw);if(!st)return;const r=st.round,m=st.mine,now=Date.now()/1000+offset,run=r&&now>=r.started_at;
     mult.textContent=(run?Math.exp((now-r.started_at)*.16):!r&&st.last?st.last.crash_at:1).toFixed(2)+'x';
     $('#c-screen').classList.toggle('crashed',!r&&!!st.last);
     status.textContent=note||(!r?(st.last?'Краш! Сделай ставку на новый раунд':'Сделай первую ставку'):run?'Раунд идёт':'Старт через '+Math.max(0,r.started_at-now).toFixed(1)+' с');
+    fly(r,run);
     const cash=run&&m&&m.status==='playing';
     const label=cash?'Забрать '+num(Math.floor(m.stake*Math.exp((now-r.started_at)*.16)))+' ₽':run?'Ждём следующий раунд':m?'Ставка принята':'Поставить';
     if(btn.textContent!==label)btn.textContent=label;
     btn.disabled=pending||(!cash&&!!(run||m));cf.stake.hidden=!!(r&&(run||m));}
   cf.onsubmit=async e=>{e.preventDefault();if(pending)return;pending=true;const cash=st?.round&&st.mine?.status==='playing'&&Date.now()/1000+offset>=st.round.started_at;
-    try{note=(await api(cash?'/crash/cashout':'/crash/bet',cash?{}:{stake:cf.stake.value})).message}catch(x){note=x.message}
+    try{note=(await api(cash?'/crash/cashout':'/crash/bet',cash?{}:{stake:cf.stake.value})).message;if(cash)burst(btn)}catch(x){note=x.message}
     while(busy)await new Promise(r=>setTimeout(r,50));await load();pending=false;setTimeout(()=>note='',2500)};
   load();setInterval(load,600);draw();
 }
