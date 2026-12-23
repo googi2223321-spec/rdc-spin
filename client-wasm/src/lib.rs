@@ -187,7 +187,7 @@ fn setup_chips() {
             b.set_attribute("type","button").ok();
             text(&b,&amount.to_string());
             let form2=form.clone(); let box2=box_el.clone(); let b2=b.clone();
-            let cb=Closure::<dyn FnMut(Event)>::new(move |_| {
+            let cb=Closure::<dyn FnMut(Event)>::new(move |_event: Event| {
                 if let Ok(Some(stake))=form2.query_selector("[name=stake]") {
                     if let Some(i)=input(&stake){i.set_value(&amount.to_string());}
                 }
@@ -202,7 +202,7 @@ fn setup_chips() {
     }
 }
 fn setup_confirm() {
-    let cb=Closure::<dyn FnMut(Event)>::new(move |e| {
+    let cb=Closure::<dyn FnMut(Event)>::new(move |e: Event| {
         let target=e.target();
         let Some(t)=target.and_then(|v|v.dyn_into::<Element>().ok()) else{return};
         let submitter=e.clone().dyn_into::<web_sys::SubmitEvent>().ok()
@@ -254,7 +254,7 @@ fn setup_fast() {
     if let Some(w)=window() {
         if let Ok(Some(storage))=w.local_storage(){
             fast.set_checked(storage.get_item("fast").ok().flatten().as_deref()==Some("1"));
-            let cb=Closure::<dyn FnMut(Event)>::new(move |e| {
+            let cb=Closure::<dyn FnMut(Event)>::new(move |e: Event| {
                 if let Some(i)=e.target().and_then(|x|x.dyn_into::<HtmlInputElement>().ok()) {
                     if let Some(w)=window(){if let Ok(Some(s))=w.local_storage(){let _=s.set_item("fast",if i.checked(){"1"}else{"0"});}}
                 }
@@ -268,7 +268,7 @@ fn spin_form() {
     let Some(form)=q("form[data-game]").and_then(|e|e.dyn_into::<HtmlFormElement>().ok()) else{return};
     let fast=q("#fast").and_then(|e|input(&e));
     let angle=Rc::new(Cell::new(0.0f64));
-    let cb=Closure::<dyn FnMut(Event)>::new(move |e| {
+    let cb=Closure::<dyn FnMut(Event)>::new(move |e: Event| {
         e.prevent_default();
         let form=form.clone();
         let fast_state=fast.clone();

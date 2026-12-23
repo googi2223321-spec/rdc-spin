@@ -38,12 +38,24 @@ cargo run --release
 1. Создайте базу: **New → Postgres**. Скопируйте **Internal Database URL**. Регион базы и сервиса должен совпадать.
 2. У существующего сервиса откройте **Settings → Build → Source → Edit** и выберите runtime **Rust**. Либо создайте новый **Web Service** с языком Rust.
 3. Укажите команды:
-   - Build Command: `cargo build --release && ./build-wasm.sh`
+   - Build Command: `cargo build --release && ./build-wasm.sh` (важно: на первом деплое не добавляйте `--locked`, потому что после добавления `client-wasm` файл `Cargo.lock` нужно обновить).
    - Start Command: `./target/release/rdc-spin`
 4. В **Environment** добавьте `DATABASE_URL` и `SECRET_KEY`.
 5. Если `Cargo.toml` лежит в подпапке репозитория, укажите её в **Root Directory**.
 
 У бесплатной базы Render ограничен срок жизни, проверьте его в панели.
+
+
+
+### Если Render сообщает `cannot update the lock file ... because --locked was passed`
+
+В **Settings → Build → Build Command** удалите флаг `--locked`. Используйте ровно:
+
+```bash
+cargo build --release && ./build-wasm.sh
+```
+
+В корневом `Cargo.toml` теперь есть workspace с пакетом `client-wasm`, но текущий `Cargo.lock` ещё не содержит зависимости этого нового workspace member. Флаг `--locked` запрещает Cargo обновить lock-файл, поэтому сборка останавливается ещё до компиляции. Без `--locked` Cargo обновит lock-файл в рабочей копии Render и продолжит сборку. Для полностью воспроизводимых последующих сборок обновлённый `Cargo.lock` следует сгенерировать и закоммитить в репозиторий; для этого нужна среда с установленным Rust toolchain.
 
 ## Пополнение баланса
 
