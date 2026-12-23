@@ -174,9 +174,11 @@ fn form_data(form: &HtmlFormElement) -> Result<UrlSearchParams,String> {
         let arr=Array::from(&pair);
         let key=arr.get(0).as_string().unwrap_or_default();
         let value=arr.get(1).as_string().unwrap_or_default();
-        params.append_with_str(&key,&value);
+        call(params.as_ref(), "append", &[JsValue::from_str(&key), JsValue::from_str(&value)])
+            .map_err(|_| "Не удалось подготовить данные формы".to_string())?;
     }
-    params.append_with_str("_csrf",&csrf());
+    call(params.as_ref(), "append", &[JsValue::from_str("_csrf"), JsValue::from_str(&csrf())])
+        .map_err(|_| "Не удалось добавить CSRF-токен".to_string())?;
     Ok(params)
 }
 fn setup_chips() {
@@ -228,7 +230,7 @@ fn setup_table_labels() {
                     if let Ok(cells)=row.query_selector_all("td") {
                         for j in 0..cells.length() {
                             if let Some(cell)=cells.item(j).and_then(|n|n.dyn_into::<Element>().ok()) {
-                                if let Some(label)=labels.get(j){cell.set_attribute("data-label",label).ok();}
+                                if let Some(label)=labels.get(j as usize){cell.set_attribute("data-label",label).ok();}
                             }
                         }
                     }
@@ -268,9 +270,10 @@ fn spin_form() {
     let Some(form)=q("form[data-game]").and_then(|e|e.dyn_into::<HtmlFormElement>().ok()) else{return};
     let fast=q("#fast").and_then(|e|input(&e));
     let angle=Rc::new(Cell::new(0.0f64));
+    let form_for_submit = form.clone();
     let cb=Closure::<dyn FnMut(Event)>::new(move |e: Event| {
         e.prevent_default();
-        let form=form.clone();
+        let form=form_for_submit.clone();
         let fast_state=fast.clone();
         let angle_state=angle.clone();
         let url=form.get_attribute("data-game").unwrap_or_else(||"/spin".into());
