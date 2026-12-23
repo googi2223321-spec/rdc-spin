@@ -36,3 +36,6 @@ RADMAIL SPIN — secret admin + premium UI
 - The account has owner-level access at /admin but appears as a regular player everywhere, including the owner's user list. Its DB row is kept as role 'user' with is_admin=0; no secret_admin column is used.
 - Premium UI polish in static/app.css, refreshed home hero, brand mark and login/register cards.
 No manual database migration is required — init_db() removes the old secret_admin column if it exists.
+
+
+2026-12-23 deployment hotfix: base.html now reads csrf_token as a template variable, avoiding an unresolved MiniJinja function lookup. The Rust page shell supplies an empty placeholder because session-bound CSRF issuance/validation and the state-changing application routes are not yet implemented. Do not treat this staged build as production-ready.

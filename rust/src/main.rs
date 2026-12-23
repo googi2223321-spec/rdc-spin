@@ -44,7 +44,7 @@ async fn health(State(state): State<AppState>) -> Response {
 
 async fn page_shell(State(state): State<AppState>) -> Response {
     let rendered = state.templates.get_template("base.html").and_then(|t| {
-        t.render(context! { title => "RADMAIL SPIN", body => "", user => serde_json::Value::Null, online => 0, request => serde_json::json!({"path": "/"}) })
+        t.render(context! { title => "RADMAIL SPIN", body => "", user => serde_json::Value::Null, online => 0, csrf_token => "", request => serde_json::json!({"path": "/"}) })
     });
     match rendered {
         Ok(html) => ([(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"))], html).into_response(),

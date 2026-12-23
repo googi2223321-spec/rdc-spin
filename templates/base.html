@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="csrf" content="{{csrf_token()}}">
+<meta name="csrf" content="{{csrf_token}}">
 <meta name="theme-color" content="#050916">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="RADMAIL SPIN — виртуальные игры, колесо удачи, монетка и Crash. Новогодний сезон.">
@@ -55,7 +55,7 @@
   <div id="p-body"></div>
   <form id="p-gift" class="row"><input type="number" name="amount" min="1" max="1000000" placeholder="Сумма подарка, ₽" required><button>Подарить</button></form>
   <p id="p-note" class="muted"></p>
-  <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="ghost wide">Выйти из аккаунта</button></form>
+  <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="ghost wide">Выйти из аккаунта</button></form>
 </dialog>
 {% endif %}
 </body>
