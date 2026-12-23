@@ -1,24 +1,18 @@
 # Rust migration status
 
-## Browser logic now implemented in Rust/WASM
-`client-wasm/src/lib.rs` contains the browser application logic:
-- snowfall particles and reduced-motion handling;
-- confirmation handling and responsive admin table labels;
-- online counter polling and API response handling;
-- stake quick-select buttons;
-- fast-spin preference persistence;
-- wheel form submission, CSRF serialization, response parsing, sequence refresh, wheel animation, result display, balance animation, win effects;
-- Telegram Mini App setup: platform classes, colors, viewport sync, ready/expand and viewport event subscriptions.
+## Implemented in Rust
+- Axum HTTP server and static asset serving.
+- SQLx PostgreSQL connection pool and additive creation of the core tables.
+- MiniJinja rendering using the exact original shared `BASE` layout extracted from Flask.
+- `/health` database connectivity check.
+- Existing domain validation and game-math primitives in `rust/src/lib.rs`.
+- Request body cap and HTTP tracing.
 
-## Intentionally unchanged
-- HTML templates and CSS: presentation and markup.
-- Images, icons and WOFF2 fonts: binary visual assets.
-- SQL schema: database schema, not runtime application logic.
-- Telegram's official WebApp SDK remains included as a vendor script. Rust/WASM calls its public API.
-- `static/app.js` is only a bootstrap that loads the generated wasm-bindgen module. `legacy-app.js` and `legacy-tg-miniapp.js` are compatibility fallback copies used only if the WASM bundle is absent or fails to load.
+## Not yet ported
+The original Flask application contains 31 routes and embeds page bodies in Python functions. The current Rust server registers those URLs, but the following behaviors still need full Rust implementations: authentication/session cookies, CSRF, account/profile/settings, chat, online presence, wheel, coinflip, promo/gift, crash, mines, admin, notifications, leaderboard, and Telegram webhook. Endpoints that mutate state currently return 501 to prevent fake success.
 
-## Build and deployment
-Run `./build-wasm.sh` from the repository root and include generated `static/pkg/` in the deployed artifact. The Render build command is `cargo build --release && ./build-wasm.sh`. The WASM bundle is not checked into the source archive; without running the build script the loader intentionally falls back to the original client so the current website remains usable.
+## UI preservation
+All original CSS, JavaScript, images, fonts, and the shared base HTML layout are kept unchanged. Individual page bodies still need extraction into MiniJinja templates before the visual interface can be considered preserved end-to-end.
 
-## Verification limitation
-CSS, images, fonts, and primary page templates were verified unchanged against the uploaded archive. The JS bootstrap and fallback files pass `node --check`. The ZIP passes its integrity check. `cargo`, `rustc`, and `wasm-pack` are not installed/accessible in the execution environment, so Rust compilation, cargo tests, WASM build, database integration tests, and browser/Telegram end-to-end checks could not be run. This source package is not represented as fully build-verified.
+## Production gate
+Do not deploy as a replacement until `cargo test`, `cargo build --release`, PostgreSQL integration tests, authentication/authorization tests, game transaction tests, and browser visual regression checks pass.

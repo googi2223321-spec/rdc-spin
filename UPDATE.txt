@@ -1,0 +1,38 @@
+RADMAIL SPIN — New Year redesign (ветка new-year-redesign)
+
+Крупное обновление интерфейса. Игровая механика и схема БД не менялись;
+в ветку также вошли актуальные исправления из основной ветки: журнал баланса,
+настройки чата и ограничения на изменение колеса.
+
+Что заменить:
+- app.py — обновлённые шаблоны страниц (base, home, wheel, coin, crash, auth, admin).
+- static/app.css — новая дизайн-система, новогодняя тема и адаптив.
+- static/app.js — снег, аккуратные чаты, исправленные chips и обновление seq после раунда.
+- static/fonts/ — новые локальные шрифты Onest и Unbounded (+ лицензии OFL).
+- docs/ — превью для README (необязательно для работы приложения).
+
+Важно:
+- внешние CDN не используются, шрифты раздаются из static/fonts/;
+- мобильная навигация теперь фиксирована внизу, у body добавлен безопасный отступ;
+- прежние данные и настройки окружения остаются совместимыми.
+
+---
+
+RADMAIL SPIN — winter UI and Crash fix
+
+Replace the existing static/app.css and static/app.js with the files in this archive.
+No database migrations or user-data changes are required.
+
+Changes:
+- Winter/New Year visual refresh: snowy night palette, festive glow, refined panels and buttons.
+- Crash plane is smaller on desktop and mobile.
+- Crash animation is triggered directly by the long-poll crash response, rather than waiting for the next state poll.
+- A round guard prevents the crash flash/animation from being triggered twice.
+
+The Flask backend (app.py) does not need to be changed for this update.
+
+RADMAIL SPIN — secret admin + premium UI
+- New hidden admin account: SECRET_ADMIN_LOGIN defaults to Skobka. The existing account gets hidden owner-level rights; its password is kept unless SECRET_ADMIN_PASSWORD (14+ chars) is set. Automatic DB column users.secret_admin.
+- The account has owner-level access at /admin but appears as a regular player everywhere, including the owner's user list. Its DB row is kept as role 'user' with is_admin=0; no secret_admin column is used.
+- Premium UI polish in static/app.css, refreshed home hero, brand mark and login/register cards.
+No manual database migration is required — init_db() removes the old secret_admin column if it exists.

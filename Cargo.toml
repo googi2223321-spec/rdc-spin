@@ -1,23 +1,41 @@
 [package]
-name = "rdc-spin"
-version = "0.1.0"
+name = "radmail-spin"
+version = "1.0.0"
 edition = "2021"
+license = "MIT"
+description = "RADMAIL SPIN Rust application"
+
+[lib]
+name = "radmail_core"
+path = "rust/src/lib.rs"
+
+[[bin]]
+name = "radmail-spin"
+path = "rust/src/main.rs"
 
 [dependencies]
-axum = "0.7"
-axum-extra = { version = "0.9", features = ["cookie-private"] }
-tokio = { version = "1", features = ["full"] }
-tower-http = { version = "0.6", features = ["fs", "compression-gzip"] }
-sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "postgres"] }
-minijinja = { version = "2", features = ["loader"] }
+anyhow = "1"
+argon2 = "0.5"
+axum = { version = "0.7", features = ["form", "json", "macros"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+http = "1"
+minijinja = { version = "2", features = ["builtins", "loader"] }
+once_cell = "1"
+rand = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-scrypt = "0.11"
-rand = "0.8"
-hex = "0.4"
 sha2 = "0.10"
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json", "macros"] }
+tokio = { version = "1", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["fs", "trace", "compression-gzip", "limit", "set-header"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
 
-[workspace]
-members = ["client-wasm"]
-resolver = "2"
-default-members = ["."]
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

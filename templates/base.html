@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="csrf" content="{{csrf}}">
+<meta name="csrf" content="{{csrf_token()}}">
 <meta name="theme-color" content="#050916">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="RADMAIL SPIN — виртуальные игры, колесо удачи. Новогодний сезон.">
+<meta name="description" content="RADMAIL SPIN — виртуальные игры, колесо удачи, монетка и Crash. Новогодний сезон.">
 <title>{{title}}</title>
 <link rel="preload" href="{{asset('fonts/onest-latin.woff2')}}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{asset('fonts/onest-cyrillic.woff2')}}" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="{{asset('favicon.png')}}">
 <link rel="stylesheet" href="{{asset('app.css')}}">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="{{asset('tg-miniapp.js')}}" defer></script>
 <script src="{{asset('app.js')}}" defer></script>
 </head>
 <body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}>
@@ -21,19 +22,41 @@
 <header class="nav">
   <a class="brand" href="/" aria-label="RADMAIL SPIN — на главную"><i class="brand-mark" aria-hidden="true"></i><span>RADMAIL <b>SPIN</b></span></a>
   {% if user %}
+  <nav aria-label="Навигация">
+    {% set p=request.path %}
+    {% for href,icon,name in [('/','M3 11l9-8 9 8v10h-6v-6H9v6H3z','Игры'),('/leaderboard','M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v6M8 20h8','Топ'),('/notifications','M6 17V10a6 6 0 0112 0v7l2 2H4zM10 22h4','Уведомления'),('/profile-view/%d'|format(user['id']),'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0','Профиль'),('/settings','M12 8v8M8 12h8M12 3a9 9 0 100 18 9 9 0 000-18','Настройки')] %}
+    <a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{icon}}"/></svg><span>{{name}}</span>{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>
+    {% endfor %}
+    <button type="button" id="chat-open" aria-label="Открыть чат"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Чат</span></button>
+    {% if user['role']!='user' and not is_secret_admin(user) %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg><span>Админ</span></a>{% endif %}
+  </nav>
   <div class="me">
     <span class="me-balance"><b data-balance>{{user['balance']|money}}</b><span>₽</span></span>
     <small><span id="online-count">{{online}}</span> онлайн</small>
-    <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="ghost">Выйти</button></form>
   </div>
   {% else %}
   <nav class="guest" aria-label="Вход и регистрация"><a href="/login">Войти</a><a class="btn btn-primary btn-sm" href="/register">Регистрация</a></nav>
   {% endif %}
 </header>
 <main class="wrap">
-  {% for m in flashes %}<div class="flash" role="status">{{m}}</div>{% endfor %}
+  {% for m in get_flashed_messages() %}<div class="flash" role="status">{{m}}</div>{% endfor %}
+  {% if user and request.path in ('/wheel','/coinflip','/crash','/mines') %}<nav class="tabs games-nav" aria-label="Игры">{% for href,name,dot in [('/wheel','Колесо','w'),('/coinflip','Монетка','c'),('/crash','Crash','r'),('/mines','Минное поле','m')] %}<a href="{{href}}" {% if request.path==href %}aria-current="page"{% endif %}><i class="tab-dot {{dot}}" aria-hidden="true"></i>{{name}}</a>{% endfor %}</nav>{% endif %}
   {{body|safe}}
   <p class="footer"><span>RADMAIL SPIN</span> · Виртуальные ₽, без депозитов и вывода денег.</p>
 </main>
+{% if user %}
+<aside id="chat" class="chat-drawer" hidden>
+  <div class="head"><div><span class="eyebrow eyebrow-tiny">Сообщество</span><b>Общий чат</b></div><button type="button" id="chat-close" aria-label="Закрыть">✕</button></div>
+  <div id="chat-list"></div>
+  <form id="chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Сообщение..." required><button aria-label="Отправить">➤</button></form>
+</aside>
+<dialog id="profile">
+  <div class="head"><h2 id="p-name"></h2><button type="button" data-close aria-label="Закрыть">✕</button></div>
+  <div id="p-body"></div>
+  <form id="p-gift" class="row"><input type="number" name="amount" min="1" max="1000000" placeholder="Сумма подарка, ₽" required><button>Подарить</button></form>
+  <p id="p-note" class="muted"></p>
+  <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="ghost wide">Выйти из аккаунта</button></form>
+</dialog>
+{% endif %}
 </body>
 </html>
