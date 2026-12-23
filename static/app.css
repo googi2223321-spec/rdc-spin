@@ -1647,3 +1647,25 @@ html.tg-desktop .mine-board{gap:8px}
     box-sizing:border-box !important;
   }
 }
+
+/* Telegram fullscreen: occupy the complete Mini App viewport on phones and desktop. */
+html.tg-miniapp,
+html.tg-miniapp body{
+  width:100%;
+  min-width:0;
+  min-height:var(--tg-viewport-height,100dvh);
+  overscroll-behavior-y:contain;
+}
+html.tg-miniapp body{
+  min-height:var(--tg-viewport-height,100dvh);
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html.tg-miniapp.tg-fullscreen body{
+  height:auto;
+  min-height:var(--tg-viewport-height,100dvh);
+}
+html.tg-miniapp .wrap{
+  width:100%;
+  max-width:none;
+}
