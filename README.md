@@ -38,7 +38,7 @@ cargo run --release
 1. Создайте базу: **New → Postgres**. Скопируйте **Internal Database URL**. Регион базы и сервиса должен совпадать.
 2. У существующего сервиса откройте **Settings → Build → Source → Edit** и выберите runtime **Rust**. Либо создайте новый **Web Service** с языком Rust.
 3. Укажите команды:
-   - Build Command: `cargo build --release --locked`
+   - Build Command: `cargo build --release && ./build-wasm.sh`
    - Start Command: `./target/release/rdc-spin`
 4. В **Environment** добавьте `DATABASE_URL` и `SECRET_KEY`.
 5. Если `Cargo.toml` лежит в подпапке репозитория, укажите её в **Root Directory**.
@@ -65,3 +65,15 @@ FROM u;
 ## Лицензия
 
 MIT, см. `LICENSE`.
+
+
+## Проверка безопасности и ограничения текущей версии
+
+См. `SECURITY_REVIEW.md`. Выполнен дополнительный статический проход по проверке паролей, конфигурации призов, арифметики баланса и rate limiter. Rust toolchain в среде подготовки недоступен, поэтому `cargo test`, `cargo build`, `cargo fmt` и браузерные проверки не запускались. Не считайте эту сборку полностью проверенной до прохождения этих команд в CI.
+
+Клиентская логика перенесена в `client-wasm/` на Rust/WASM. Для запуска именно этой версии обязательно собрать и положить `static/pkg/` в deployment artifact; без сборки включится JS fallback.
+
+
+## Rust/WASM-клиент
+
+Клиентская логика вынесена в `client-wasm/` и написана на Rust. После сборки через `./build-wasm.sh` wasm-pack создаёт `static/pkg/rdc_spin_client.js` и WebAssembly-модуль. `static/app.js` остаётся только загрузчиком; если WASM ещё не собран, сайт использует сохранённый JS fallback (`legacy-app.js`, `legacy-tg-miniapp.js`), чтобы не ломать текущую работу. Для production-деплоя обязательно включите `./build-wasm.sh` в build command. Генерируемая папка `static/pkg/` не хранится в исходниках.

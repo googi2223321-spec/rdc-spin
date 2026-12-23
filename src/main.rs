@@ -2,7 +2,7 @@ mod auth;
 use axum::{extract::{Form, State}, http::{header, HeaderValue, StatusCode, Uri}, middleware::{self, Next},
     response::{Html, IntoResponse, Redirect, Response}, routing::{get, post}, Json, Router};
 use axum_extra::extract::cookie::{Cookie, Key, PrivateCookieJar, SameSite};
-use minijinja::{context, Environment, Value};
+use minijinja::{context, AutoEscape, Environment, Value};
 use rand::distributions::{Distribution, WeightedIndex};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -17,7 +17,7 @@ impl axum::extract::FromRef<App> for Key { fn from_ref(a: &App) -> Key { a.key.c
 
 #[derive(Serialize, Deserialize, Default)]
 struct Session { uid: Option<i64>, #[serde(default)] ver: i64, #[serde(default)] exp: i64, csrf: String, flash: Vec<String> }
-const DUMMY_HASH: &str = "scrypt:32768:8:1$dummysalt$00";
+const DUMMY_HASH: &str = "scrypt:32768:8:1$dummysalt0000000$00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
 const SESSION_SECS: i64 = 30 * 24 * 3600;
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -101,7 +101,7 @@ fn flash(jar: PrivateCookieJar, mut s: Session, msg: &str, to: &str) -> Res {
 }
 
 fn limited(app: &App, key: String, count: usize, secs: f64) -> bool {
-    let mut h = app.hits.lock().unwrap();
+    let mut h = app.hits.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let t = now();
     if h.len() >= 5000 {
         h.retain(|_, q| q.last().is_some_and(|x| t - x < 3600.0));
@@ -218,15 +218,28 @@ async fn spin(State(app): State<App>, jar: PrivateCookieJar, Form(f): Form<Input
         return Ok(fail(StatusCode::BAD_REQUEST, "Ставка от 1 до 100 000 ₽."));
     };
     let ps = prizes(&app.db).await?;
+    // Treat prize configuration as untrusted operational data. Invalid weights or
+    // multipliers must never reach the random sampler or monetary calculation.
+    if ps.is_empty() || ps.iter().any(|p|
+        !p.weight.is_finite() || p.weight <= 0.0 ||
+        !p.multiplier.is_finite() || p.multiplier < 0.0) {
+        return Ok(fail(StatusCode::SERVICE_UNAVAILABLE, "Колесо временно недоступно."));
+    }
     let Ok(dist) = WeightedIndex::new(ps.iter().map(|p| p.weight)) else {
-        return Ok(fail(StatusCode::BAD_REQUEST, "Колесо ещё не настроено."));
+        return Ok(fail(StatusCode::SERVICE_UNAVAILABLE, "Колесо временно недоступно."));
     };
     let i = dist.sample(&mut rand::rngs::OsRng);
-    let payout = (stake as f64 * ps[i].multiplier).round_ties_even() as i64;
+    let raw_payout = (stake as f64) * ps[i].multiplier;
+    if !raw_payout.is_finite() || raw_payout < 0.0 || raw_payout > i64::MAX as f64 {
+        return Ok(fail(StatusCode::SERVICE_UNAVAILABLE, "Некорректная настройка выплаты. Обратись к администратору."));
+    }
+    let payout = raw_payout.round_ties_even() as i64;
     let label = format!("x{}", ps[i].multiplier);
     let mut tx = app.db.begin().await?;
     let row = sqlx::query("UPDATE users SET balance=balance-$1+$2,next_play=$3,play_seq=play_seq+1
-        WHERE id=$4 AND is_banned=0 AND balance>=$1 AND next_play<=$5 AND play_seq=$6 RETURNING balance,play_seq")
+        WHERE id=$4 AND is_banned=0 AND balance>=$1
+          AND balance::numeric - $1::numeric + $2::numeric <= 9223372036854775807
+          AND next_play<=$5 AND play_seq=$6 RETURNING balance,play_seq")
         .bind(stake).bind(payout).bind(now() + 1.0).bind(u.id).bind(now()).bind(f.seq.parse::<i64>().unwrap_or(-1))
         .fetch_optional(&mut *tx).await?;
     let Some(row) = row else { return Ok(fail(StatusCode::CONFLICT, "Ставка не принята: проверь баланс или обнови страницу.")) };
@@ -257,7 +270,9 @@ async fn headers(req: axum::extract::Request, next: Next) -> Response {
     let cache = if is_static && r.status().is_success() { "public, max-age=31536000, immutable" } else { "no-store" };
     for (k, v) in [(header::CACHE_CONTROL, cache), (header::X_FRAME_OPTIONS, "DENY"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         (header::REFERRER_POLICY, "same-origin"), (header::STRICT_TRANSPORT_SECURITY, "max-age=31536000"),
-        (header::CONTENT_SECURITY_POLICY, "default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")] {
+        (header::HeaderName::from_static("permissions-policy"), "camera=(), microphone=(), geolocation=()"),
+        (header::HeaderName::from_static("cross-origin-resource-policy"), "same-origin"),
+        (header::CONTENT_SECURITY_POLICY, "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")] {
         r.headers_mut().insert(k, HeaderValue::from_static(v));
     }
     r
@@ -270,6 +285,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db = PgPoolOptions::new().max_connections(5).connect(&std::env::var("DATABASE_URL")?).await?;
     sqlx::raw_sql(concat!("SELECT pg_advisory_xact_lock(7000);\n", include_str!("../schema.sql"))).execute(&db).await?;
     let mut tpl = Environment::new();
+    // HTML-экранирование включено для всех шаблонов .html.
+    // Единственный доверенный HTML-фрагмент — уже отрендеренный body в base.html.
+    tpl.set_auto_escape_callback(|name| {
+        if name.ends_with(".html") { AutoEscape::Html } else { AutoEscape::None }
+    });
     tpl.set_loader(minijinja::path_loader("templates"));
     tpl.add_filter("money", money);
     tpl.add_function("asset", |n: String| {
