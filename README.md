@@ -14,7 +14,7 @@ Required environment variables:
 cargo run --release
 ```
 
-Or build the Docker image with `docker build -t radmail-spin .`.
+Or build the Docker image with `docker build -t radmail-spin .`. The Dockerfile uses Rust 1.89 and generates a lockfile during the image build because the supplied archive did not contain `Cargo.lock`. For reproducible deployments, generate and commit `Cargo.lock` from a Rust 1.89+ environment.
 
 ## Migration warning
 
