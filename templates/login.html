@@ -1,0 +1,28 @@
+
+<section class="auth-shell">
+  <div class="auth-visual">
+    <span class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Новогодний сезон {{new_year}}</span>
+    <h1>С возвращением<br>в игру.</h1>
+    <p>Продолжай с того же места: баланс уже ждёт.</p>
+    <ul class="auth-perks">
+      <li><span>01</span>Колесо удачи</li>
+      <li><span>02</span>Мгновенные раунды</li>
+      <li><span>03</span>Только виртуальные ₽</li>
+    </ul>
+    <div class="auth-art" aria-hidden="true"><span class="auth-art-glow"></span><img src="{{asset('spin-icon.png')}}" alt="" width="440" height="440"></div>
+  </div>
+  <div class="auth-form">
+    <span class="eyebrow">Вход в аккаунт</span>
+    <h2>Рады видеть снова</h2>
+    <p class="muted">Войди, чтобы продолжить игру.</p>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <label for="login-user">Логин</label>
+      <input id="login-user" class="field" name="username" autocomplete="username" placeholder="Твой ник" required>
+      <label for="login-pass">Пароль</label>
+      <input id="login-pass" class="field" type="password" name="password" autocomplete="current-password" placeholder="Твой пароль" required>
+      <button class="wide">Войти в аккаунт</button>
+    </form>
+    <p class="auth-switch">Ещё нет аккаунта? <a href="/register">Создать</a></p>
+  </div>
+</section>

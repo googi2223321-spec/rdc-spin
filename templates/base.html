@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="csrf" content="{{csrf}}">
+<meta name="theme-color" content="#050916">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="RADMAIL SPIN — виртуальные игры, колесо удачи. Новогодний сезон.">
+<title>{{title}}</title>
+<link rel="preload" href="{{asset('fonts/onest-latin.woff2')}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{asset('fonts/onest-cyrillic.woff2')}}" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="{{asset('favicon.png')}}">
+<link rel="stylesheet" href="{{asset('app.css')}}">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="{{asset('tg-miniapp.js')}}" defer></script>
+<script src="{{asset('app.js')}}" defer></script>
+</head>
+<body{% if user %} class="in" data-me="{{user['username']}}"{% endif %}>
+<div class="top-garland" aria-hidden="true"></div>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header class="nav">
+  <a class="brand" href="/" aria-label="RADMAIL SPIN — на главную"><i class="brand-mark" aria-hidden="true"></i><span>RADMAIL <b>SPIN</b></span></a>
+  {% if user %}
+  <div class="me">
+    <span class="me-balance"><b data-balance>{{user['balance']|money}}</b><span>₽</span></span>
+    <small><span id="online-count">{{online}}</span> онлайн</small>
+    <form method="post" action="/logout"><input type="hidden" name="_csrf" value="{{csrf}}"><button class="ghost">Выйти</button></form>
+  </div>
+  {% else %}
+  <nav class="guest" aria-label="Вход и регистрация"><a href="/login">Войти</a><a class="btn btn-primary btn-sm" href="/register">Регистрация</a></nav>
+  {% endif %}
+</header>
+<main class="wrap">
+  {% for m in flashes %}<div class="flash" role="status">{{m}}</div>{% endfor %}
+  {{body|safe}}
+  <p class="footer"><span>RADMAIL SPIN</span> · Виртуальные ₽, без депозитов и вывода денег.</p>
+</main>
+</body>
+</html>

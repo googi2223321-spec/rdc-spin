@@ -1,0 +1,29 @@
+
+<section class="panel game-shell wheel-shell">
+  <header class="game-shell-head">
+    <div><span class="eyebrow">Колесо удачи</span><h1>Испытай удачу</h1><p>Выбери ставку, запусти колесо и забери выплату. Один клик — и множитель твой.</p></div>
+    <span class="game-shell-pill">до x{{max_mult}}</span>
+  </header>
+  <div class="wheel-layout">
+    <div class="wheel-stage">
+      <div class="wheel-box">
+        <div class="pointer"></div>
+        <div class="bulbs"></div>
+        <div class="hub">★</div>
+        <div id="wheel" data-n="{{prizes|length}}" data-ids="{{prizes|map(attribute='id')|join(',')}}" style="background:{{bg}}">{% for p in prizes %}<span style="transform:rotate({{(loop.index0+0.5)*360/prizes|length}}deg)"><b>{{p['label']}}</b></span>{% endfor %}</div>
+      </div>
+    </div>
+    <aside class="side play-panel">
+      <span class="eyebrow eyebrow-tiny">Твоя ставка</span>
+      <p class="result" id="result" aria-live="polite">Выбери ставку и крути</p>
+      <form class="play" data-game="/spin">
+        <input type="hidden" name="seq" value="{{seq}}">
+        <label class="field-label" for="wheel-stake">Сумма ставки</label>
+        <input id="wheel-stake" type="number" name="stake" min="1" max="100000" value="10" aria-label="Ставка" required>
+        <div class="chips"></div>
+        <button class="wide">Крутить</button>
+      </form>
+      <label class="fast-toggle"><input type="checkbox" id="fast"><span>Быстрое вращение</span></label>
+    </aside>
+  </div>
+</section>

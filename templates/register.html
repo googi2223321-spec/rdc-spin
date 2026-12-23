@@ -1,0 +1,28 @@
+
+<section class="auth-shell">
+  <div class="auth-visual">
+    <span class="eyebrow"><i class="live-dot" aria-hidden="true"></i>Новогодний сезон {{new_year}}</span>
+    <h1>Новый год —<br>новые победы.</h1>
+    <p>Колесо удачи, щедрые множители и праздничное настроение. Всё виртуально и без депозитов.</p>
+    <ul class="auth-perks">
+      <li><span>01</span>Колесо удачи</li>
+      <li><span>02</span>Мгновенные раунды</li>
+      <li><span>03</span>Только виртуальные ₽</li>
+    </ul>
+    <div class="auth-art" aria-hidden="true"><span class="auth-art-glow"></span><img src="{{asset('spin-icon.png')}}" alt="" width="440" height="440"></div>
+  </div>
+  <div class="auth-form">
+    <span class="eyebrow">Создание аккаунта</span>
+    <h2>Пара секунд — и ты в игре</h2>
+    <p class="muted">Придумай логин и пароль. Никаких подтверждений по почте.</p>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{csrf}}">
+      <label for="reg-user">Логин</label>
+      <input id="reg-user" class="field" name="username" minlength="3" maxlength="30" autocomplete="username" placeholder="Придумай ник" required>
+      <label for="reg-pass">Пароль <span class="label-note">от 10 символов</span></label>
+      <input id="reg-pass" class="field" type="password" name="password" minlength="10" autocomplete="new-password" placeholder="Минимум 10 символов" required>
+      <button class="wide">Создать аккаунт</button>
+    </form>
+    <p class="auth-switch">Уже есть аккаунт? <a href="/login">Войти</a></p>
+  </div>
+</section>
