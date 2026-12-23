@@ -1,0 +1,8 @@
+Rust validation commands (run from this directory):
+    cargo check
+    cargo test
+    cargo clippy --all-targets
+    cargo build --release
+
+The source fixes address the diagnostics in the supplied screenshots. A clean
+build is not certified until the commands above pass in a Rust-enabled environment.

@@ -215,7 +215,7 @@ async fn prizes(db: &PgPool) -> Result<Vec<Prize>, sqlx::Error> {
 fn mines_multiplier(mine_count: i32, opened_count: usize) -> Option<f64> {
     if !(1..=24).contains(&mine_count) || opened_count == 0 || opened_count > (25 - mine_count) as usize { return None; }
     let mut probability = 1.0_f64;
-    for n in 0..opened_count { probability *= (25 - mine_count - n as i32) as f64 / (25 - n as f64); }
+    for n in 0..opened_count { probability *= (25 - mine_count - n as i32) as f64 / (25.0 - n as f64); }
     if !probability.is_finite() || probability <= 0.0 { return None; }
     Some((0.97 / probability * 10000.0).round() / 10000.0)
 }
@@ -553,12 +553,12 @@ async fn chat_gift(State(app):State<App>,jar:PrivateCookieJar,Form(f):Form<Input
     }
 }
 
-async fn redeem_promo(State(app):State<App>,jar:PrivateCookieJar,Form(f):Form<Input>)->Response {
-    let s=session(&jar); if f.csrf!=s.csrf{return fail(StatusCode::BAD_REQUEST,"Страница устарела.")}
-    let u=match require_user(&app,&jar).await {Ok(u)=>u,Err(r)=>return r};
-    if limited(&app,format!("promo:{}",u.id),10,300.0){return fail(StatusCode::TOO_MANY_REQUESTS,"Слишком много попыток. Подожди 5 минут.")}
+async fn redeem_promo(State(app):State<App>,jar:PrivateCookieJar,Form(f):Form<Input>)->Res {
+    let s=session(&jar); if f.csrf!=s.csrf{return Ok(fail(StatusCode::BAD_REQUEST,"Страница устарела."))}
+    let u=match require_user(&app,&jar).await {Ok(u)=>u,Err(r)=>return Ok(r)};
+    if limited(&app,format!("promo:{}",u.id),10,300.0){return Ok(fail(StatusCode::TOO_MANY_REQUESTS,"Слишком много попыток. Подожди 5 минут."))}
     let code=f.code.trim().to_ascii_uppercase();
-    if code.is_empty()||code.len()>40||!code.bytes().all(|b|b.is_ascii_alphanumeric()){return fail(StatusCode::BAD_REQUEST,"Промокод некорректен.")}
+    if code.is_empty()||code.len()>40||!code.bytes().all(|b|b.is_ascii_alphanumeric()){return Ok(fail(StatusCode::BAD_REQUEST,"Промокод некорректен."))}
     let mut tx=app.db.begin().await?;
     let p=sqlx::query("SELECT id,code,amount,max_uses,uses FROM promo WHERE code=$1 AND active=1 FOR UPDATE").bind(&code).fetch_optional(&mut *tx).await?;
     let Some(p)=p else {return Ok(fail(StatusCode::NOT_FOUND,"Промокод не найден или закончился."))};
