@@ -1,0 +1,14 @@
+<section class="panel game-shell coin-shell">
+  <header class="game-shell-head"><div><span class="eyebrow">Монетка</span><h1>Красная или зелёная</h1><p>Угадай сторону — и ставка удвоится. Один бросок, шанс 50 на 50.</p></div><span class="game-shell-pill">x2</span></header>
+  <div class="coin-layout">
+    <div class="coin-stage"><div class="coin-glow" aria-hidden="true"></div><div class="coin huge" id="coin"><i>R</i><i>R</i></div></div>
+    <aside class="side play-panel"><span class="eyebrow eyebrow-tiny">Твой выбор</span><p class="result" id="result" aria-live="polite">Выбери цвет</p>
+      <form class="play" data-game="/coinflip">
+        <input type="hidden" name="seq" value="{{seq}}">
+        <div class="sides"><label class="red"><input type="radio" name="side" value="red" checked><span>Красная</span></label><label class="green"><input type="radio" name="side" value="green"><span>Зелёная</span></label></div>
+        <label class="field-label" for="coin-stake">Сумма ставки</label><input id="coin-stake" type="number" name="stake" min="1" max="100000" value="10" aria-label="Ставка" required>
+        <div class="chips"></div><button class="wide">Бросить монетку</button>
+      </form>
+    </aside>
+  </div>
+</section>

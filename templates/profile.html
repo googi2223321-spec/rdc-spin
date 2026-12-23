@@ -1,0 +1,8 @@
+<section class="panel" style="max-width:760px;margin:auto">
+  <p><a href="/leaderboard">← К таблице лидеров</a></p>
+  <h1>Профиль игрока: {{player.username}}</h1>
+  <div class="adm-card" style="margin:16px 0;padding:18px"><small>БАЛАНС ИГРОКА</small><h2>{{player.balance|money}} ₽</h2><small>В игре с {{player.created_at}}</small></div>
+  {% if player.id == user.id %}<p><a class="btn btn-secondary" href="/settings">Настройки профиля</a></p>{% endif %}
+  <h2>История игр</h2>
+  {% for game in games %}<div style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff20"><div><b>{{game.game}}</b><div class="muted">{{game.detail}} · {{game.created_at}}</div></div><b>{{game.result|money}} ₽</b></div>{% else %}<p class="muted">Пока нет сыгранных игр.</p>{% endfor %}
+</section>

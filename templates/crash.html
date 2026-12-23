@@ -1,0 +1,21 @@
+<div class="page-head">
+  <div><span class="eyebrow">Зимний режим</span><h1>Снежный взлёт</h1><p>Множитель растёт с каждой секундой. Забери выигрыш до краша — или раунд заберёт ставку.</p></div>
+  <span class="game-shell-pill">до x100</span>
+</div>
+<div class="crash-grid">
+  <section class="panel stage" id="crash">
+    <div class="stage-top"><span class="eyebrow eyebrow-tiny">Лайв-раунд</span><span class="live-pill"><i class="live-dot" aria-hidden="true"></i>live</span></div>
+    <div id="c-recent" aria-label="Прошлые коэффициенты"></div>
+    <div class="screen" id="c-screen">
+      <canvas id="c-chart"></canvas>
+      <div class="crash-orb" aria-hidden="true"><span>✦</span></div>
+      <div id="plane"><i class="flame"></i><svg viewBox="0 0 120 72" aria-hidden="true"><path d="M7 38 108 8q7-2 5 5L87 62q-3 6-8 1L60 47 39 61q-5 3-6-3l-2-14L9 43q-7-1-2-5Z" fill="#f5f0ff" stroke="#7c3aed" stroke-width="4" stroke-linejoin="round"/></svg></div>
+      <p id="c-status">Загрузка…</p>
+      <div class="big" id="c-mult">1.00x</div>
+      <div class="crash-caption">Коэффициент раунда</div>
+    </div>
+    <section class="crash-history"><div class="crash-history-head"><h3>Последняя игра</h3><span class="section-note">ставки игроков</span></div><div id="c-history"></div></section>
+    <form id="c-form" class="row"><div class="chips"></div><input type="number" name="stake" min="1" max="1000000000" value="10" aria-label="Ставка" required><button class="wide" id="c-btn" disabled>Поставить</button></form>
+  </section>
+  <aside class="panel"><div class="crash-players-head"><h3>Активные игроки <span id="c-count"></span></h3><span class="live-pill"><i class="live-dot" aria-hidden="true"></i>live</span></div><div id="c-bets"></div></aside>
+</div>

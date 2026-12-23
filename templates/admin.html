@@ -1,0 +1,54 @@
+<section class="panel admin-page">
+  <div class="dash-overline">УПРАВЛЕНИЕ ПРОЕКТОМ</div>
+  <h1>Админ-панель</h1>
+  <p class="muted">Текущая роль: <b>{{role}}</b>. Изменения баланса и статусов записываются в журнал.</p>
+  {% if role in ['admin','owner'] %}
+  <div class="stats-grid">
+    <article class="stat"><small>Аккаунты</small><b>{{stats.users}}</b></article>
+    <article class="stat"><small>Сейчас онлайн</small><b>{{stats.online}}</b></article>
+    <article class="stat"><small>Колесо</small><b>{{stats.spins}}</b></article>
+    <article class="stat"><small>Монетка</small><b>{{stats.coinflips}}</b></article>
+    <article class="stat"><small>Баланс игроков</small><b>{{stats.balance|money}} ₽</b></article>
+  </div>
+  {% endif %}
+  {% if role in ['admin','owner'] %}
+  <div class="adm-card">
+    <h2>Поиск игроков</h2>
+    <form method="get" action="/admin" class="row"><input name="q" maxlength="30" placeholder="Ник игрока"><button class="btn">Найти</button></form>
+    <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ID</th><th>Игрок</th><th>Баланс</th><th>Роль</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
+    {% for u in users %}<tr><td>{{u.id}}</td><td>{{u.username}}</td><td>{{u.balance|money}} ₽</td><td>{{u.role}}</td><td>{{'Заблокирован' if u.is_banned else 'Активен'}}</td><td>
+      {% if u.role != 'owner' %}
+      <form method="post" action="/admin" class="row"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="uid" value="{{u.id}}"><input type="number" name="amount" min="-1000000" max="1000000" placeholder="± сумма" required><button name="action" value="balance">Баланс</button></form>
+      <form method="post" action="/admin"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="uid" value="{{u.id}}"><button name="action" value="{{'unban' if u.is_banned else 'ban'}}">{{'Разблокировать' if u.is_banned else 'Заблокировать'}}</button></form>
+      {% if role == 'owner' %}<form method="post" action="/admin" class="row"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="uid" value="{{u.id}}"><select name="role"><option value="user">Игрок</option><option value="moderator">Модератор</option><option value="admin">Админ</option></select><button name="action" value="role">Назначить роль</button></form>{% endif %}
+      {% endif %}</td></tr>{% else %}<tr><td colspan="6">Игроки не найдены.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  <div class="adm-card">
+    <h2>Промокоды</h2>
+    <form method="post" action="/admin" class="row"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="action" value="promo"><input name="code" maxlength="40" placeholder="КОД" required><input type="number" name="amount" min="0" max="10000000" placeholder="Начисление" required><input type="number" name="limit" min="1" max="1000000" placeholder="Лимит" required><button>Создать</button></form>
+    <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Код</th><th>Начисление</th><th>Использовано</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
+    {% for p in promos %}<tr><td>{{p.code}}</td><td>{{p.amount|money}} ₽</td><td>{{p.uses}} / {{p.max_uses}}</td><td>{{'Активен' if p.active else 'Выключен'}}</td><td><form method="post" action="/admin" class="row"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="pid" value="{{p.id}}"><button name="action" value="promo_toggle">{{'Выключить' if p.active else 'Включить'}}</button><button name="action" value="promo_delete">Удалить</button></form></td></tr>{% else %}<tr><td colspan="5">Промокодов нет.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  {% if role == 'owner' %}
+  <div class="adm-card">
+    <h2>Сектора колеса</h2>
+    <form method="post" action="/admin" class="row"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="action" value="prize"><input name="label" maxlength="40" placeholder="Название сектора" required><input type="number" name="multiplier" min="0" max="1000" step="0.01" placeholder="Множитель" required><input type="number" name="chance" min="0.01" max="100" step="0.01" placeholder="Вес" required><button>Добавить</button></form>
+    <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Сектор</th><th>Множитель</th><th>Вес и действия</th><th>Статус</th></tr></thead><tbody>
+    {% for p in prizes %}<tr><td>{{p.label}}</td><td>{{p.multiplier}}x</td><td><form method="post" action="/admin" class="row"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="id" value="{{p.id}}"><input type="number" name="chance" min="0.01" max="100" step="0.01" value="{{p.weight}}" required><button name="action" value="chance">Сохранить</button><button name="action" value="toggle">{{'Выключить' if p.active else 'Включить'}}</button><button name="action" value="delete_prize">Удалить</button></form></td><td>{{'Активен' if p.active else 'Выключен'}}</td></tr>{% else %}<tr><td colspan="4">Секторов нет.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+  {% endif %}
+  <div class="adm-card">
+    <h2>Уведомление</h2>
+    <form method="post" action="/admin" class="stack"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="action" value="notify"><input name="title" maxlength="80" placeholder="Заголовок" required><input name="recipient" maxlength="30" placeholder="Ник игрока (пусто — всем)"><textarea name="message" maxlength="500" placeholder="Текст уведомления" required></textarea><button class="btn btn-primary">Отправить</button></form>
+  </div>
+  {% endif %}
+  <div class="adm-card">
+    <h2>Последние сообщения чата</h2>
+    <div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Игрок</th><th>Сообщение</th><th>Дата</th><th></th></tr></thead><tbody>
+    {% for m in chat %}<tr><td>{{m.username}}</td><td>{{m.message}}</td><td>{{m.created_at}}</td><td><form method="post" action="/admin"><input type="hidden" name="_csrf" value="{{csrf}}"><input type="hidden" name="action" value="chat_del"><input type="hidden" name="mid" value="{{m.id}}"><button>Удалить</button></form></td></tr>{% else %}<tr><td colspan="4">Сообщений пока нет.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </div>
+</section>

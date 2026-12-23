@@ -1,18 +1,26 @@
-RADMAIL SPIN — единый сервер сайта и Telegram
+RADMAIL SPIN — текущий способ запуска
 
-В этом архиве сайт, Telegram Mini App и Telegram webhook работают из одного Flask-приложения.
-Для одного сервиса Render используйте:
-  Build command: pip install -r requirements.txt
-  Start command: gunicorn app:app --bind 0.0.0.0:$PORT --threads 64
+В этой версии production runtime — Python/Flask, а Rust/Axum остаётся незавершённой миграцией и не должен запускаться вместо Python.
 
-Переменные окружения:
-  DATABASE_URL       — одна общая PostgreSQL/Neon база для сайта и Telegram Mini App
-  APP_SECRET         — длинный случайный секрет приложения
-  TELEGRAM_BOT_TOKEN — токен бота от BotFather
-  TELEGRAM_PUBLIC_URL — публичный HTTPS URL этого же сервиса (например, https://ваш-сервис.onrender.com)
-  TELEGRAM_WEBHOOK_SECRET — необязательный отдельный секрет webhook; если не задан, вычисляется из APP_SECRET
+Рекомендуемый вариант Render:
+  Runtime: Docker
+  Dockerfile: ./Dockerfile
+  Health check path: /health
 
-После деплоя проверьте GET /health. Для Telegram webhook адрес будет:
-  https://ваш-сервис.onrender.com/telegram/webhook
+Dockerfile использует Python 3.12, устанавливает requirements.txt, копирует app.py и static/ и запускает Gunicorn.
 
-Важно: сайт и Telegram Mini App используют одну базу и один backend. Не создавайте второй Render Web Service для бота.
+Обязательные переменные окружения:
+  DATABASE_URL — PostgreSQL / Neon connection string
+  APP_SECRET — случайная строка не короче 32 символов
+
+Дополнительные переменные Telegram:
+  TELEGRAM_BOT_TOKEN
+  TELEGRAM_WEBHOOK_SECRET
+  TELEGRAM_PUBLIC_URL — публичный HTTPS URL приложения
+
+Не указывайте Rust-команды `cargo build --release` и `./target/release/radmail-spin` как production build/start command. Rust-кандидат ещё требует компиляции, тестов, проверки всех игровых и административных сценариев и staging deployment.
+
+Локальная проверка конфигурации:
+  ./check-project.sh
+
+Она не заменяет запуск с PostgreSQL, браузерные E2E-тесты и проверку реального Render deployment.

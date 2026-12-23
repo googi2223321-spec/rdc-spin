@@ -1,18 +1,31 @@
-# Rust migration status
+# Rust migration status — 2026-12-23
 
-## Implemented in Rust
-- Axum HTTP server and static asset serving.
-- SQLx PostgreSQL connection pool and additive creation of the core tables.
-- MiniJinja rendering using the exact original shared `BASE` layout extracted from Flask.
-- `/health` database connectivity check.
-- Existing domain validation and game-math primitives in `rust/src/lib.rs`.
-- Request body cap and HTTP tracing.
+This repository is **not yet a complete Rust port**. Do not deploy it as a production replacement. The original Python implementation remains under `legacy/app.py` as the behavioral reference.
 
-## Not yet ported
-The original Flask application contains 31 routes and embeds page bodies in Python functions. The current Rust server registers those URLs, but the following behaviors still need full Rust implementations: authentication/session cookies, CSRF, account/profile/settings, chat, online presence, wheel, coinflip, promo/gift, crash, mines, admin, notifications, leaderboard, and Telegram webhook. Endpoints that mutate state currently return 501 to prevent fake success.
+## Rust foundation currently present
 
-## UI preservation
-All original CSS, JavaScript, images, fonts, and the shared base HTML layout are kept unchanged. Individual page bodies still need extraction into MiniJinja templates before the visual interface can be considered preserved end-to-end.
+- Axum server entry point: `src/main.rs`.
+- SQLx PostgreSQL pool and additive schema initialization from `schema.sql`.
+- MiniJinja shared layout and templates for login, registration and wheel.
+- Private-cookie session foundation, CSRF field validation on implemented forms, scrypt-compatible password hashing, basic rate limiting.
+- Wheel spin transaction and payout path.
+- Static asset serving, compression, request size limit and security headers.
+- Existing domain primitives and unit tests in `rust/src/lib.rs`.
+
+## Current route coverage
+
+Implemented in Rust (partial behavior): `/health`, `/login`, `/register`, `/logout`, `/wheel`, `/spin`, `/online-ping`. `/` currently redirects to `/wheel` and is **not** the original dashboard.
+
+Not yet ported: `/settings`, `/profile-view/:id`, `/profile/:username`, `/chat/messages`, `/chat/gift`, `/chat/send`, `/crash`, `/crash/state`, `/crash/wait/:id`, `/crash/bet`, `/crash/cashout`, `/mines`, `/mines/state`, `/mines/start`, `/mines/pick`, `/mines/cashout`, `/coinflip`, `/promo`, `/gift`, `/admin`, `/notifications`, `/leaderboard`, `/telegram/webhook`. The original `/` dashboard also remains to be ported.
+
+## Build/deploy fixes in this checkpoint
+
+- Added the missing direct Rust dependencies used by the source (`axum-extra` with private cookies, `scrypt`, `hex`).
+- Removed the stale lockfile from a different package configuration; Cargo must resolve a fresh lockfile.
+- Fixed the Docker build context so it copies `src/main.rs` and `schema.sql`, rather than attempting to build the unrelated `rust/src/main.rs`.
+- The server accepts `APP_SECRET` (preferred) or `SECRET_KEY`.
+- Updated Render start command to the actual binary path.
 
 ## Production gate
-Do not deploy as a replacement until `cargo test`, `cargo build --release`, PostgreSQL integration tests, authentication/authorization tests, game transaction tests, and browser visual regression checks pass.
+
+Still required: finish all route and template ports; preserve the original database schema and data; implement Telegram Mini App validation and webhook; verify transaction isolation and idempotency for all games/transfers; add authorization/CSRF tests; run `cargo test` and `cargo build --release`; run PostgreSQL integration tests; test all pages and flows in desktop/mobile Telegram. The current environment has no Rust toolchain, so compilation cannot be verified here.

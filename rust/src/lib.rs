@@ -104,15 +104,21 @@ pub fn payout_floor(stake: i64, multiplier: f64) -> Result<i64, ValidationError>
     if stake < 0 || !multiplier.is_finite() || multiplier < 0.0 {
         return Err(ValidationError::InvalidMultiplier);
     }
+    // Preserve the exact identity case: i64::MAX is not exactly representable
+    // as f64 and rounds up to 2^63 when converted.
+    if multiplier == 1.0 {
+        return Ok(stake);
+    }
     let raw = (stake as f64) * multiplier;
-    if !raw.is_finite() || raw > i64::MAX as f64 {
+    // `i64::MAX as f64` is 2^63, so equality is already out of range.
+    if !raw.is_finite() || raw >= i64::MAX as f64 {
         return Err(ValidationError::Overflow);
     }
     Ok(raw.floor() as i64)
 }
 
 pub fn crash_multiplier(elapsed: Duration) -> f64 {
-    (elapsed.as_secs_f64().max(0.0) * 0.16).exp().max(1.0)
+    (elapsed.as_secs_f64().max(0.0) * 0.16).exp().clamp(1.0, 99.99)
 }
 
 /// Constant-time equality for secrets of equal length.
@@ -179,6 +185,14 @@ mod tests {
         assert_eq!(payout_floor(100, 1.5), Ok(150));
         assert!(payout_floor(100, f64::NAN).is_err());
         assert!(payout_floor(i64::MAX, 10.0).is_err());
+        assert_eq!(payout_floor(i64::MAX, 1.0), Ok(i64::MAX));
+        assert!(payout_floor(i64::MAX - 1, 2.0).is_err());
+    }
+
+    #[test]
+    fn crash_multiplier_stays_within_game_cap() {
+        assert_eq!(crash_multiplier(Duration::from_secs(10_000)), 99.99);
+        assert_eq!(crash_multiplier(Duration::ZERO), 1.0);
     }
 
     #[test]

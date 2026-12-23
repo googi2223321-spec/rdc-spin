@@ -991,7 +991,7 @@ def mines_start():
     if not stake: return fail("Ставка должна быть от 1 до 1 000 000 000 ₽.")
     if not 1<=count<=24: return fail("Можно выбрать от 1 до 24 мин.")
     with db() as c:
-        c.execute("SELECT pg_advisory_xact_lock(7002)")
+        c.execute("SELECT pg_advisory_xact_lock(hashtextextended('mines:' || ?::text, 0))", (u["id"],))
         active=c.execute("SELECT id FROM mine_games WHERE user_id=? AND status='playing' ORDER BY id DESC LIMIT 1",(u["id"],)).fetchone()
         if active: return fail("Сначала закончи текущую игру.")
         if c.execute("UPDATE users SET balance=balance-? WHERE id=? AND balance>=?",(stake,u["id"],stake)).rowcount!=1:
@@ -1009,7 +1009,7 @@ def mines_pick():
     u=current_user(); idx=request.form.get("cell",-1,type=int)
     if not 0<=idx<25: return fail("Некорректная клетка.")
     with db() as c:
-        c.execute("SELECT pg_advisory_xact_lock(7002)")
+        c.execute("SELECT pg_advisory_xact_lock(hashtextextended('mines:' || ?::text, 0))", (u["id"],))
         game=c.execute("SELECT * FROM mine_games WHERE user_id=? AND status='playing' ORDER BY id DESC LIMIT 1 FOR UPDATE",(u["id"],)).fetchone()
         if not game: return fail("Активной игры нет.")
         opened=json.loads(game["opened"] or "[]"); mines=json.loads(game["mines"])
@@ -1035,7 +1035,7 @@ def mines_pick():
 def mines_cashout():
     u=current_user()
     with db() as c:
-        c.execute("SELECT pg_advisory_xact_lock(7002)")
+        c.execute("SELECT pg_advisory_xact_lock(hashtextextended('mines:' || ?::text, 0))", (u["id"],))
         game=c.execute("SELECT * FROM mine_games WHERE user_id=? AND status='playing' ORDER BY id DESC LIMIT 1 FOR UPDATE",(u["id"],)).fetchone()
         if not game: return fail("Активной игры нет.")
         if not json.loads(game["opened"] or "[]"):

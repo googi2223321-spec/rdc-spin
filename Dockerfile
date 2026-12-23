@@ -1,24 +1,26 @@
-# Rust 1.89+ is required by transitive dependencies using Rust edition 2024.
-FROM rust:1.89-bookworm AS builder
+# Stable production runtime: the original Flask backend contains the complete
+# game/admin/Telegram behavior. The Rust migration remains in src/ for staged
+# work, but is not used as the production entrypoint until parity tests pass.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=10000
+
 WORKDIR /app
 
-# Copy manifests and sources first for better Docker layer caching.
-COPY Cargo.toml ./
-COPY rust ./rust
-COPY templates ./templates
+COPY requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
 
-# The supplied lockfile was stale (it did not describe this package). Generate a
-# fresh lockfile from this manifest, then use it consistently for this build.
-RUN cargo generate-lockfile \
-    && cargo build --release --locked
-
-FROM debian:bookworm-slim
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY --from=builder /app/target/release/radmail-spin /usr/local/bin/radmail-spin
+# app.py is the complete, existing Flask application; templates are embedded
+# with render_template_string and static assets are served from /static.
+COPY app.py ./app.py
 COPY static ./static
-COPY templates ./templates
-EXPOSE 8000
-CMD ["radmail-spin"]
+
+RUN useradd --system --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 10000
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-10000} --worker-class gthread --workers 1 --threads 8 --timeout 120 --graceful-timeout 30 --access-logfile - --error-logfile - app:app"]

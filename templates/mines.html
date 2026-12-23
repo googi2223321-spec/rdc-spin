@@ -1,0 +1,22 @@
+<div class="page-head mine-head">
+  <div><span class="eyebrow">РИСК И НАГРАДА</span><h1>Минное поле</h1><p>Открывай кристаллы, обходи бомбы и забирай выигрыш после любого безопасного хода.</p></div>
+  <span class="game-shell-pill">25 клеток · 5 × 5</span>
+</div>
+<div class="mine-layout mine-layout-new">
+  <section class="panel mine-play-panel">
+    <div class="mine-board-top"><div><b>Игровое поле</b><small>Выбирай закрытые клетки</small></div><span class="mine-live-pill"><i></i> LIVE GAME</span></div>
+    <div class="mine-board" id="mine-board" aria-label="Игровое поле 5 на 5">
+      {% for i in range(25) %}<button class="mine-cell" type="button" data-cell="{{i}}" disabled aria-label="Закрытая клетка"><span class="mine-cell-mark">?</span></button>{% endfor %}
+    </div>
+    <p id="mine-message" class="mine-message" aria-live="polite">Выбери ставку и количество бомб, затем нажми «Начать игру».</p>
+  </section>
+  <aside class="panel mine-controls mine-controls-new">
+    <div class="mine-control-title"><span class="mine-control-icon">💎</span><div><b>Твоя игра</b><small>Настрой риск перед стартом</small></div></div>
+    <div class="mine-stat mine-stat-main"><small>ВОЗМОЖНЫЙ ВЫИГРЫШ</small><b id="mine-payout">0 ₽</b><span>Текущая выплата</span></div>
+    <div class="mine-stat-row"><div class="mine-stat"><small>МНОЖИТЕЛЬ</small><b id="mine-multiplier">1.00x</b></div><div class="mine-stat"><small>БАЛАНС</small><b id="mine-balance">—</b></div></div>
+    <label class="mine-field-label">Ставка, ₽<input id="mine-stake" type="number" min="1" max="1000000000" value="10"></label>
+    <div class="mine-field-label mine-count-picker"><span>Количество бомб</span><input id="mine-count" type="hidden" value="5"><div class="mine-count-buttons" role="group" aria-label="Количество мин">{% for n in (3,5,10,15,24) %}<button type="button" class="mine-count-btn{% if n==5 %} active{% endif %}" data-mine-count="{{n}}" aria-pressed="{{'true' if n==5 else 'false'}}">{{n}}</button>{% endfor %}</div></div>
+    <div class="mine-actions mine-actions-new"><button id="mine-start" type="button">Начать игру</button><button id="mine-cashout" type="button" class="mine-cashout" disabled>Забрать выигрыш</button></div>
+    <div class="mine-hint"><span>ⓘ</span><p>Каждый открытый кристалл повышает множитель. Попадание на бомбу завершает раунд и списывает ставку.</p></div>
+  </aside>
+</div>

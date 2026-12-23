@@ -1,0 +1,13 @@
+<section class="panel">
+  <p><a href="/">← Все игры</a></p>
+  <h1>Таблица лидеров</h1>
+  <p class="muted">Рейтинг игроков по виртуальному балансу и выплатам.</p>
+  <div class="leaderboard-grid">
+    <section class="adm-card"><h2>Богатейшие игроки</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Баланс</th></tr></thead><tbody>
+      {% for x in money %}<tr><td>#{{loop.index}}</td><td><a href="/profile-view/{{x.id}}">{{x.username}}</a></td><td>{{x.balance|money}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет игроков.</td></tr>{% endfor %}
+    </tbody></table></div></section>
+    <section class="adm-card"><h2>По выигрышам</h2><div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>Место</th><th>Игрок</th><th>Выплаты</th></tr></thead><tbody>
+      {% for x in wins %}<tr><td>#{{loop.index}}</td><td><a href="/profile-view/{{x.id}}">{{x.username}}</a></td><td>{{x.value|money}} ₽</td></tr>{% else %}<tr><td colspan="3">Пока нет выигрышей.</td></tr>{% endfor %}
+    </tbody></table></div></section>
+  </div>
+</section>

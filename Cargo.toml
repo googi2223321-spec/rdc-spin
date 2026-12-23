@@ -11,20 +11,24 @@ path = "rust/src/lib.rs"
 
 [[bin]]
 name = "radmail-spin"
-path = "rust/src/main.rs"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
 axum = { version = "0.7", features = ["form", "json", "macros"] }
+axum-extra = { version = "0.9", features = ["cookie-private"] }
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 http = "1"
+hex = "0.4"
 minijinja = { version = "2", features = ["builtins", "loader"] }
 once_cell = "1"
 rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+scrypt = "0.11"
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json", "macros"] }
 tokio = { version = "1", features = ["full"] }
 tower = "0.5"

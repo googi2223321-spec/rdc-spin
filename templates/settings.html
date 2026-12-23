@@ -1,0 +1,11 @@
+<section class="panel settings-panel" style="max-width:720px;margin:auto">
+  <p><a href="/profile-view/{{user.id}}">← Вернуться в профиль</a></p>
+  <h1>Настройки профиля</h1>
+  <p class="muted">Настройки применяются только к твоему аккаунту.</p>
+  <form method="post" class="settings-option">
+    <input type="hidden" name="_csrf" value="{{csrf}}">
+    <div><h2>Цензура чата</h2><p class="muted">Скрывать ненормативную лексику звёздочками. Другие игроки увидят сообщения без изменений, если у них цензура выключена.</p></div>
+    <label class="settings-switch"><input type="checkbox" name="censor_enabled" value="1" {% if enabled %}checked{% endif %}><span>Включить цензуру</span></label>
+    <button class="wide">Сохранить настройки</button>
+  </form>
+</section>

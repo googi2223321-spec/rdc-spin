@@ -1,0 +1,10 @@
+<section class="panel notifications-page">
+  <div class="dash-overline">ЛИЧНЫЕ СООБЩЕНИЯ</div><h1>Уведомления</h1>
+  <p class="muted">Новости проекта, сообщения администрации и переводы баланса.</p>
+  <div class="notification-list">
+    {% for n in items %}<article class="notification-item {% if n.kind=='money' %}notification-money{% elif n.kind=='admin' %}notification-admin{% endif %}">
+      <div class="notification-icon">{% if n.kind=='money' %}₽{% elif n.kind=='admin' %}✦{% else %}◈{% endif %}</div>
+      <div class="notification-copy"><b>{{n.title}}</b><p>{{n.message}}</p><small>{{n.created_at}}</small></div>
+    </article>{% else %}<div class="notification-empty"><span>✦</span><b>Пока уведомлений нет</b><p>Здесь появятся переводы и сообщения от администрации.</p></div>{% endfor %}
+  </div>
+</section>
