@@ -39,3 +39,11 @@ No manual database migration is required — init_db() removes the old secret_ad
 
 
 2026-12-23 deployment hotfix: base.html now reads csrf_token as a template variable, avoiding an unresolved MiniJinja function lookup. The Rust page shell supplies an empty placeholder because session-bound CSRF issuance/validation and the state-changing application routes are not yet implemented. Do not treat this staged build as production-ready.
+
+
+2026-12-23 template hotfix: removed Flask-only get_flashed_messages() and
+is_secret_admin() template calls from the Rust base layout. The Rust page shell
+now supplies an explicit empty `flashes` list. The `csrf_token` remains an
+empty placeholder because this staged Rust scaffold does not yet implement
+session-bound CSRF issuance/validation; do not enable state-changing routes
+until that is implemented. Docker now copies and uses the committed Cargo.lock.

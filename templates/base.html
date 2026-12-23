@@ -28,7 +28,7 @@
     <a href="{{href}}" {% if p==href %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{icon}}"/></svg><span>{{name}}</span>{% if href=='/notifications' and user['unread'] and p!=href %}<em>{{user['unread']}}</em>{% endif %}</a>
     {% endfor %}
     <button type="button" id="chat-open" aria-label="Открыть чат"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Чат</span></button>
-    {% if user['role']!='user' and not is_secret_admin(user) %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg><span>Админ</span></a>{% endif %}
+    {% if user['role']!='user' %}<a href="/admin" class="adm-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg><span>Админ</span></a>{% endif %}
   </nav>
   <div class="me">
     <span class="me-balance"><b data-balance>{{user['balance']|money}}</b><span>₽</span></span>
@@ -39,7 +39,7 @@
   {% endif %}
 </header>
 <main class="wrap">
-  {% for m in get_flashed_messages() %}<div class="flash" role="status">{{m}}</div>{% endfor %}
+  {% for m in flashes %}<div class="flash" role="status">{{m}}</div>{% endfor %}
   {% if user and request.path in ('/wheel','/coinflip','/crash','/mines') %}<nav class="tabs games-nav" aria-label="Игры">{% for href,name,dot in [('/wheel','Колесо','w'),('/coinflip','Монетка','c'),('/crash','Crash','r'),('/mines','Минное поле','m')] %}<a href="{{href}}" {% if request.path==href %}aria-current="page"{% endif %}><i class="tab-dot {{dot}}" aria-hidden="true"></i>{{name}}</a>{% endfor %}</nav>{% endif %}
   {{body|safe}}
   <p class="footer"><span>RADMAIL SPIN</span> · Виртуальные ₽, без депозитов и вывода денег.</p>

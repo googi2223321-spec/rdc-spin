@@ -44,7 +44,15 @@ async fn health(State(state): State<AppState>) -> Response {
 
 async fn page_shell(State(state): State<AppState>) -> Response {
     let rendered = state.templates.get_template("base.html").and_then(|t| {
-        t.render(context! { title => "RADMAIL SPIN", body => "", user => serde_json::Value::Null, online => 0, csrf_token => "", request => serde_json::json!({"path": "/"}) })
+        t.render(context! {
+            title => "RADMAIL SPIN",
+            body => "",
+            user => serde_json::Value::Null,
+            online => 0,
+            csrf_token => "",
+            flashes => Vec::<String>::new(),
+            request => serde_json::json!({"path": "/"})
+        })
     });
     match rendered {
         Ok(html) => ([(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"))], html).into_response(),
@@ -96,15 +104,9 @@ async fn main() -> anyhow::Result<()> {
     init_schema(&pool).await?;
     let mut templates = Environment::new();
     templates.add_template_owned("base.html", std::fs::read_to_string("templates/base.html")?)?;
-    templates.add_function("csrf_token", || -> String { String::new() });
+    // The staged Rust shell has no authenticated session/flash subsystem yet.
+    // Supply template data explicitly rather than registering Flask-only globals.
     templates.add_function("asset", |name: String| -> String { format!("/static/{name}") });
-    templates.add_function("get_flashed_messages", || -> Vec<String> { Vec::new() });
-    templates.add_function("is_secret_admin", |user: minijinja::Value| -> bool {
-        user.get_attr("is_secret_admin")
-            .ok()
-            .map(|value| value.is_true())
-            .unwrap_or(false)
-    });
     let state = AppState { db: pool, templates: Arc::new(templates) };
 
     let app = Router::new()
@@ -144,7 +146,11 @@ async fn main() -> anyhow::Result<()> {
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
-    let addr: SocketAddr = env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8000".into()).parse()?;
+    // Render injects PORT at runtime. BIND_ADDR remains available for local/custom deployments.
+    let port = env::var("PORT").unwrap_or_else(|_| "8000".into());
+    let addr: SocketAddr = env::var("BIND_ADDR")
+        .unwrap_or_else(|_| format!("0.0.0.0:{port}"))
+        .parse()?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!(%addr, "RADMAIL SPIN Rust server listening");
     axum::serve(listener, app).await?;

@@ -8,7 +8,8 @@ Required environment variables:
 
 - `APP_SECRET` — random secret, minimum 32 bytes.
 - `DATABASE_URL` — PostgreSQL connection URL.
-- `BIND_ADDR` — optional, defaults to `0.0.0.0:8000`.
+- `PORT` — supplied by Render; local default is `8000`.
+- `BIND_ADDR` — optional override for the listen address.
 
 ```sh
 cargo run --release

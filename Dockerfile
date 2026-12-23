@@ -7,9 +7,8 @@ COPY Cargo.toml ./
 COPY rust ./rust
 COPY templates ./templates
 
-# The uploaded repository did not include Cargo.lock. Generate it in the
-# builder so the image can still be built; --locked then prevents changes
-# between dependency resolution and compilation within this build.
+# The supplied lockfile was stale (it did not describe this package). Generate a
+# fresh lockfile from this manifest, then use it consistently for this build.
 RUN cargo generate-lockfile \
     && cargo build --release --locked
 
@@ -21,6 +20,5 @@ WORKDIR /app
 COPY --from=builder /app/target/release/radmail-spin /usr/local/bin/radmail-spin
 COPY static ./static
 COPY templates ./templates
-ENV BIND_ADDR=0.0.0.0:8000
 EXPOSE 8000
 CMD ["radmail-spin"]
