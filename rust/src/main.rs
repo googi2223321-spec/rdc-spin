@@ -99,6 +99,9 @@ async fn main() -> anyhow::Result<()> {
     templates.add_function("csrf_token", || -> String { String::new() });
     templates.add_function("asset", |name: String| -> String { format!("/static/{name}") });
     templates.add_function("get_flashed_messages", || -> Vec<String> { Vec::new() });
+    templates.add_function("is_secret_admin", |user: serde_json::Value| -> bool {
+        user.get("is_secret_admin").and_then(serde_json::Value::as_bool).unwrap_or(false)
+    });
     let state = AppState { db: pool, templates: Arc::new(templates) };
 
     let app = Router::new()
