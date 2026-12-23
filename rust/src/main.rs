@@ -102,7 +102,7 @@ async fn main() -> anyhow::Result<()> {
     templates.add_function("is_secret_admin", |user: minijinja::Value| -> bool {
         user.get_attr("is_secret_admin")
             .ok()
-            .and_then(|value| value.as_bool())
+            .map(|value| value.is_true())
             .unwrap_or(false)
     });
     let state = AppState { db: pool, templates: Arc::new(templates) };
